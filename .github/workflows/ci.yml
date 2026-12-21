@@ -23,7 +23,7 @@ jobs:
           node-version: 20
 
       - name: Cache npm dependencies
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-node-${{ hashFiles('frontend/package-lock.json') }}
@@ -41,6 +41,24 @@ jobs:
   backend-tests:
     name: Backend unit tests
     runs-on: ubuntu-latest
+    env:
+      APP_NAME: Sank Backend CI
+      ENVIRONMENT: test
+      DEBUG: "false"
+      LOG_LEVEL: INFO
+      DATABASE_URL: postgresql+psycopg://sank:ci-password@localhost:5432/sank
+      JWT_SECRET: ci-only-jwt-secret
+      JWT_ALGORITHM: HS256
+      JWT_VERIFICATION_EXPIRE_MINUTES: 30
+      BACKEND_URL: http://127.0.0.1:8000
+      SMTP_ENABLED: "false"
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      SMTP_USE_TLS: "false"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM_NAME: Sank Cortex
+      SMTP_FROM_EMAIL: noreply@example.com
     defaults:
       run:
         working-directory: backend
@@ -75,52 +93,31 @@ jobs:
           fetch-depth: 0
 
       - name: Check database file changes
-        id: check-changes
+        shell: bash
         run: |
-          # Get changed files between previous and current commit
-          if [ "${{ github.event_name }}" = "push" ]; then
-            PREV_COMMIT=${{ github.event.before }}
-            CURR_COMMIT=${{ github.sha }}
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            previous_commit="${{ github.event.before }}"
+            current_commit="${{ github.sha }}"
           else
-            PREV_COMMIT=${{ github.event.pull_request.base.sha }}
-            CURR_COMMIT=${{ github.event.pull_request.head.sha }}
+            previous_commit="${{ github.event.pull_request.base.sha }}"
+            current_commit="${{ github.event.pull_request.head.sha }}"
           fi
-          
-          echo "Previous commit: $PREV_COMMIT"
-          echo "Current commit: $CURR_COMMIT"
-          
-          # Handle initial commit (no previous commit)
-          if [ "$PREV_COMMIT" = "0000000000000000000000000000000000000000" ]; then
-            echo "Initial commit - no previous commit to compare"
-            echo "Database documentation check passed (initial commit)."
+
+          if [[ "$previous_commit" == "0000000000000000000000000000000000000000" ]]; then
+            echo "Initial commit: database documentation check passed."
             exit 0
           fi
-          
-          # Get list of changed files
-          CHANGED_FILES=$(git diff --name-only $PREV_COMMIT $CURR_COMMIT)
-          echo "Changed files:"
-          echo "$CHANGED_FILES"
-          
-          # Check for database-related file changes
-          DB_FILES=$(echo "$CHANGED_FILES" | grep -E '^(backend/app/db/|backend/migrations/|backend/app/schemas/|backend/alembic\.ini)' || true)
-          
-          echo "Database files changed: $DB_FILES"
-          
-          # Check if DATABASE.md was changed
-          DB_DOC_CHANGED=$(echo "$CHANGED_FILES" | grep -q '^docs/DATABASE\.md' && echo "true" || echo "false")
-          
-          echo "DATABASE.md changed: $DB_DOC_CHANGED"
-          
-          # If database files changed but DATABASE.md didn't, fail
-          if [ -n "$DB_FILES" ] && [ "$DB_DOC_CHANGED" = "false" ]; then
-            echo "::error::Database files were modified but docs/DATABASE.md was not updated!"
-            echo "Changed database files:"
-            echo "$DB_FILES"
-            echo ""
-            echo "Please update docs/DATABASE.md to reflect these changes."
+
+          changed_files="$(git diff --name-only "$previous_commit" "$current_commit")"
+          database_files="$(printf '%s\n' "$changed_files" | grep -E '^(backend/app/db/|backend/migrations/|backend/app/schemas/|backend/alembic\.ini)' || true)"
+          database_doc_changed="$(printf '%s\n' "$changed_files" | grep -q '^docs/DATABASE\.md' && echo true || echo false)"
+
+          if [[ -n "$database_files" && "$database_doc_changed" == false ]]; then
+            echo "::error::Database files changed without updating docs/DATABASE.md"
+            printf '%s\n' "$database_files"
             exit 1
           fi
-          
+
           echo "Database documentation check passed."
 
   check-file-length:
@@ -131,38 +128,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check backend file lengths (max 200 lines)
+      - name: Check backend file lengths
+        shell: bash
         run: |
-          echo "Checking backend files for line count limit (200 lines max)..."
-          LONG_FILES=$(find backend -name "*.py" -type f \
-            ! -path "*/__pycache__/*" \
-            ! -name "__init__.py" \
-            ! -path "*/.venv/*" \
-            ! -path "*/build/*" \
-            -exec wc -l {} + | awk '$1 > 200 {print $2}')
-          
-          if [ -n "$LONG_FILES" ]; then
-            echo "::error::Backend files exceed 200 line limit:"
-            echo "$LONG_FILES"
-            echo ""
-            echo "Please split these files or refactor to reduce line count."
-            echo "See RULES.md for guidance."
+          long_files="$(find backend -type f -name '*.py' \
+            ! -path '*/__pycache__/*' \
+            ! -name '__init__.py' \
+            ! -path '*/.venv/*' \
+            ! -path '*/build/*' \
+            -print0 | xargs -0 -r wc -l | awk '$2 != "total" && $1 > 200 {print $2}')"
+
+          if [[ -n "$long_files" ]]; then
+            echo "::error::Backend files exceed the 200-line limit"
+            printf '%s\n' "$long_files"
             exit 1
           fi
-          echo "✅ All backend files are within 200 line limit."
+          echo "All backend files are within the 200-line limit."
 
-      - name: Check frontend file lengths (max 300 lines)
+      - name: Check frontend file lengths
+        shell: bash
         run: |
-          echo "Checking frontend files for line count limit (300 lines max)..."
-          LONG_FILES=$(find frontend/src -name "*.ts" -o -name "*.tsx" | xargs wc -l | awk '$1 > 300 {print $2}')
-          
-          if [ -n "$LONG_FILES" ]; then
-            echo "::error::Frontend files exceed 300 line limit:"
-            echo "$LONG_FILES"
-            echo ""
-            echo "Please split these files or refactor to reduce line count."
-            echo "See RULES.md for guidance."
+          long_files="$(find frontend/src -type f \( -name '*.ts' -o -name '*.tsx' \) \
+            -print0 | xargs -0 -r wc -l | awk '$2 != "total" && $1 > 300 {print $2}')"
+
+          if [[ -n "$long_files" ]]; then
+            echo "::error::Frontend files exceed the 300-line limit"
+            printf '%s\n' "$long_files"
             exit 1
           fi
-          echo "✅ All frontend files are within 300 line limit."
-
+          echo "All frontend files are within the 300-line limit."
