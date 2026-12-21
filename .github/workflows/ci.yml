@@ -41,6 +41,13 @@ jobs:
   backend-tests:
     name: Backend unit tests
     runs-on: ubuntu-latest
+    env:
+      APP_NAME: Sank Backend CI
+      ENVIRONMENT: test
+      DEBUG: "false"
+      LOG_LEVEL: INFO
+      DATABASE_URL: postgresql+psycopg://sank:ci-password@localhost:5432/sank
+      SECRET_KEY: ci-only-secret
     defaults:
       run:
         working-directory: backend
