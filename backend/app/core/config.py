@@ -9,7 +9,21 @@ class Settings(BaseSettings):
     debug: bool
     log_level: str
     database_url: str
-    secret_key: str
+    jwt_secret: str
+    jwt_algorithm: str
+    jwt_verification_expire_minutes: int
+    jwt_access_expire_minutes: int = 60
+    backend_url: str
+    frontend_url: str = "http://localhost:3000"
+    smtp_enabled: bool
+    smtp_host: str
+    smtp_port: int
+    smtp_use_tls: bool
+    smtp_user: str = ""
+    smtp_username: str = ""
+    smtp_password: str
+    smtp_from_name: str
+    smtp_from_email: str
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",
@@ -20,4 +34,3 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-

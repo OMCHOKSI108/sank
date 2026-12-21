@@ -47,7 +47,18 @@ jobs:
       DEBUG: "false"
       LOG_LEVEL: INFO
       DATABASE_URL: postgresql+psycopg://sank:ci-password@localhost:5432/sank
-      SECRET_KEY: ci-only-secret
+      JWT_SECRET: ci-only-jwt-secret
+      JWT_ALGORITHM: HS256
+      JWT_VERIFICATION_EXPIRE_MINUTES: 30
+      BACKEND_URL: http://127.0.0.1:8000
+      SMTP_ENABLED: "false"
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      SMTP_USE_TLS: "false"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM_NAME: Sank Cortex
+      SMTP_FROM_EMAIL: noreply@example.com
     defaults:
       run:
         working-directory: backend
