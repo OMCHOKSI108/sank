@@ -123,3 +123,46 @@ jobs:
           
           echo "Database documentation check passed."
 
+  check-file-length:
+    name: Check file length limits
+    runs-on: ubuntu-latest
+    needs: [frontend-build, backend-tests]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check backend file lengths (max 200 lines)
+        run: |
+          echo "Checking backend files for line count limit (200 lines max)..."
+          LONG_FILES=$(find backend -name "*.py" -type f \
+            ! -path "*/__pycache__/*" \
+            ! -name "__init__.py" \
+            ! -path "*/.venv/*" \
+            ! -path "*/build/*" \
+            -exec wc -l {} + | awk '$1 > 200 {print $2}')
+          
+          if [ -n "$LONG_FILES" ]; then
+            echo "::error::Backend files exceed 200 line limit:"
+            echo "$LONG_FILES"
+            echo ""
+            echo "Please split these files or refactor to reduce line count."
+            echo "See RULES.md for guidance."
+            exit 1
+          fi
+          echo "✅ All backend files are within 200 line limit."
+
+      - name: Check frontend file lengths (max 300 lines)
+        run: |
+          echo "Checking frontend files for line count limit (300 lines max)..."
+          LONG_FILES=$(find frontend/src -name "*.ts" -o -name "*.tsx" | xargs wc -l | awk '$1 > 300 {print $2}')
+          
+          if [ -n "$LONG_FILES" ]; then
+            echo "::error::Frontend files exceed 300 line limit:"
+            echo "$LONG_FILES"
+            echo ""
+            echo "Please split these files or refactor to reduce line count."
+            echo "See RULES.md for guidance."
+            exit 1
+          fi
+          echo "✅ All frontend files are within 300 line limit."
+
