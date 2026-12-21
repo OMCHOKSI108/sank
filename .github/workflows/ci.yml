@@ -64,3 +64,55 @@ jobs:
       - name: Run backend unit tests
         run: uv run pytest
 
+  check-db-docs:
+    name: Check DATABASE.md updated
+    runs-on: ubuntu-latest
+    needs: [frontend-build, backend-tests]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check database file changes
+        id: check-changes
+        run: |
+          # Get changed files between previous and current commit
+          if [ "${{ github.event_name }}" = "push" ]; then
+            PREV_COMMIT=${{ github.event.before }}
+            CURR_COMMIT=${{ github.sha }}
+          else
+            PREV_COMMIT=${{ github.event.pull_request.base.sha }}
+            CURR_COMMIT=${{ github.event.pull_request.head.sha }}
+          fi
+          
+          echo "Previous commit: $PREV_COMMIT"
+          echo "Current commit: $CURR_COMMIT"
+          
+          # Get list of changed files
+          CHANGED_FILES=$(git diff --name-only $PREV_COMMIT $CURR_COMMIT)
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+          
+          # Check for database-related file changes
+          DB_FILES=$(echo "$CHANGED_FILES" | grep -E '^(backend/app/db/|backend/migrations/|backend/app/schemas/|backend/alembic\.ini)' || true)
+          
+          echo "Database files changed: $DB_FILES"
+          
+          # Check if DATABASE.md was changed
+          DB_DOC_CHANGED=$(echo "$CHANGED_FILES" | grep -q '^docs/DATABASE\.md' && echo "true" || echo "false")
+          
+          echo "DATABASE.md changed: $DB_DOC_CHANGED"
+          
+          # If database files changed but DATABASE.md didn't, fail
+          if [ -n "$DB_FILES" ] && [ "$DB_DOC_CHANGED" = "false" ]; then
+            echo "::error::Database files were modified but docs/DATABASE.md was not updated!"
+            echo "Changed database files:"
+            echo "$DB_FILES"
+            echo ""
+            echo "Please update docs/DATABASE.md to reflect these changes."
+            exit 1
+          fi
+          
+          echo "Database documentation check passed."
+
