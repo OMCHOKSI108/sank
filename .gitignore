@@ -35,6 +35,10 @@ wheels/
 .installed.cfg
 *.egg
 
+# Frontend application modules are source, not build artifacts.
+!frontend/src/lib/
+!frontend/src/lib/**
+
 # Virtual environments
 .env
 .venv

@@ -1,0 +1,27 @@
+{
+  "signup": {
+    "first_name": "Om",
+    "last_name": "Choksi",
+    "email": "omchoksi99@gmail.com",
+    "password": "Sank-Access-2026!",
+    "phone_number": "+919316675927",
+    "role": "Developer",
+    "organization_name": "Sank Cortex",
+    "team_size": 1
+  },
+  "email_verification": {
+    "token": "<generated-by-signup-api>"
+  },
+  "verify_otp": {
+    "email": "omchoksi99@gmail.com",
+    "otp": "123456"
+  },
+  "login": {
+    "identifier": "omchoksi99@gmail.com",
+    "password": "Sank-Access-2026!"
+  },
+  "login_username": {
+    "identifier": "om.choksi",
+    "password": "Sank-Access-2026!"
+  }
+}

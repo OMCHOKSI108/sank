@@ -34,6 +34,10 @@ The CI/CD pipeline **automatically enforces** these limits. Any push or PR that 
 
 ## ✅ Best Practices
 
+### Canonical API Test Payloads
+
+All API test payloads must be added to and read from `backend/tests/fixtures/test_payloads.json`. This file is the source of truth for Swagger examples, automated tests, and manual API verification. Never duplicate payload values directly in schemas, routes, services, tests, or documentation. Use `omchoksi99@gmail.com` and `+919316675927` unless a test specifically requires a different value.
+
 ### If a file exceeds the limit:
 
 1. **Split the file** into multiple smaller files
