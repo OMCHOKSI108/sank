@@ -1,0 +1,61 @@
+# ==========================================
+# 1. CORE WEB FRAMEWORK & SERVER
+# ==========================================
+fastapi[standard]>=0.115.0,<1.0.0   # [standard] is REQUIRED for the CLI tool in v0.115+
+uvicorn[standard]>=0.30.0,<1.0.0    # High-performance ASGI server
+pydantic>=2.9.0,<3.0.0              # Data validation
+pydantic-settings>=2.6.0,<3.0.0     # .env file management
+email-validator>=2.2.0,<3.0.0       # Required by FastAPI for user emails
+
+# ==========================================
+# 2. DATABASE & ORM (PostgreSQL)
+# ==========================================
+sqlalchemy>=2.0.35,<3.0.0           # The ORM to talk to Postgres
+psycopg[binary]>=3.2.0,<4.0.0       # Modern Postgres driver
+alembic>=1.13.0,<2.0.0              # Database migrations (tracking schema changes)
+
+# ==========================================
+# 3. VECTOR DATABASE (For RAG & Search)
+# ==========================================
+qdrant-client>=1.11.0,<2.0.0        # Vector DB (Great for RBAC/Metadata filtering)
+sentence-transformers>=3.0.0,<4.0.0 # For generating local embeddings (e.g., nomic-embed-text)
+
+# ==========================================
+# 4. AI, LLM & RAG PIPELINE
+# ==========================================
+langchain>=0.3.0,<1.0.0             # Core orchestration framework
+langchain-openai>=0.2.0,<1.0.0      # OpenAI/LLM integrations
+langchain-community>=0.3.0,<1.0.0   # Community integrations
+langchain-text-splitters>=0.3.0,<1.0.0 # For chunking PDFs/Docs
+tiktoken>=0.7.0,<1.0.0              # Token counting for LLM context limits
+
+# ==========================================
+# 5. BACKGROUND TASKS (Heavy AI Jobs)
+# ==========================================
+celery>=5.4.0,<6.0.0                # Background task queue
+redis>=5.0.0,<6.0.0                 # Message broker for Celery
+
+# ==========================================
+# 6. SECURITY & AUTHENTICATION
+# ==========================================
+python-jose[cryptography]>=3.3.0,<4.0.0 # JWT token creation/verification
+passlib[bcrypt]>=1.7.4,<2.0.0       # Password hashing
+
+# ==========================================
+# 7. "SANK" SPECIFIC FEATURES
+# ==========================================
+# PII Masking (Hiding phone numbers/emails before LLM sees them)
+presidio-analyzer>=2.2.0,<3.0.0
+presidio-anonymizer>=2.2.0,<3.0.0
+spacy>=3.7.0,<4.0.0                 # Required by Presidio for NER
+
+# Document Parsing (Ingesting PDFs, Docs, etc.)
+pymupdf>=1.24.0,<2.0.0              # Fast PDF parsing (better than PyPDF2)
+python-docx>=1.1.0,<2.0.0           # Word document parsing
+
+# ==========================================
+# 8. UTILITIES & LOGGING
+# ==========================================
+python-dotenv>=1.0.0,<2.0.0         # Loads .env variables
+httpx>=0.27.0,<1.0.0                # Async HTTP client (for calling LLM APIs)
+rich>=13.9.0,<14.0.0                # Beautiful terminal logging and debugging
