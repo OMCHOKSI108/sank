@@ -89,5 +89,5 @@ The following checks run on every push and PR:
 
 ---
 
-**Last Updated**: $(date)
+**Last Updated**: 2026-12-21
 **Enforced by**: CI/CD Pipeline

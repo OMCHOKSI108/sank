@@ -1,239 +1,82 @@
-# Database Schema Documentation
+# Database Documentation
 
-> **IMPORTANT**: This file must be kept up-to-date with all database schema changes. Any coding agent working on this project MUST update this file when modifying the database schema, adding new tables, or changing existing columns.
+This document describes the database functionality that is currently implemented. Update it whenever a real database model, migration, table, column, index, or constraint is added or changed.
 
-## Database Overview
+## Current implementation
 
-- **Database**: PostgreSQL
-- **ORM**: SQLAlchemy (planned)
-- **Connection**: Configured via `DATABASE_URL` in `backend/app/core/config.py`
-- **Session Management**: `backend/app/db/session.py`
+- Database engine: PostgreSQL
+- Driver: `psycopg[binary]`
+- Connection string: loaded from `backend/.env` through `DATABASE_URL`
+- Connection check: `backend/app/db/session.py::check_database_connection`
+- ORM: not implemented yet
+- Migrations: not implemented yet
+- Session factory: not implemented yet
 
-## Connection Configuration
+At startup, the FastAPI application checks PostgreSQL availability. A failed check is logged and the API continues running so the failure is visible during local development.
 
-The database connection is configured in `backend/app/core/config.py`:
+## Connection configuration
 
-```python
-class Settings(BaseSettings):
-    database_url: str  # PostgreSQL connection string
-    # Example: postgresql+psycopg://user:password@localhost:5432/sank
+```env
+DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/sank
 ```
 
-The connection string format:
-- **Development**: `postgresql+psycopg://user:password@localhost:5432/sank`
-- **Production**: Use environment variables or secrets management
+Production credentials must come from a secret manager or deployment environment. Never commit a real password, API key, or token.
 
-## Current Schema
+## Current API schema
 
-### Tables
+`backend/app/schemas/user.py` currently defines an API response model only. It does not represent a database table yet:
 
-#### 1. users (Planned - Not yet implemented in ORM)
-
-Based on the Pydantic schema in `backend/app/schemas/user.py`:
-
-| Column | Type | Nullable | Description |
-|--------|------|----------|-------------|
-| id | SERIAL | NO | Primary key, auto-incrementing |
-| email | VARCHAR(255) | NO | User's email address (unique) |
-| is_active | BOOLEAN | NO | Whether the user account is active |
-| created_at | TIMESTAMP | NO | Record creation timestamp |
-| updated_at | TIMESTAMP | NO | Last update timestamp |
-
-**Pydantic Schema** (API Layer):
 ```python
-# backend/app/schemas/user.py
 class UserResponse(BaseModel):
     id: int
     email: EmailStr
     is_active: bool
 ```
 
-**SQLAlchemy Model** (To be implemented):
-```python
-# backend/app/db/models/user.py
-from sqlalchemy import Column, Integer, String, Boolean, DateTime
-from sqlalchemy.sql import func
-from app.db.base import Base
+There are currently no ORM models or application-managed tables in `backend/app/db/models/`.
 
-class User(Base):
-    __tablename__ = "users"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    email = Column(String(255), unique=True, index=True, nullable=False)
-    is_active = Column(Boolean, default=True, nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+## Planned database work
+
+When persistence is implemented, the project is expected to use:
+
+- SQLAlchemy models in `backend/app/db/models/`
+- An SQLAlchemy engine and session factory in `backend/app/db/session.py`
+- Alembic configuration in `backend/alembic.ini`
+- Versioned migrations in `backend/migrations/`
+- PostgreSQL with pgvector for semantic retrieval
+
+Do not document planned tables as current schema until the model and migration exist.
+
+## Schema-change workflow
+
+For every implemented schema change:
+
+1. Update the SQLAlchemy model.
+2. Create and review an Alembic migration.
+3. Update this document with tables, columns, indexes, relationships, and constraints.
+4. Add or update tests.
+5. Run the migration against a disposable database before deployment.
+
+Example commands after Alembic is installed:
+
+```bash
+cd backend
+uv run alembic revision --autogenerate -m "describe_the_change"
+uv run alembic upgrade head
+uv run alembic downgrade -1
 ```
 
-### Indexes
+## Naming conventions
 
-| Table | Column | Index Type |
-|-------|--------|------------|
-| users | id | PRIMARY KEY |
-| users | email | UNIQUE |
-| users | is_active | BTREE |
+- Tables: plural `snake_case`, for example `users`.
+- Columns: `snake_case`, for example `created_at`.
+- Primary keys: `id`.
+- Foreign keys: `{table}_id`, for example `user_id`.
+- Indexes: `idx_{table}_{column}`.
+- Timestamps: `created_at` and `updated_at`.
 
-## Migrations
+## CI enforcement
 
-Database migrations are managed using Alembic (to be set up).
+The CI workflow checks that database-related changes under `backend/app/db/`, `backend/migrations/`, `backend/app/schemas/`, or `backend/alembic.ini` include an update to this document.
 
-### Migration Workflow
-
-1. **Create a new migration** (after modifying models):
-   ```bash
-   cd backend
-   alembic revision --autogenerate -m "description_of_changes"
-   ```
-
-2. **Apply migrations**:
-   ```bash
-   alembic upgrade head
-   ```
-
-3. **Downgrade migrations**:
-   ```bash
-   alembic downgrade -1
-   ```
-
-### Migration Files Location
-
-- Migrations directory: `backend/migrations/`
-- Alembic configuration: `backend/alembic.ini` (to be created)
-
-## Database Operations
-
-### Checking Connection
-
-The backend includes a database connection check in `backend/app/db/session.py`:
-
-```python
-def check_database_connection() -> bool:
-    """Check PostgreSQL availability and log a useful startup message."""
-```
-
-### Session Factory
-
-Database sessions are created via:
-```python
-from app.db.session import SessionLocal
-
-db = SessionLocal()
-try:
-    # Use db here
-finally:
-    db.close()
-```
-
-## Environment Setup
-
-### Local Development
-
-1. Install PostgreSQL locally or use Docker:
-   ```bash
-   docker run --name sank-db -e POSTGRES_PASSWORD=password -e POSTGRES_USER=sank -e POSTGRES_DB=sank -p 5432:5432 -d postgres:15
-   ```
-
-2. Set environment variables in `.env`:
-   ```bash
-   DATABASE_URL=postgresql+psycopg://sank:password@localhost:5432/sank
-   ```
-
-3. Install dependencies:
-   ```bash
-   uv pip install psycopg2-binary sqlalchemy alembic
-   ```
-
-## Instructions for Coding Agents
-
-### ⚠️ MANDATORY: Update This File
-
-**EVERY TIME** you make changes to the database schema, you MUST:
-
-1. **Update this DATABASE.md file** with:
-   - New tables added
-   - Columns added/removed/modified
-   - Indexes created/dropped
-   - Relationships between tables
-   - Any schema constraints
-
-2. **Create a migration** if using Alembic:
-   ```bash
-   alembic revision --autogenerate -m "your_change_description"
-   ```
-
-3. **Test the migration** locally before committing
-
-4. **Include the DATABASE.md changes** in your commit
-
-### Schema Change Checklist
-
-- [ ] Updated DATABASE.md with new/changed tables
-- [ ] Updated DATABASE.md with new/changed columns
-- [ ] Updated DATABASE.md with new/changed indexes
-- [ ] Created migration file (if using Alembic)
-- [ ] Tested migration locally
-- [ ] Verified all existing tests pass
-- [ ] Updated any affected API schemas (Pydantic models)
-
-### Naming Conventions
-
-- **Tables**: snake_case, plural (e.g., `users`, `posts`, `comments`)
-- **Columns**: snake_case (e.g., `user_id`, `created_at`, `is_active`)
-- **Primary Keys**: `id` (SERIAL/BIGSERIAL)
-- **Foreign Keys**: `{referenced_table}_id` (e.g., `user_id` for Users table)
-- **Timestamps**: `created_at`, `updated_at`
-- **Indexes**: `idx_{table}_{column}` (e.g., `idx_users_email`)
-
-### Common Patterns
-
-#### Timestamps
-
-All tables should have:
-```python
-created_at = Column(DateTime(timezone=True), server_default=func.now())
-updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-```
-
-#### Soft Delete
-
-If implementing soft delete:
-```python
-is_deleted = Column(Boolean, default=False, nullable=False)
-deleted_at = Column(DateTime(timezone=True), nullable=True)
-```
-
-## Data Types Reference
-
-| Python Type | PostgreSQL Type | SQLAlchemy Type |
-|-------------|-----------------|-----------------|
-| int | INTEGER | Integer |
-| str | VARCHAR | String |
-| bool | BOOLEAN | Boolean |
-| float | FLOAT | Float |
-| datetime | TIMESTAMP | DateTime |
-| date | DATE | Date |
-| bytes | BYTEA | LargeBinary |
-| list | ARRAY | ARRAY |
-| dict | JSON | JSON |
-| UUID | UUID | UUID |
-
-## Current Status
-
-- [x] Database connection infrastructure in place
-- [x] Pydantic schemas defined for API layer
-- [ ] SQLAlchemy ORM models implemented
-- [ ] Alembic migrations set up
-- [ ] Initial database schema created
-
-## Next Steps
-
-1. Implement SQLAlchemy models in `backend/app/db/models/`
-2. Set up Alembic for migrations
-3. Create initial migration
-4. Add more tables as needed (e.g., posts, comments, etc.)
-5. Update this file with each change
-
----
-
-**Last Updated**: $(date)
-**Maintainer**: Coding Agents (MUST keep this file current)
+**Last updated:** 2026-12-21
