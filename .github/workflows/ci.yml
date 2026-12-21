@@ -89,6 +89,13 @@ jobs:
           echo "Previous commit: $PREV_COMMIT"
           echo "Current commit: $CURR_COMMIT"
           
+          # Handle initial commit (no previous commit)
+          if [ "$PREV_COMMIT" = "0000000000000000000000000000000000000000" ]; then
+            echo "Initial commit - no previous commit to compare"
+            echo "Database documentation check passed (initial commit)."
+            exit 0
+          fi
+          
           # Get list of changed files
           CHANGED_FILES=$(git diff --name-only $PREV_COMMIT $CURR_COMMIT)
           echo "Changed files:"
