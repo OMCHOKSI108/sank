@@ -11,6 +11,7 @@ This document describes the implemented database schema and the rules for future
 - Session factory: `backend/app/db/session.py::SessionLocal`
 - Connection string: loaded from `backend/.env` through `DATABASE_URL`
 - Migrations: Alembic configuration in `backend/alembic.ini`, migrations in `backend/migrations/versions/`
+- Startup migrations: `backend/app/db/migrations.py::upgrade_database()` applies pending migrations before the API starts serving requests and preserves the application's existing logging configuration
 
 ## `users` table
 
