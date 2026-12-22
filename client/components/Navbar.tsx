@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useNavbarMenus } from '@/hooks/useNavbarMenus';
 import { positionNavDropdown } from '@/lib/dropdownPosition';
 import { NavDropdownCaretIcon } from './NavIcons';
-import AnnouncementBanner from './navbar/AnnouncementBanner';
 import CompanyDropdown from './navbar/CompanyDropdown';
 import CustomersDropdown from './navbar/CustomersDropdown';
 import MobileMenuDrawer from './navbar/MobileMenuDrawer';
@@ -16,7 +15,6 @@ import SolutionsDropdown from './navbar/SolutionsDropdown';
 import { MenuKey, NAV_KEYS } from './navbar/types';
 
 export default function Navbar() {
-  const [bannerVisible, setBannerVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
 
   const middleWrapRef = useRef<HTMLDivElement>(null);
@@ -77,11 +75,10 @@ export default function Navbar() {
     update();
     window.addEventListener('resize', update, { passive: true });
     return () => window.removeEventListener('resize', update);
-  }, [activeDesktopMenu, bannerVisible, isScrolled]);
+  }, [activeDesktopMenu, isScrolled]);
 
   return (
     <header ref={navRootRef} className="nav-25_outer-wrap">
-      <AnnouncementBanner visible={bannerVisible} onDismiss={() => setBannerVisible(false)} />
 
       <div className={`nav-25_component${isScrolled ? ' navbar-scroll' : ''}`}>
         <div className="page-padding z-index-2">

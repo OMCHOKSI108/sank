@@ -18,7 +18,6 @@ export default function MotionController() {
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger, SplitText);
-    document.documentElement.classList.add('motion-ready');
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const splits: SplitText[] = [];
@@ -187,49 +186,57 @@ export default function MotionController() {
       if (tween.scrollTrigger) triggers.push(tween.scrollTrigger);
     };
 
-    const els = document.querySelectorAll<HTMLElement>('[data-anim]:not([data-anim-bound])');
-    els.forEach((el) => {
-      el.setAttribute('data-anim-bound', '');
-      boundElements.push(el);
-      const variant = el.dataset.anim || '';
-
-      if (reduceMotion) {
-        gsap.set(el, { clearProps: 'all' });
-        return;
-      }
-
-      if (variant.startsWith('scrub-')) {
-        setupScrub(el, variant);
-        return;
-      }
-
-      if (variant === 'parallax') {
-        setupParallax(el);
-        return;
-      }
-
-      if (variant.startsWith('split-')) {
-        const type = variant.replace('split-', '') as 'lines' | 'words' | 'chars';
-        prepSplit(el, type);
-      }
-
-      const trigger = el.dataset.animOn || 'scroll';
-      if (trigger === 'load' || el.getBoundingClientRect().top <= window.innerHeight * 0.92) {
-        animateEl(el);
-      } else {
-        const st = ScrollTrigger.create({
-          trigger: el,
-          start: el.dataset.animStart || DEFAULTS.start,
-          once: true,
-          onEnter: () => animateEl(el),
-          onEnterBack: () => animateEl(el),
-        });
-        triggers.push(st);
-      }
-    });
-
     let disposed = false;
+    let initRaf1 = 0;
+    let initRaf2 = 0;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const bindAll = () => {
+      if (disposed) return;
+      document.documentElement.classList.add('motion-ready');
+      const els = document.querySelectorAll<HTMLElement>('[data-anim]:not([data-anim-bound])');
+      els.forEach((el) => {
+        el.setAttribute('data-anim-bound', '');
+        boundElements.push(el);
+        const variant = el.dataset.anim || '';
+
+        if (reduceMotion) {
+          gsap.set(el, { clearProps: 'all' });
+          return;
+        }
+
+        if (variant.startsWith('scrub-')) {
+          setupScrub(el, variant);
+          return;
+        }
+
+        if (variant === 'parallax') {
+          setupParallax(el);
+          return;
+        }
+
+        if (variant.startsWith('split-')) {
+          const type = variant.replace('split-', '') as 'lines' | 'words' | 'chars';
+          prepSplit(el, type);
+        }
+
+        const trigger = el.dataset.animOn || 'scroll';
+        if (trigger === 'load' || el.getBoundingClientRect().top <= window.innerHeight * 0.92) {
+          animateEl(el);
+        } else {
+          const st = ScrollTrigger.create({
+            trigger: el,
+            start: el.dataset.animStart || DEFAULTS.start,
+            once: true,
+            onEnter: () => animateEl(el),
+            onEnterBack: () => animateEl(el),
+          });
+          triggers.push(st);
+        }
+      });
+      ScrollTrigger.refresh();
+    };
+
     const debouncedRefresh = () => {
       if (disposed) return;
       if (refreshTimer) clearTimeout(refreshTimer);
@@ -238,14 +245,23 @@ export default function MotionController() {
       }, 150);
     };
 
+    // Defer GSAP/SplitText DOM mutations until after React hydration completes.
+    const initTimer = setTimeout(() => {
+      initRaf1 = requestAnimationFrame(() => {
+        initRaf2 = requestAnimationFrame(bindAll);
+      });
+    }, 0);
+
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(debouncedRefresh);
     }
     window.addEventListener('orientationchange', debouncedRefresh, { passive: true });
-    ScrollTrigger.refresh();
 
     return () => {
       disposed = true;
+      clearTimeout(initTimer);
+      cancelAnimationFrame(initRaf1);
+      cancelAnimationFrame(initRaf2);
       if (refreshTimer) clearTimeout(refreshTimer);
       window.removeEventListener('orientationchange', debouncedRefresh);
       triggers.forEach((t) => t.kill());
