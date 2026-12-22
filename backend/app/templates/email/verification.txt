@@ -1,0 +1,9 @@
+Verify your email address
+
+Enter the code below to activate your Sank Cortex account.
+Verification code: {{code}}
+
+Or open this link: {{url}}
+
+The code and link expire in 10 minutes.
+Didn't request this? You can safely ignore this email.

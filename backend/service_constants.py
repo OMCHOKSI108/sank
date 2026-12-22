@@ -10,6 +10,7 @@ SECOND_RESEND_DELAY = timedelta(seconds=90)
 COOLDOWN_WINDOW = timedelta(minutes=15)
 MAX_OTP_REQUESTS = 3
 OTP_WINDOW = timedelta(minutes=10)
+PASSWORD_RESET_TOKEN_WINDOW = timedelta(minutes=15)
 
 MAX_USERNAME_LENGTH = 100
 MAX_BASE_LENGTH = 90

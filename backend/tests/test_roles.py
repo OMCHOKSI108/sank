@@ -4,7 +4,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
 from app.db.models.role import Role
-from app.services.role_service import seed_default_roles
+from app.services.role.role_service import seed_default_roles
 
 
 def _make_engine():
@@ -24,9 +24,13 @@ def test_seed_default_roles_creates_and_restores_missing_roles() -> None:
         seed_default_roles(db)
 
         roles = db.scalars(select(Role)).all()
-        assert {role.name for role in roles} == {"Super Admin", "USER"}
-        assert {role.slug for role in roles} == {"super-admin", "user"}
+        assert {role.name for role in roles} == {"Super Admin", "Developer", "USER"}
+        assert {role.slug for role in roles} == {"super-admin", "developer", "user"}
         assert all(role.description for role in roles)
+
+        developer_role = db.scalar(select(Role).where(Role.slug == "developer"))
+        assert developer_role is not None
+        assert developer_role.description
 
         user_role = db.scalar(select(Role).where(Role.slug == "user"))
         assert user_role is not None
@@ -35,13 +39,14 @@ def test_seed_default_roles_creates_and_restores_missing_roles() -> None:
 
         seed_default_roles(db)
         roles = db.scalars(select(Role)).all()
-        assert {role.slug for role in roles} == {"super-admin", "user"}
+        assert {role.slug for role in roles} == {"super-admin", "developer", "user"}
 
 
 def test_seed_default_roles_backfills_missing_descriptions() -> None:
     engine = _make_engine()
     with Session(engine) as db:
         db.add(Role(name="Super Admin", slug="super-admin"))
+        db.add(Role(name="Developer", slug="developer"))
         db.add(Role(name="USER", slug="user"))
         db.commit()
 

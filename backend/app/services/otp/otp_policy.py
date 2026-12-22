@@ -1,16 +1,24 @@
+import secrets
 from datetime import UTC, datetime, timedelta
 from math import ceil
 
 from app.core.exceptions import AuthServiceError
 from app.core.logger import get_logger
 from app.db.models.user import User
+from service_constants import (
+    COOLDOWN_WINDOW,
+    FIRST_RESEND_DELAY,
+    MAX_OTP_REQUESTS,
+    OTP_LENGTH,
+    SECOND_RESEND_DELAY,
+)
 
 logger = get_logger(__name__)
-FIRST_RESEND_DELAY = timedelta(seconds=20)
-SECOND_RESEND_DELAY = timedelta(seconds=90)
-COOLDOWN_WINDOW = timedelta(minutes=15)
-MAX_OTP_REQUESTS = 3
-OTP_WINDOW = timedelta(minutes=10)
+
+
+def generate_otp() -> str:
+    """Generate a numeric OTP using the configured OTP length."""
+    return f"{secrets.randbelow(10**OTP_LENGTH):0{OTP_LENGTH}d}"
 
 
 def as_utc(value: datetime) -> datetime:

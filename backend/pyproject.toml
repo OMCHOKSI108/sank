@@ -25,6 +25,11 @@ dev = [
     "ruff>=0.8,<1.0",
 ]
 
+[tool.uv]
+# This is an application, not an installable library. Disable editable package
+# builds so `uv sync`/`uv run` do not create `build/` or `*.egg-info/` artifacts.
+package = false
+
 [tool.setuptools.packages.find]
 include = ["app*"]
 

@@ -1,6 +1,6 @@
 from app.core.logger import get_logger
 from app.db.session import SessionLocal
-from app.services.role_service import seed_default_roles
+from app.services.role.role_service import seed_default_roles
 
 logger = get_logger(__name__)
 

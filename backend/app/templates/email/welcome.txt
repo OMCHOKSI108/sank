@@ -1,0 +1,7 @@
+Hello {{username}},
+
+Welcome to Sank Cortex. Your email address is verified and your account is ready.
+
+Get started: {{url}}
+
+If you did not create this account, you can safely ignore this email.

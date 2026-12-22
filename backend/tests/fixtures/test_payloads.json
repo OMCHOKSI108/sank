@@ -5,7 +5,27 @@
     "email": "omchoksi99@gmail.com",
     "password": "Example-Pass-1!",
     "phone_number": "+919316675927",
-    "role": "Developer",
+    "role_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "organization_name": "Sank Cortex",
+    "team_size": 1
+  },
+  "signup_role_name": {
+    "first_name": "Om",
+    "last_name": "Choksi",
+    "email": "omchoksi99@gmail.com",
+    "password": "Example-Pass-1!",
+    "phone_number": "+919316675927",
+    "role": "developer",
+    "organization_name": "Sank Cortex",
+    "team_size": 1
+  },
+  "signup_unknown_role_id": {
+    "first_name": "Om",
+    "last_name": "Choksi",
+    "email": "omchoksi99@gmail.com",
+    "password": "Example-Pass-1!",
+    "phone_number": "+919316675927",
+    "role_id": "11111111-1111-1111-1111-111111111111",
     "organization_name": "Sank Cortex",
     "team_size": 1
   },
@@ -30,5 +50,39 @@
   "login_username": {
     "identifier": "om.choksi",
     "password": "Example-Pass-1!"
+  },
+  "forgot_password": {
+    "email": "omchoksi99@gmail.com"
+  },
+  "forgot_password_mismatch": {
+    "email": "other@example.com"
+  },
+  "reset_password": {
+    "email": "omchoksi99@gmail.com",
+    "new_password": "New-Example-Pass-1!",
+    "confirm_password": "New-Example-Pass-1!"
+  },
+  "reset_password_with_token": {
+    "reset_token": "<generated-by-verify-otp-api>",
+    "new_password": "New-Example-Pass-1!",
+    "confirm_password": "New-Example-Pass-1!"
+  },
+  "reset_password_weak": {
+    "email": "omchoksi99@gmail.com",
+    "new_password": "weak",
+    "confirm_password": "weak"
+  },
+  "reset_password_mismatch": {
+    "email": "omchoksi99@gmail.com",
+    "new_password": "New-Example-Pass-1!",
+    "confirm_password": "Different-Pass-2!"
+  },
+  "reset_password_same": {
+    "email": "omchoksi99@gmail.com",
+    "new_password": "Example-Pass-1!",
+    "confirm_password": "Example-Pass-1!"
+  },
+  "refresh_token": {
+    "refresh_token": "<generated-by-login-api>"
   }
 }
