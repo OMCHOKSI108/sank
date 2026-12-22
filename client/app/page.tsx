@@ -7,7 +7,6 @@ import SecuritySection from '@/components/SecuritySection';
 import StatisticsSection from '@/components/StatisticsSection';
 import IndustryTabs from '@/components/IndustryTabs';
 import CustomersAccordion from '@/components/CustomersAccordion';
-import TestimonialsSlider from '@/components/TestimonialsSlider';
 import PlatformGrid from '@/components/PlatformGrid';
 import WorkAISection from '@/components/WorkAISection';
 import SupportCards from '@/components/SupportCards';
@@ -29,7 +28,6 @@ export default function HomePage() {
         <StatisticsSection />
         <IndustryTabs />
         <CustomersAccordion />
-        <TestimonialsSlider />
         <PlatformGrid />
         <WorkAISection />
         <SupportCards />

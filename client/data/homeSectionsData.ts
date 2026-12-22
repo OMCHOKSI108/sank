@@ -1,54 +1,3 @@
-export const TESTIMONIALS = [
-  {
-    id: 'booking',
-    logo: '/images/613513_6a6b6a97ad80d4f4e8cda2a8_booking-white.svg',
-    videoSrc: '/videos/booking-overlay.mp4',
-    ytId: 'QAlnDuIoHIs',
-    playEvent: 'home_booking_testimonial-video_click',
-    landingEvent: 'home_booking_testimonial-landing_click',
-    href: '/resources/customer-stories/booking-com',
-    quote:
-      '"Sank helps you get work done, rather than just find information. The moment we launched Sank, there was so much positivity."',
-    author: 'Tadeu Faedrich | Senior Engineering Manager',
-  },
-  {
-    id: 'time',
-    logo: '/images/613513_6a6b69b9617b95ae6dec7f9c_time-white.svg',
-    videoSrc: '/videos/time-trim.mp4',
-    ytId: '89znY33NOvg',
-    playEvent: 'home_time_testimonial-video_click',
-    landingEvent: 'home_time_testimonial-landing_click',
-    href: '/resources/customer-stories/time',
-    quote:
-      '"We\'re up and running in three weeks. I don\'t think I\'ve ever been able to integrate something quicker and faster than that."',
-    author: 'Sharon Milz | CIO',
-  },
-  {
-    id: 'zillow',
-    logo: '/images/613513_6a6b68d36035ea08d5270505_zillow-white.svg',
-    videoSrc: '/videos/zillow-trim.mp4',
-    ytId: 'wh_fwyk_mfw',
-    playEvent: 'home_zillow_testimonial-video_click',
-    landingEvent: 'home_zillow_testimonial-landing_click',
-    href: '/resources/customer-stories/zillow',
-    quote:
-      '"Sank plays a critical role in uniting a distributed workforce here at Zillow. Best of all, it goes beyond just enterprise search—it’s a solution that fully lets us leverage all our data through the latest AI models. With an 80% adoption rate of Sank, it’s helping everyone work closer together than ever before."',
-    author: 'Toby Roberts | Senior VP of Engineering, Zillow',
-  },
-  {
-    id: 'dbs',
-    logo: '/images/613513_6a6c8a60456c466c0d1f8359_dbs-white.svg',
-    videoSrc: '/videos/dbs-trim.mp4',
-    ytId: 'siLCLu-KIzk',
-    playEvent: 'home_dbs_testimonial-video_click',
-    landingEvent: 'home_dbs_testimonial-landing_click',
-    href: '/resources/customer-stories/dbs',
-    quote:
-      '"The vision was to marry enterprise knowledge with world knowledge to help employees work faster, smarter, better."',
-    author: 'Nimish Panchmatia | CTO',
-  },
-];
-
 export const PLATFORM_CARDS = [
   {
     id: 'connect-knowledge',
@@ -172,4 +121,3 @@ export const FOOTER_AWARD_BADGES = [
 ];
 
 
-export type TestimonialItem = (typeof TESTIMONIALS)[number];
