@@ -8,36 +8,30 @@
 # 7. Recommended providers: Resend (dev), SendGrid (scale), AWS SES (cheap)
 
 import smtplib
-import time
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr, formatdate, make_msgid
-from pathlib import Path
 
 from app.core.config import settings
 from app.core.logger import get_logger
-from app.services.email_template import render_verification_html, render_verification_text
-from app.services.welcome_template import render_welcome_html, render_welcome_text
+from app.services.email.email_templates import (
+    render_forgot_password_html,
+    render_forgot_password_text,
+    render_verification_html,
+    render_verification_text,
+    render_welcome_html,
+    render_welcome_text,
+)
+from app.services.email.email_transport import send_with_retry
+from service_constants import (
+    FORGOT_PASSWORD_EMAIL_SUBJECT,
+    LOGO_PATH,
+    VERIFICATION_EMAIL_SUBJECT,
+    WELCOME_EMAIL_SUBJECT,
+)
 
 logger = get_logger(__name__)
-LOGO_PATH = Path(__file__).resolve().parent / "email" / "assets" / "logo.png"
-MAX_ATTEMPTS = 3
-SMTP_TIMEOUT_SECONDS = 15
-PERMANENT_ERRORS = (
-    smtplib.SMTPAuthenticationError,
-    smtplib.SMTPRecipientsRefused,
-    smtplib.SMTPSenderRefused,
-    smtplib.SMTPDataError,
-)
-TRANSIENT_ERRORS = (
-    smtplib.SMTPServerDisconnected,
-    smtplib.SMTPConnectError,
-    smtplib.SMTPHeloError,
-    ConnectionError,
-    TimeoutError,
-    OSError,
-)
 
 
 class EmailService:
@@ -50,7 +44,7 @@ class EmailService:
         """Send the verification email; retry transient SMTP failures."""
         message = self._build_message(
             to_email=to_email,
-            subject="Verify your Sank Cortex account",
+            subject=VERIFICATION_EMAIL_SUBJECT,
             text=render_verification_text(code, url),
             html=render_verification_html(code, url),
         )
@@ -61,12 +55,29 @@ class EmailService:
         """Send the welcome email after successful email verification."""
         message = self._build_message(
             to_email=to_email,
-            subject="Welcome to Sank Cortex",
+            subject=WELCOME_EMAIL_SUBJECT,
             text=render_welcome_text(username, url),
             html=render_welcome_html(username, url),
         )
         dev_detail = f"welcome link for {to_email} (username: {username}): {url}"
         self._deliver(message, to_email, "Welcome email", dev_detail)
+
+    def send_forgot_password_email(
+        self,
+        to_email: str,
+        code: str,
+        magic_url: str,
+        expires_minutes: int,
+    ) -> None:
+        """Send the forgot password alert with OTP and magic login link."""
+        message = self._build_message(
+            to_email=to_email,
+            subject=FORGOT_PASSWORD_EMAIL_SUBJECT,
+            text=render_forgot_password_text(code, magic_url, expires_minutes),
+            html=render_forgot_password_html(code, magic_url, expires_minutes),
+        )
+        dev_detail = f"forgot password code for {to_email}: {code} | link: {magic_url}"
+        self._deliver(message, to_email, "Forgot password email", dev_detail)
 
     def _build_message(
         self,
@@ -122,53 +133,7 @@ class EmailService:
             raise smtplib.SMTPException(
                 "SMTP_USER and SMTP_PASSWORD are required when SMTP is enabled"
             )
-        self._send_with_retry(message, smtp_user, label)
-
-    def _send_with_retry(self, message: MIMEMultipart, smtp_user: str, label: str) -> None:
-        recipient = str(message["To"])
-        for attempt in range(1, MAX_ATTEMPTS + 1):
-            try:
-                self._send_once(message, smtp_user)
-                logger.info("%s sent to %s", label, recipient)
-                return
-            except PERMANENT_ERRORS as exc:
-                logger.error("Permanent SMTP failure for %s: %s", recipient, exc)
-                raise
-            except TRANSIENT_ERRORS as exc:
-                if attempt == MAX_ATTEMPTS:
-                    logger.exception(
-                        "%s failed after %s attempts for %s",
-                        label,
-                        attempt,
-                        recipient,
-                    )
-                    raise
-                delay = 2 ** (attempt - 1)
-                logger.warning(
-                    "Transient SMTP error for %s (attempt %s/%s): %s; retrying in %ss",
-                    recipient,
-                    attempt,
-                    MAX_ATTEMPTS,
-                    exc,
-                    delay,
-                )
-                time.sleep(delay)
-            except smtplib.SMTPException:
-                logger.exception("SMTP failure while sending %s to %s", label.lower(), recipient)
-                raise
-
-    def _send_once(self, message: MIMEMultipart, smtp_user: str) -> None:
-        with smtplib.SMTP(
-            self.settings.smtp_host,
-            self.settings.smtp_port,
-            timeout=SMTP_TIMEOUT_SECONDS,
-        ) as smtp:
-            smtp.ehlo()
-            if self.settings.smtp_use_tls:
-                smtp.starttls()
-                smtp.ehlo()
-            smtp.login(smtp_user, self.settings.smtp_password)
-            smtp.send_message(message)
+        send_with_retry(message, smtp_user, label, self.settings)
 
 
 def send_verification_email(to_email: str, code: str, url: str) -> None:
@@ -179,3 +144,13 @@ def send_verification_email(to_email: str, code: str, url: str) -> None:
 def send_welcome_email(to_email: str, username: str, url: str) -> None:
     """Module-level helper for welcome emails."""
     EmailService().send_welcome_email(to_email, username, url)
+
+
+def send_forgot_password_email(
+    to_email: str,
+    code: str,
+    magic_url: str,
+    expires_minutes: int,
+) -> None:
+    """Module-level helper for forgot password emails."""
+    EmailService().send_forgot_password_email(to_email, code, magic_url, expires_minutes)

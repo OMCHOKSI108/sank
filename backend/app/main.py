@@ -31,7 +31,14 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     logger.info("Shutting down %s", settings.app_name)
 
 
-app = FastAPI(title=settings.app_name, debug=settings.debug, lifespan=lifespan)
+app = FastAPI(
+    title=settings.app_name,
+    debug=settings.debug,
+    lifespan=lifespan,
+    openapi_url=None if not settings.is_development else "/openapi.json",
+    docs_url=None if not settings.is_development else "/docs",
+    redoc_url=None if not settings.is_development else "/redoc",
+)
 app.include_router(api_router, prefix="/api")
 app.include_router(auth_router)
 
@@ -45,4 +52,3 @@ def root() -> dict[str, str]:
 def health_check() -> dict[str, str]:
     """Expose a root health URL for local checks and deployment probes."""
     return {"status": "ok"}
-

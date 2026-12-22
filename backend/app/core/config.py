@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str
     jwt_verification_expire_minutes: int
     jwt_access_expire_minutes: int = 60
+    jwt_refresh_expire_minutes: int = 10080
     backend_url: str
     frontend_url: str = "http://localhost:3000"
     smtp_enabled: bool
@@ -31,6 +32,11 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
+
+
+    @property
+    def is_development(self) -> bool:
+        return self.environment.lower() in {"development", "dev", "local"}
 
 
 settings = Settings()

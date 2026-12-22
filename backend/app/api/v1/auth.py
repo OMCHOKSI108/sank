@@ -17,6 +17,7 @@ from app.schemas.user import (
     MagicLoginRequest,
     MessageResponse,
     RefreshTokenRequest,
+    ResetPasswordRequest,
     SignupRequest,
     SignupResponse,
     VerifyOtpRequest,

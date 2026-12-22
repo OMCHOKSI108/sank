@@ -11,9 +11,11 @@ from app.core.exceptions import AuthServiceError
 from app.core.logger import get_logger
 from app.core.security import password_context
 from app.db.models.user import User
-from app.schemas.user import ForgotPasswordRequest
-from app.services.auth import action_tokens, otp_store
+from app.schemas.user import ForgotPasswordRequest, ResetPasswordRequest
+from app.services.auth import action_tokens, token_service
 from app.services.email import email_service
+from app.services.otp import otp_store
+from app.services.otp.otp_policy import as_utc
 from service_constants import FRONTEND_MAGIC_LOGIN_PATH, OTP_PURPOSE_PASSWORD_RESET, OTP_WINDOW
 
 logger = get_logger(__name__)
@@ -35,12 +37,13 @@ def complete_otp_verification(
     now: datetime | None = None,
 ) -> str:
     issued_at = now or datetime.now(UTC)
-    user.password_reset_verified_until = issued_at + OTP_WINDOW
-    user.password_reset_jti = None
+    token, jti, expires_at = action_tokens.create_password_reset_token(user, issued_at)
+    user.password_reset_verified_until = expires_at
+    user.password_reset_jti = jti
     otp_store.invalidate_otps(db, user.id, OTP_PURPOSE_PASSWORD_RESET, issued_at)
     db.commit()
     logger.info("Password reset OTP verified for %s; reset token issued", user.email)
-    return "reset-token-placeholder"
+    return token
 
 
 def forgot_password(
@@ -87,21 +90,23 @@ def reset_password(
     now: datetime | None = None,
 ) -> None:
     issued_at = now or datetime.now(UTC)
-    user = db.execute(
-        select(User).where(User.email == request.email.lower())
-    ).scalar_one_or_none()
-    if user is None:
-        raise AuthServiceError("Invalid or expired password reset request.", 400)
-    if user.password_reset_verified_until is None or \
-       user.password_reset_verified_until <= issued_at:
-        raise AuthServiceError("OTP verification is required before resetting password.", 400)
-    if user.password_reset_jti != request.reset_token.split(".")[-1] if "." in request.reset_token else request.reset_token:
+    user_id, jti = action_tokens.decode_password_reset_token(request.reset_token)
+    user = db.get(User, user_id)
+    if (
+        user is None
+        or not user.is_active
+        or user.password_reset_verified_until is None
+        or as_utc(user.password_reset_verified_until) <= issued_at
+        or user.password_reset_jti != jti
+    ):
         raise AuthServiceError("Invalid or expired password reset token.", 400)
     if password_context.verify(request.new_password, user.hashed_password):
         raise AuthServiceError("New password must be different from the current password.", 400)
     user.hashed_password = password_context.hash(request.new_password)
     user.password_reset_verified_until = None
     user.password_reset_jti = None
+    user.magic_login_jti = None
+    user.magic_login_expires_at = None
     otp_store.invalidate_otps(db, user.id, OTP_PURPOSE_PASSWORD_RESET, issued_at)
     token_service.revoke_user_refresh_tokens(db, user.id, issued_at)
     db.commit()

@@ -2,9 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models.user import User
-
-MAX_USERNAME_LENGTH = 100
-MAX_BASE_LENGTH = 90
+from service_constants import MAX_BASE_LENGTH, MAX_USERNAME_LENGTH
 
 
 def _slug(value: str) -> str:

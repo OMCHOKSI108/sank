@@ -1,30 +1,4 @@
-"""Table-based HTML and plain-text templates for verification emails."""
-
-import html
-
-PREHEADER_TEXT = "Your Sank Cortex verification code expires in 10 minutes."
-FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-MONO_STACK = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace"
-
-
-def render_verification_text(code: str, url: str) -> str:
-    """Build the plain-text alternative for verification emails."""
-    return (
-        "Verify your email address\n\n"
-        "Enter the code below to activate your Sank Cortex account.\n"
-        f"Verification code: {code}\n\n"
-        f"Or open this link: {url}\n\n"
-        "The code and link expire in 10 minutes.\n"
-        "Didn't request this? You can safely ignore this email.\n"
-    )
-
-
-def render_verification_html(code: str, url: str) -> str:
-    """Build the email-client-safe, table-based HTML verification template."""
-    safe_code = html.escape(code)
-    safe_url = html.escape(url, quote=True)
-    preheader = html.escape(PREHEADER_TEXT)
-    return f"""<!doctype html>
+<!doctype html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="utf-8">
@@ -32,15 +6,15 @@ def render_verification_html(code: str, url: str) -> str:
   <meta name="x-apple-disable-message-reformatting">
   <title>Verify your Sank Cortex account</title>
   <style>
-    @media only screen and (max-width: 620px) {{
-      .email-container {{ width: 100% !important; }}
-      .email-padding {{ padding: 24px !important; }}
-      .code-text {{ font-size: 28px !important; letter-spacing: 6px !important; }}
-    }}
+    @media only screen and (max-width: 620px) {
+      .email-container { width: 100% !important; }
+      .email-padding { padding: 24px !important; }
+      .code-text { font-size: 28px !important; letter-spacing: 6px !important; }
+    }
   </style>
 </head>
-<body style="margin:0;padding:0;background-color:#F9FAFB;color:#111827;font-family:{FONT_STACK};-webkit-text-size-adjust:100%;">
-  <span style="display:none!important;visibility:hidden;mso-hide:all;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">{preheader}</span>
+<body style="margin:0;padding:0;background-color:#F9FAFB;color:#111827;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;-webkit-text-size-adjust:100%;">
+  <span style="display:none!important;visibility:hidden;mso-hide:all;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">Your Sank Cortex verification code expires in 10 minutes.</span>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F9FAFB;padding:40px 0;">
     <tr>
       <td align="center" style="padding:0 12px;">
@@ -62,7 +36,7 @@ def render_verification_html(code: str, url: str) -> str:
                 <tr>
                   <td align="center" style="background-color:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;padding:20px;">
                     <p style="margin:0 0 8px;font-size:12px;line-height:1.4;color:#6B7280;text-transform:uppercase;letter-spacing:1px;">Verification code</p>
-                    <p class="code-text" style="margin:0;font-family:{MONO_STACK};font-size:32px;line-height:1.3;font-weight:700;letter-spacing:8px;color:#111827;">{safe_code}</p>
+                    <p class="code-text" style="margin:0;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace;font-size:32px;line-height:1.3;font-weight:700;letter-spacing:8px;color:#111827;">{{code}}</p>
                   </td>
                 </tr>
               </table>
@@ -70,11 +44,11 @@ def render_verification_html(code: str, url: str) -> str:
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
                 <tr>
                   <td align="center" bgcolor="#2563EB" style="border-radius:6px;">
-                    <a href="{safe_url}" style="display:inline-block;padding:12px 32px;font-size:15px;line-height:1.4;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:6px;">Verify email address</a>
+                    <a href="{{url}}" style="display:inline-block;padding:12px 32px;font-size:15px;line-height:1.4;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:6px;">Verify email address</a>
                   </td>
                 </tr>
               </table>
-              <p style="margin:0;font-size:13px;line-height:1.6;color:#6B7280;word-break:break-all;">Or paste this link: <a href="{safe_url}" style="color:#2563EB;text-decoration:underline;">{safe_url}</a></p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#6B7280;word-break:break-all;">Or paste this link: <a href="{{url}}" style="color:#2563EB;text-decoration:underline;">{{url}}</a></p>
             </td>
           </tr>
           <tr>
@@ -96,4 +70,4 @@ def render_verification_html(code: str, url: str) -> str:
     </tr>
   </table>
 </body>
-</html>"""
+</html>

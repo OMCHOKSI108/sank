@@ -1,21 +1,10 @@
+from uuid import UUID
+
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models.role import Role
-
-DEFAULT_ROLES: tuple[tuple[str, str, str], ...] = (
-    (
-        "Super Admin",
-        "super-admin",
-        "Full access to workspace settings, users, roles, and billing.",
-    ),
-    (
-        "USER",
-        "user",
-        "Standard workspace member with access to core features.",
-    ),
-)
-DEFAULT_ROLE_NAME = DEFAULT_ROLES[0][0]
+from service_constants import DEFAULT_ROLE_NAME, DEFAULT_ROLES
 
 
 def slugify_role(name: str) -> str:
@@ -34,10 +23,19 @@ def get_or_create_role(db: Session, name: str | None) -> Role:
     while db.scalar(select(Role.id).where(Role.slug == slug)) is not None:
         slug = f"{base_slug}-{suffix}"
         suffix += 1
-    role = Role(name=role_name, slug=slug)
+    default = next((item for item in DEFAULT_ROLES if item[0] == role_name), None)
+    description = default[2] if default else None
+    role = Role(name=role_name, slug=slug, description=description)
     db.add(role)
     db.flush()
     return role
+
+
+def get_role_by_id(db: Session, role_id: UUID | None) -> Role | None:
+    """Resolve a signup role by UUID, falling back to the default role only when omitted."""
+    if role_id is None:
+        return get_or_create_role(db, DEFAULT_ROLE_NAME)
+    return db.get(Role, role_id)
 
 
 def seed_default_roles(db: Session) -> list[Role]:

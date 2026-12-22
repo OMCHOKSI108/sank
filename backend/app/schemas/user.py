@@ -148,11 +148,7 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    model_config = ConfigDict(
-        json_schema_extra={
-            "examples": [_load_reset_password_example()]
-        }
-    )
+    model_config = ConfigDict()
 
     new_password: str = Field(min_length=12, max_length=128)
     confirm_password: str | None = Field(default=None, max_length=128)

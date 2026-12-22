@@ -15,9 +15,9 @@ from app.db.models.user import User
 from app.db.session import get_db
 from app.main import app
 from app.schemas.user import LoginRequest
-from app.services.auth_service import AuthServiceError
-from app.services.login_service import authenticate_user
-from app.services.role_service import get_or_create_role
+from app.services.auth.auth_service import AuthServiceError
+from app.services.auth.login_service import authenticate_user
+from app.services.role.role_service import get_or_create_role
 
 TEST_PAYLOADS = json.loads((Path(__file__).parent / "fixtures/test_payloads.json").read_text())
 
