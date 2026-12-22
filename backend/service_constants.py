@@ -68,6 +68,13 @@ DISCORD_API_BASE = "https://discord.com/api/v10"
 DISCORD_REFRESH_BUFFER = timedelta(seconds=60)
 DISCORD_HTTP_TIMEOUT_SECONDS = 15.0
 
+CLICKUP_PROVIDER = "clickup"
+CLICKUP_AUTHORIZE_URL = "https://app.clickup.com/api"
+CLICKUP_TOKEN_URL = "https://api.clickup.com/api/v2/oauth/token"
+CLICKUP_USER_URL = "https://api.clickup.com/api/v2/user"
+CLICKUP_TEAMS_URL = "https://api.clickup.com/api/v2/team"
+CLICKUP_HTTP_TIMEOUT_SECONDS = 15.0
+
 SUPERADMIN_ROLE_NAMES = frozenset({"super admin", "superadmin", "super-admin"})
 SUPERADMIN_ROLE_SLUGS = frozenset({"super-admin", "superadmin"})
 
