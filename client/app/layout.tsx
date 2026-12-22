@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import MotionController from '@/components/MotionController';
 import './styles/splide-core.css';
 import './styles/webflow.css';
 import './globals.css';
@@ -79,7 +78,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           {children}
           <Footer />
         </div>
-        <MotionController />
       </body>
     </html>
   );

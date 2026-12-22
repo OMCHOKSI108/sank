@@ -13,6 +13,7 @@ import WorkAISection from '@/components/WorkAISection';
 import SupportCards from '@/components/SupportCards';
 import ResourcesSection from '@/components/ResourcesSection';
 import BottomCTA from '@/components/BottomCTA';
+import MotionController from '@/components/MotionController';
 import SideNavRail from '@/components/SideNavRail';
 
 export default function HomePage() {
@@ -36,6 +37,7 @@ export default function HomePage() {
         <BottomCTA />
       </main>
       <SideNavRail />
+      <MotionController />
     </>
   );
 }

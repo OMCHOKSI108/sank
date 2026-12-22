@@ -187,8 +187,6 @@ export default function MotionController() {
     };
 
     let disposed = false;
-    let initRaf1 = 0;
-    let initRaf2 = 0;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
     const bindAll = () => {
@@ -245,12 +243,8 @@ export default function MotionController() {
       }, 150);
     };
 
-    // Defer GSAP/SplitText DOM mutations until after React hydration completes.
-    const initTimer = setTimeout(() => {
-      initRaf1 = requestAnimationFrame(() => {
-        initRaf2 = requestAnimationFrame(bindAll);
-      });
-    }, 0);
+    // Runs after HomePage hydrates because MotionController is mounted inside HomePage.
+    bindAll();
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(debouncedRefresh);
@@ -259,9 +253,6 @@ export default function MotionController() {
 
     return () => {
       disposed = true;
-      clearTimeout(initTimer);
-      cancelAnimationFrame(initRaf1);
-      cancelAnimationFrame(initRaf2);
       if (refreshTimer) clearTimeout(refreshTimer);
       window.removeEventListener('orientationchange', debouncedRefresh);
       triggers.forEach((t) => t.kill());
