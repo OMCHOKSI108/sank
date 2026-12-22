@@ -92,10 +92,10 @@ export default function Navbar() {
                 onClick={closeAllMenus}
               >
                 <img
-                  width={89.19}
+                  width={105}
                   height={36}
-                  alt="Sank Logo"
-                  src="/logo.png"
+                  alt="Sank"
+                  src="/sank-lockup.png"
                   loading="eager"
                   className="brand_link_logo"
                   style={{ height: '36px', width: 'auto', objectFit: 'contain' }}

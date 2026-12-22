@@ -222,7 +222,7 @@ html[lang='fr-FR'] #sank_search_component {
 }
 
 .navbar-link:hover {
-  color: #343ced !important;
+  color: #000000 !important;
 }
 
 .navbar-scroll {
@@ -633,7 +633,7 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   --bar-height: 60px;
   --bar-angle: -60deg;
   --bar-blur: 20.5px;
-  --bar-color: #343ced;
+  --bar-color: #000000;
   --bar-travel: 150px;
   --sweep-cycle: 15s;
 
@@ -767,7 +767,7 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #343ced;
+  color: #000000;
 }
 
 .sank-search-result-title {
@@ -1149,7 +1149,7 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
 }
 .sank-testimonial-arrow-btn:hover {
   background: #f4f5ff;
-  border-color: #343ced;
+  border-color: #000000;
 }
 .testimonial-v1-slider-frame,
 .testimonial-v1-slider-video {
@@ -1449,7 +1449,7 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   transition: background-color 150ms ease, transform 150ms ease;
 }
 .sank-modal-close:hover {
-  background: rgba(52, 60, 237, 0.9);
+  background: rgba(0, 0, 0, 0.9);
   transform: scale(1.05);
 }
 
@@ -1674,4 +1674,73 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   justify-content: flex-start;
   gap: 1.15rem;
   padding: 2.25rem 2rem;
+}
+
+/* Monochrome Black Theme Overrides */
+:root {
+  --primary-ultramarine: #000000;
+  --blue-500: #000000;
+  --blue-600: #1a1a1a;
+  --blue-700: #111111;
+  --blue-24: #1a1a1a;
+  --_colors---primary--electric-blue: #000000;
+  --_colors---secondary--dark-blue: #1a1a1a;
+}
+
+.button-24 {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+.button-24:hover {
+  background-color: #1a1a1a;
+  color: #ffffff;
+}
+
+.button-24.is-white {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+.button-24.is-white:hover {
+  background-color: #e5e5e5;
+  color: #000000;
+}
+
+.button-24.is-secondary {
+  background-color: transparent;
+  color: #000000;
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+.button-24.is-secondary:hover {
+  background-color: #f5f5f5;
+  color: #000000;
+}
+
+.homeexp_hero-btn-text.is-blue,
+.homeexp_support-card-inner-heading {
+  color: #000000;
+}
+
+.homeexp_hero-btn-text.is-blue:hover,
+.homeexp_support-card:hover .homeexp_hero-btn-text.is-blue {
+  color: #4b5563;
+}
+
+.heading-md.text-color-blue2,
+.heading-medium-new.text-color-blue2,
+.icon-1x1-small.text-color-blue {
+  color: #000000;
+}
+
+.support-card-hover-gradient.is-blue {
+  background: radial-gradient(circle at 50% 100%, rgba(0, 0, 0, 0.08), transparent 70%);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
 }

@@ -22,8 +22,8 @@ const INPUT_STYLE: CSSProperties = {
 const NOTICE_STYLE: CSSProperties = {
   padding: '1.25rem',
   borderRadius: '0.75rem',
-  background: '#f4f5ff',
-  border: '1px solid rgba(52,60,237,0.2)',
+  background: '#f5f5f5',
+  border: '1px solid rgba(0,0,0,0.16)',
 };
 
 const FORM_STYLE: CSSProperties = {

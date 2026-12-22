@@ -27,10 +27,10 @@ function MobileMenuHeader({ onClose }: { onClose: () => void }) {
         <div className="nav-25_left-wrap">
           <Link href="/" className="brand-link w-inline-block" onClick={onClose}>
             <img
-              width={89.19}
+              width={105}
               height={36}
-              alt="Sank Logo"
-              src="/logo.png"
+              alt="Sank"
+              src="/sank-lockup.png"
               loading="lazy"
               style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
             />

@@ -5,7 +5,7 @@ export function ArrowCircleBlueIcon({ idPrefix = 'blue' }: { idPrefix?: string }
       <g opacity="0.4" filter={`url(#${filterId})`}>
         <circle cx="19" cy="19" r="12" fill="#535BFF" />
       </g>
-      <circle cx="19" cy="19" r="12" fill="#343CED" />
+      <circle cx="19" cy="19" r="12" fill="#000000" />
       <path d="M19.3945 14.5L23.3945 19L19.3945 23.5" stroke="white" strokeMiterlimit="10" />
       <path d="M14.3945 19H23.6045" stroke="white" strokeMiterlimit="10" />
       <defs>
