@@ -35,7 +35,7 @@ export function NavRightArrowIcon() {
 
 export function NavQuizArrowIcon() {
   return (<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M9.23083 11.769L8.52817 11.046L11.0743 8.49988H3V7.49988H11.0743L8.52817 4.95371L9.23083 4.23071L13 7.99988L9.23083 11.769Z" fill="#343CED" />
+  <path d="M9.23083 11.769L8.52817 11.046L11.0743 8.49988H3V7.49988H11.0743L8.52817 4.95371L9.23083 4.23071L13 7.99988L9.23083 11.769Z" fill="#000000" />
 </svg>);
 }
 

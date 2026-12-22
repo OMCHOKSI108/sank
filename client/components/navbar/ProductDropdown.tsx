@@ -61,116 +61,112 @@ function ProductRightColumnItem({ item, onNavigate }: { item: NavLinkItem; onNav
 
 export default function ProductDropdown({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="nav_product_dpdown_v2">
-      <div className="page-padding is-mobile-0rem">
-        <div className="container-large">
-          <div className="nav_product_dpdown_v2_wrap">
-            <div className="nav_product_dpdown_v2_left-wrap">
+    <div className="nav_product_dpdown_v2 max-w-4xl w-fit">
+      <div className="nav_product_dpdown_v2_wrap">
+        <div className="nav_product_dpdown_v2_left-wrap">
+          <Link
+            data-event="nav25_product_platform-overview_click"
+            href="/platform"
+            onClick={onNavigate}
+            className="nav_product_dpdown_v2_hero w-inline-block"
+          >
+            <div>
+              <div className="nav_product_dpdown_v2_hero_title">Platform overview</div>
+              <div className="nav_product_dpdown_v2_hero_subtitle">See how Sank works.</div>
+            </div>
+            <div className="nav_product_dpdown_v2_hero_arrow">
+              <NavRightArrowIcon />
+            </div>
+          </Link>
+          <div className="nav_product_dpdown_textdivider">
+            <div className="nav_product_dpdown_textdivider-text">Built for enterprise AI.</div>
+            <div className="nav_product_dpdown_textdivider-innerdivider" />
+          </div>
+          <div className="nav_product_dpdown_v2_sidelist-wrap">
+            <div className="nav_product_dpdown_v2_sidelist">
+              {PRODUCT_LEFT_COLUMN_1.map((item) => (
+                <ProductSideListItem key={item.label} item={item} onNavigate={onNavigate} />
+              ))}
+            </div>
+            <div className="nav_product_dpdown_v2_sidelist">
+              {PRODUCT_LEFT_COLUMN_2.map((item) => (
+                <ProductSideListItem key={item.label} item={item} onNavigate={onNavigate} />
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="nav_product_dpdown_v2_right-wrap">
+          <div className="nav_product_dpdown_v2_right-top is-2-col">
+            <div className="nav_product_dpdown_v2_col">
               <Link
-                data-event="nav25_product_platform-overview_click"
-                href="/platform"
+                href="/ai-assistant"
+                data-event="nav25_product_sank-assistant_click"
                 onClick={onNavigate}
-                className="nav_product_dpdown_v2_hero w-inline-block"
+                className="nav_product_dpdown_v2_heading-wrap w-inline-block"
               >
-                <div>
-                  <div className="nav_product_dpdown_v2_hero_title">Platform overview</div>
-                  <div className="nav_product_dpdown_v2_hero_subtitle">See how Sank works.</div>
+                <div className="navbar-glow-box" />
+                <div className="nav_product_dpdown_v2_heading_icon w-embed">
+                  <NavItemIcon iconKey="ai_assistant" />
                 </div>
-                <div className="nav_product_dpdown_v2_hero_arrow">
-                  <NavRightArrowIcon />
+                <div className="nav_product_dpdown_v2_heading_text">
+                  <div className="nav_product_dpdown_v2_heading_title">Sank Assistant</div>
+                  <div className="nav_product_dpdown_v2_heading_subtitle">Your enterprise AI coworker</div>
                 </div>
               </Link>
-              <div className="nav_product_dpdown_textdivider">
-                <div className="nav_product_dpdown_textdivider-text">Built for enterprise AI.</div>
-                <div className="nav_product_dpdown_textdivider-innerdivider" />
-              </div>
-              <div className="nav_product_dpdown_v2_sidelist-wrap">
-                <div className="nav_product_dpdown_v2_sidelist">
-                  {PRODUCT_LEFT_COLUMN_1.map((item) => (
-                    <ProductSideListItem key={item.label} item={item} onNavigate={onNavigate} />
-                  ))}
+              {PRODUCT_ASSISTANT_LINKS.map((item) => (
+                <ProductRightColumnItem key={item.label} item={item} onNavigate={onNavigate} />
+              ))}
+            </div>
+            <div className="nav_product_dpdown_v2_col">
+              <Link
+                href="/ai-agents"
+                data-event="nav_product_agents_click"
+                onClick={onNavigate}
+                className="nav_product_dpdown_v2_heading-wrap w-inline-block"
+              >
+                <div className="navbar-glow-box" />
+                <div className="nav_product_dpdown_v2_heading_icon w-embed">
+                  <NavItemIcon iconKey="ai_agents" />
                 </div>
-                <div className="nav_product_dpdown_v2_sidelist">
-                  {PRODUCT_LEFT_COLUMN_2.map((item) => (
-                    <ProductSideListItem key={item.label} item={item} onNavigate={onNavigate} />
-                  ))}
+                <div className="nav_product_dpdown_v2_heading_text">
+                  <div className="nav_product_dpdown_v2_heading_title">Sank Agents</div>
+                  <div className="nav_product_dpdown_v2_heading_subtitle">Build and manage agents</div>
                 </div>
+              </Link>
+              {PRODUCT_AGENTS_LINKS.map((item) => (
+                <ProductRightColumnItem key={item.label} item={item} onNavigate={onNavigate} />
+              ))}
+            </div>
+          </div>
+          <div className="nav_product_dpdown_v2_bottom-strip is-seperateblock-2">
+            <div className="hide-7">
+              <div className="horizontal-line-product">
+                <div className="nav26_solutions_dpdow_divider" />
               </div>
             </div>
-            <div className="nav_product_dpdown_v2_right-wrap">
-              <div className="nav_product_dpdown_v2_right-top is-2-col">
-                <div className="nav_product_dpdown_v2_col">
-                  <Link
-                    href="/ai-assistant"
-                    data-event="nav25_product_sank-assistant_click"
-                    onClick={onNavigate}
-                    className="nav_product_dpdown_v2_heading-wrap w-inline-block"
-                  >
-                    <div className="navbar-glow-box" />
-                    <div className="nav_product_dpdown_v2_heading_icon w-embed">
-                      <NavItemIcon iconKey="ai_assistant" />
-                    </div>
-                    <div className="nav_product_dpdown_v2_heading_text">
-                      <div className="nav_product_dpdown_v2_heading_title">Sank Assistant</div>
-                      <div className="nav_product_dpdown_v2_heading_subtitle">Your enterprise AI coworker</div>
-                    </div>
-                  </Link>
-                  {PRODUCT_ASSISTANT_LINKS.map((item) => (
-                    <ProductRightColumnItem key={item.label} item={item} onNavigate={onNavigate} />
-                  ))}
+            <Link
+              href="/transform"
+              data-event="nav25_product_transform_click"
+              onClick={onNavigate}
+              className="nav_product_dpdown_v2_bottom-link is-left-paddingextra w-inline-block"
+            >
+              <div className="nav_product_dpdown_v2_linkicon-wrap is-center-align is-flex-wrap-mob">
+                <div className="navbar_comingsoon-tag-wrap">
+                  <div className="navbar_comingsoon-tag">Coming soon</div>
                 </div>
-                <div className="nav_product_dpdown_v2_col">
-                  <Link
-                    href="/ai-agents"
-                    data-event="nav_product_agents_click"
-                    onClick={onNavigate}
-                    className="nav_product_dpdown_v2_heading-wrap w-inline-block"
-                  >
-                    <div className="navbar-glow-box" />
-                    <div className="nav_product_dpdown_v2_heading_icon w-embed">
-                      <NavItemIcon iconKey="ai_agents" />
-                    </div>
-                    <div className="nav_product_dpdown_v2_heading_text">
-                      <div className="nav_product_dpdown_v2_heading_title">Sank Agents</div>
-                      <div className="nav_product_dpdown_v2_heading_subtitle">Build and manage agents</div>
-                    </div>
-                  </Link>
-                  {PRODUCT_AGENTS_LINKS.map((item) => (
-                    <ProductRightColumnItem key={item.label} item={item} onNavigate={onNavigate} />
-                  ))}
-                </div>
-              </div>
-              <div className="nav_product_dpdown_v2_bottom-strip is-seperateblock-2">
-                <div className="hide-7">
-                  <div className="horizontal-line-product">
-                    <div className="nav26_solutions_dpdow_divider" />
-                  </div>
-                </div>
-                <Link
-                  href="/transform"
-                  data-event="nav25_product_transform_click"
-                  onClick={onNavigate}
-                  className="nav_product_dpdown_v2_bottom-link is-left-paddingextra w-inline-block"
-                >
-                  <div className="nav_product_dpdown_v2_linkicon-wrap is-center-align is-flex-wrap-mob">
-                    <div className="navbar_comingsoon-tag-wrap">
-                      <div className="navbar_comingsoon-tag">Coming soon</div>
-                    </div>
+                <div className="nav_text_link_v2_label">
+                  <div className="nav_text_link_v2_wrapper">
                     <div className="nav_text_link_v2_label">
-                      <div className="nav_text_link_v2_wrapper">
-                        <div className="nav_text_link_v2_label">
-                          <span>Sank Transform</span>
-                        </div>
-                        <div className="nav_text_link_v2_arrow">
-                          <NavRightArrowIcon />
-                        </div>
-                      </div>
-                      <div className="nav_text_link_v2_sub-always-open">See where AI can make the biggest impact</div>
+                      <span>Sank Transform</span>
+                    </div>
+                    <div className="nav_text_link_v2_arrow">
+                      <NavRightArrowIcon />
                     </div>
                   </div>
-                </Link>
+                  <div className="nav_text_link_v2_sub-always-open">See where AI can make the biggest impact</div>
+                </div>
               </div>
-            </div>
+            </Link>
           </div>
         </div>
       </div>

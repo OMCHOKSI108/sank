@@ -36,7 +36,7 @@ async function SubpageContent({ params }: { params: Promise<{ slug: string[] }> 
             fontWeight: 600,
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
-            color: '#343ced',
+            color: '#000000',
             marginBottom: '0.5rem',
           }}
         >

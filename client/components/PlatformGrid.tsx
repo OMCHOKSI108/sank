@@ -43,32 +43,31 @@ export default function PlatformGrid() {
                 data-anim-start="top 80%"
                 data-anim="stagger"
                 data-anim-stagger="0.18"
-                className="w-layout-grid homeexp_products-grid"
+                className="sank-platform-grid"
               >
                 {PLATFORM_CARDS.map((card) => (
-                  <div
-                    key={card.id}
-                    className={`homeexp_products-card${card.isLarge ? ' is-large' : ''}`}
-                  >
-                    <div className="homeexp_products-card-heading">
-                      {card.title}{' '}
-                      <span className="homeexp_products-card-heading is-muted">{card.subtitle}</span>
+                  <article key={card.id} className="sank-platform-card">
+                    <div className="sank-platform-card__body">
+                      <h3 className="sank-platform-card__title">
+                        {card.title}{' '}
+                        <span className="sank-platform-card__subtitle">{card.subtitle}</span>
+                      </h3>
                     </div>
-                    <img
-                      src={card.mobileImg}
-                      loading="lazy"
-                      width={card.width}
-                      alt=""
-                      className="homeexp_product-card-bg is-product-mobile"
-                    />
-                    <img
-                      src={card.desktopImg}
-                      loading="lazy"
-                      width={card.width}
-                      alt={card.alt}
-                      className="homeexp_product-card-bg"
-                    />
-                  </div>
+                    <div className="sank-platform-card__media">
+                      <img
+                        src={card.mobileImg}
+                        loading="lazy"
+                        alt=""
+                        className="sank-platform-card__img sank-platform-card__img--mobile"
+                      />
+                      <img
+                        src={card.desktopImg}
+                        loading="lazy"
+                        alt={card.alt}
+                        className="sank-platform-card__img sank-platform-card__img--desktop"
+                      />
+                    </div>
+                  </article>
                 ))}
               </div>
             </div>

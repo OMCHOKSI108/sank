@@ -7,12 +7,11 @@ import SecuritySection from '@/components/SecuritySection';
 import StatisticsSection from '@/components/StatisticsSection';
 import IndustryTabs from '@/components/IndustryTabs';
 import CustomersAccordion from '@/components/CustomersAccordion';
-import TestimonialsSlider from '@/components/TestimonialsSlider';
 import PlatformGrid from '@/components/PlatformGrid';
-import WorkAISection from '@/components/WorkAISection';
 import SupportCards from '@/components/SupportCards';
-import ResourcesSection from '@/components/ResourcesSection';
+import WorkAISection from '@/components/WorkAISection';
 import BottomCTA from '@/components/BottomCTA';
+import MotionController from '@/components/MotionController';
 import SideNavRail from '@/components/SideNavRail';
 
 export default function HomePage() {
@@ -28,14 +27,13 @@ export default function HomePage() {
         <StatisticsSection />
         <IndustryTabs />
         <CustomersAccordion />
-        <TestimonialsSlider />
         <PlatformGrid />
-        <WorkAISection />
         <SupportCards />
-        <ResourcesSection />
+        <WorkAISection />
         <BottomCTA />
       </main>
       <SideNavRail />
+      <MotionController />
     </>
   );
 }

@@ -81,7 +81,7 @@ export default function CookieConsentModal({ open, onClose }: CookieConsentModal
           </label>
         </div>
         {savedNotice && (
-          <p style={{ fontSize: '0.85rem', color: '#343ced', marginBottom: '0.75rem' }}>
+          <p style={{ fontSize: '0.85rem', color: '#111827', marginBottom: '0.75rem' }}>
             Preferences updated locally in your browser session.
           </p>
         )}

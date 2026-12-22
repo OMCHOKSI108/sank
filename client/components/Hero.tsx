@@ -69,7 +69,7 @@ export default function Hero() {
                         <div className="button-24 is-link is-icon is-homeexp">
                           <div className="icon-1x1-custom1 w-embed">
                             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                              <circle cx="10" cy="10" r="10" fill="#343CED" />
+                              <circle cx="10" cy="10" r="10" fill="#000000" />
                               <path
                                 d="M12.3728 10.8333L9.15245 12.9698C8.48775 13.4108 7.59961 12.9342 7.59961 12.1365V7.86351C7.59961 7.06582 8.48775 6.58923 9.15245 7.03022L12.3728 9.16671C12.969 9.56227 12.969 10.4377 12.3728 10.8333Z"
                                 fill="#FEFEFE"

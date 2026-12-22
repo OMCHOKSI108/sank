@@ -32,7 +32,7 @@ export default function IntegrationCallbackContent() {
 
   return (
     <div style={CARD_STYLE}>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: isConnected ? '#16a34a' : '#343ced' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: isConnected ? '#16a34a' : '#000000' }}>
         {isConnected ? <CheckCircle2 size={44} /> : <PlugZap size={44} />}
       </div>
       <h1 style={{ fontSize: '1.75rem', fontWeight: 600, margin: '0 0 0.75rem', color: '#111827' }}>
@@ -47,7 +47,7 @@ export default function IntegrationCallbackContent() {
         <Link href="/" className="button-24 is-black w-button">
           Back to Home
         </Link>
-        <Link href="/sign-in" className="button-24 is-secondary w-button">
+        <Link href="/auth?mode=signin" className="button-24 is-secondary w-button">
           Sign in
         </Link>
       </div>

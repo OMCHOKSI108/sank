@@ -27,10 +27,10 @@ function MobileMenuHeader({ onClose }: { onClose: () => void }) {
         <div className="nav-25_left-wrap">
           <Link href="/" className="brand-link w-inline-block" onClick={onClose}>
             <img
-              width={89.19}
+              width={105}
               height={36}
-              alt="Sank Logo"
-              src="/logo.png"
+              alt="Sank"
+              src="/sank-lockup.png"
               loading="lazy"
               style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
             />
@@ -127,11 +127,11 @@ export default function MobileMenuDrawer({
         </div>
 
         <div className="nav-25_buttons-wrap" style={{ display: 'flex', width: '100%', padding: '1rem' }}>
-          <Link href="/sign-in" onClick={onClose} className="nav_text_link_signin w-inline-block">
+          <Link href="/auth" onClick={onClose} className="nav_text_link_signin w-inline-block">
             <div className="nav_menu_dpdown_signin_link-icon w-embed">
               <NavMobileSignInUserIcon />
             </div>
-            <div>Sign in</div>
+            <div>Sign up</div>
             <div className="nav_text_link_signin_arrow">
               <NavRightArrowIcon />
             </div>
