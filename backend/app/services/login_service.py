@@ -61,6 +61,7 @@ def authenticate_user(db: Session, request: LoginRequest) -> LoginResponse:
             id=user.id,
             email=user.email,
             username=user.username,
+            role=user.role.name if user.role else None,
             is_active=user.is_active,
         ),
     )

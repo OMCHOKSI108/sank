@@ -1,10 +1,11 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, DateTime, Index, Integer, String, Uuid
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Uuid
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.db.models.role import Role
 
 
 class User(Base, TimestampMixin):
@@ -12,6 +13,7 @@ class User(Base, TimestampMixin):
     __table_args__ = (
         Index("idx_users_email", "email", unique=True),
         Index("idx_users_username", "username", unique=True),
+        Index("idx_users_role_id", "role_id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
@@ -21,7 +23,12 @@ class User(Base, TimestampMixin):
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)
     phone_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    role: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    role_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("roles.id", name="fk_users_role_id_roles"),
+        nullable=False,
+    )
+    role: Mapped[Role] = relationship(back_populates="users")
     organization_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     team_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_active: Mapped[bool] = mapped_column(

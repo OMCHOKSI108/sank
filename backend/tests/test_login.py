@@ -17,6 +17,7 @@ from app.main import app
 from app.schemas.user import LoginRequest
 from app.services.auth_service import AuthServiceError
 from app.services.login_service import authenticate_user
+from app.services.role_service import get_or_create_role
 
 TEST_PAYLOADS = json.loads((Path(__file__).parent / "fixtures/test_payloads.json").read_text())
 
@@ -33,12 +34,14 @@ def _make_engine():
 
 def _add_user(db: Session, *, verified: bool = True, active: bool = True) -> User:
     signup = TEST_PAYLOADS["signup"]
+    role = get_or_create_role(db, None)
     user = User(
         email=signup["email"],
         username="om.choksi",
         hashed_password=password_context.hash(signup["password"]),
         first_name=signup["first_name"],
         last_name=signup["last_name"],
+        role_id=role.id,
         is_verified=verified,
         is_active=active,
     )

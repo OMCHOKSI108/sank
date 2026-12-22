@@ -90,6 +90,7 @@ class UserResponse(BaseModel):
     id: UUID
     email: EmailStr
     username: str | None = None
+    role: str | None = None
     is_active: bool
 
 
