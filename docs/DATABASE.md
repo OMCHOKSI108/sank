@@ -74,6 +74,13 @@ Indexes:
 
 Signup resolves the requested `role` name through `get_or_create_role()` and stores the matching `roles.id` on `users.role_id`. When `role` is omitted, the seeded `Super Admin` role is used. New role names are created automatically with a unique slug, ready for future permission tables.
 
+On every application boot, `backend/app/db/seeds.py::seed_database()` runs after migrations and idempotently ensures these default roles exist with descriptions:
+
+- `Super Admin` (`super-admin`) — full access to workspace settings, users, roles, and billing.
+- `USER` (`user`) — standard workspace member with access to core features.
+
+Missing roles are recreated, and existing default roles without a description get their default description backfilled.
+
 ## OTP resend timing
 
 The signup verification flow enforces this schedule for an unverified email address:
