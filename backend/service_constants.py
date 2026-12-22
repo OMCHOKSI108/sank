@@ -58,6 +58,15 @@ JWT_PURPOSE_REFRESH = "refresh"
 JWT_PURPOSE_EMAIL_VERIFICATION = "email_verification"
 JWT_PURPOSE_PASSWORD_RESET = "password_reset"
 JWT_PURPOSE_MAGIC_LOGIN = "magic_login"
+JWT_PURPOSE_OAUTH_STATE = "oauth_state"
+
+OAUTH_STATE_WINDOW = timedelta(minutes=10)
+DISCORD_PROVIDER = "discord"
+DISCORD_DEFAULT_SCOPES: tuple[str, ...] = ("identify", "guilds")
+DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
+DISCORD_API_BASE = "https://discord.com/api/v10"
+DISCORD_REFRESH_BUFFER = timedelta(seconds=60)
+DISCORD_HTTP_TIMEOUT_SECONDS = 15.0
 
 SUPERADMIN_ROLE_NAMES = frozenset({"super admin", "superadmin", "super-admin"})
 SUPERADMIN_ROLE_SLUGS = frozenset({"super-admin", "superadmin"})

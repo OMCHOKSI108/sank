@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Uuid
@@ -6,6 +7,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 from app.db.models.role import Role
+
+if TYPE_CHECKING:
+    from app.db.models.user_integration import UserIntegration
 
 
 class User(Base, TimestampMixin):
@@ -67,4 +71,8 @@ class User(Base, TimestampMixin):
     magic_login_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
+    )
+    integrations: Mapped[list["UserIntegration"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
     )
