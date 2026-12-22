@@ -2,34 +2,28 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from starlette import status
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import AuthServiceError
+from app.core.rate_limit import enforce_rate_limit
 from app.db.models.user import User
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
 from app.schemas.user import (
-    ChangePasswordRequest,
-    ForgotPasswordRequest,
-    LoginRequest,
-    LoginResponse,
-    MagicLoginRequest,
-    MessageResponse,
-    RefreshTokenRequest,
-    ResetPasswordRequest,
-    SignupRequest,
-    SignupResponse,
-    VerifyOtpRequest,
-    VerificationResponse,
+    ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, LoginResponse,
+    MagicLoginRequest, MessageResponse, RefreshTokenRequest, ResendVerificationRequest,
+    ResetPasswordRequest, SignupRequest, SignupResponse, VerificationResponse, VerifyOtpRequest,
 )
-from app.services.auth.auth_service import resend_verification as auth_resend_verification, verify_otp
-from app.services.auth.password_reset_service import forgot_password
-from app.services.auth.login_service import authenticate_user, refresh_access_token, login_with_magic_token
-from app.services.auth.password_reset_service import reset_password
 from app.services.auth.account_service import delete_account
-from app.core.exceptions import AuthServiceError
-from app.core.rate_limit import enforce_rate_limit
+from app.services.auth.auth_service import (
+    resend_verification as auth_resend_verification, signup, verify_otp,
+)
+from app.services.auth.login_service import (
+    authenticate_user, login_with_magic_token, refresh_access_token,
+)
+from app.services.auth.password_reset_service import (
+    change_password as auth_change_password, forgot_password, reset_password,
+)
 from app.services.auth.token_service import revoke_refresh_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -44,7 +38,6 @@ def _http_error(exc: HTTPException | AuthServiceError) -> HTTPException:
 @router.post("/signup", response_model=SignupResponse, status_code=201)
 def signup_user(request: SignupRequest, db: Session = Depends(get_db)) -> SignupResponse:  # noqa: B008
     try:
-        from app.services.auth.auth_service import signup
         signup(db, request)
     except (HTTPException, AuthServiceError) as exc:
         raise _http_error(exc) from exc
@@ -66,10 +59,13 @@ def verify_user_otp(
 
 
 @router.post("/login", response_model=LoginResponse)
-def login_user(request: LoginRequest, db: Session = Depends(get_db),  # noqa: B008
-) -> LoginResponse:  # noqa: B008
+def login_user(
+    request: LoginRequest,
+    http_request: Request,
+    db: Session = Depends(get_db),  # noqa: B008
+) -> LoginResponse:
     enforce_rate_limit(
-        Request,
+        http_request,
         scope="login",
         account=str(request.identifier).strip().lower(),
         per_account=5,
@@ -93,10 +89,11 @@ def refresh_token(request: RefreshTokenRequest, db: Session = Depends(get_db),  
 @router.post("/forgot-password", response_model=MessageResponse)
 def request_password_reset(
     request: ForgotPasswordRequest,
+    http_request: Request,
     db: Session = Depends(get_db),  # noqa: B008
-) -> MessageResponse:  # noqa: B008
+) -> MessageResponse:
     enforce_rate_limit(
-        Request,
+        http_request,
         scope="forgot",
         account=str(request.email).strip().lower(),
         per_account=3,
@@ -145,13 +142,12 @@ def delete_user_account(
 
 @router.post("/logout", response_model=MessageResponse)
 def logout_user(
-    credentials: HTTPAuthorizationCredentials,  # noqa: B008
+    request: RefreshTokenRequest,
     db: Session = Depends(get_db),  # noqa: B008
-) -> MessageResponse:  # noqa: B008
-    if credentials is None or credentials.scheme.lower() != "bearer":
-        raise HTTPException(status_code=401, detail="Authentication required.")
+) -> MessageResponse:
     try:
-        revoke_refresh_token(db, credentials.credentials)
+        revoke_refresh_token(db, request.refresh_token)
+        db.commit()
     except (HTTPException, AuthServiceError) as exc:
         raise _http_error(exc) from exc
     return MessageResponse(message="Logged out successfully")
@@ -162,9 +158,9 @@ def change_password(
     request: ChangePasswordRequest,
     current_user: User = Depends(get_current_user),  # noqa: B008
     db: Session = Depends(get_db),  # noqa: B008
-) -> MessageResponse:  # noqa: B008
+) -> MessageResponse:
     try:
-        reset_password(db, request, now=datetime.now(UTC))
+        auth_change_password(db, current_user, request, now=datetime.now(UTC))
     except (HTTPException, AuthServiceError) as exc:
         raise _http_error(exc) from exc
     return MessageResponse(message="Password changed successfully")
@@ -185,14 +181,11 @@ def get_me(current_user: User = Depends(get_current_user),  # noqa: B008
 
 @router.post("/resend-verification", response_model=MessageResponse)
 def resend_verification(
-    request: dict,
+    request: ResendVerificationRequest,
     db: Session = Depends(get_db),  # noqa: B008
-) -> MessageResponse:  # noqa: B008
-    email = str(request.get("email", "")).strip().lower()
-    if not email:
-        raise HTTPException(status_code=400, detail="Email is required")
+) -> MessageResponse:
     try:
-        auth_resend_verification(db, email, now=datetime.now(UTC))
+        auth_resend_verification(db, str(request.email).lower(), now=datetime.now(UTC))
     except (HTTPException, AuthServiceError) as exc:
         raise _http_error(exc) from exc
     return MessageResponse(message="If an account exists, we've sent a verification email.")

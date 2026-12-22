@@ -159,4 +159,8 @@ uv run alembic downgrade -1
 - Timestamps: `created_at` and `updated_at`.
 - Indexes: `idx_{table}_{column}`.
 
+- `POST /auth/resend-verification` accepts `ResendVerificationRequest` (`email`) and returns a generic response regardless of whether the account exists or is verified.
+- `POST /auth/logout` accepts `RefreshTokenRequest` (`refresh_token`) and commits the token revocation.
+- `POST /auth/change-password` verifies `current_password`, rotates the password hash, clears pending reset/magic state, and revokes active refresh tokens.
+
 **Last updated:** 2026-12-22

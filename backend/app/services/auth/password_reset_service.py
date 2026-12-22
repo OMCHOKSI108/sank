@@ -11,7 +11,7 @@ from app.core.exceptions import AuthServiceError
 from app.core.logger import get_logger
 from app.core.security import password_context
 from app.db.models.user import User
-from app.schemas.user import ForgotPasswordRequest, ResetPasswordRequest
+from app.schemas.user import ChangePasswordRequest, ForgotPasswordRequest, ResetPasswordRequest
 from app.services.auth import action_tokens, token_service
 from app.services.email import email_service
 from app.services.otp import otp_store
@@ -83,6 +83,24 @@ def forgot_password(
         user.email,
         expires_minutes,
     )
+def _apply_new_password(
+    db: Session,
+    user: User,
+    new_password: str,
+    issued_at: datetime,
+) -> None:
+    if password_context.verify(new_password, user.hashed_password):
+        raise AuthServiceError("New password must be different from the current password.", 400)
+    user.hashed_password = password_context.hash(new_password)
+    user.password_reset_verified_until = None
+    user.password_reset_jti = None
+    user.magic_login_jti = None
+    user.magic_login_expires_at = None
+    otp_store.invalidate_otps(db, user.id, OTP_PURPOSE_PASSWORD_RESET, issued_at)
+    token_service.revoke_user_refresh_tokens(db, user.id, issued_at)
+    db.commit()
+
+
 def reset_password(
     db: Session,
     request: ResetPasswordRequest,
@@ -100,14 +118,19 @@ def reset_password(
         or user.password_reset_jti != jti
     ):
         raise AuthServiceError("Invalid or expired password reset token.", 400)
-    if password_context.verify(request.new_password, user.hashed_password):
-        raise AuthServiceError("New password must be different from the current password.", 400)
-    user.hashed_password = password_context.hash(request.new_password)
-    user.password_reset_verified_until = None
-    user.password_reset_jti = None
-    user.magic_login_jti = None
-    user.magic_login_expires_at = None
-    otp_store.invalidate_otps(db, user.id, OTP_PURPOSE_PASSWORD_RESET, issued_at)
-    token_service.revoke_user_refresh_tokens(db, user.id, issued_at)
-    db.commit()
+    _apply_new_password(db, user, request.new_password, issued_at)
     logger.info("Password updated for user %s (%s); sessions revoked", user.id, user.email)
+
+
+def change_password(
+    db: Session,
+    user: User,
+    request: ChangePasswordRequest,
+    *,
+    now: datetime | None = None,
+) -> None:
+    issued_at = now or datetime.now(UTC)
+    if not password_context.verify(request.current_password, user.hashed_password):
+        raise AuthServiceError("Current password is incorrect.", 401)
+    _apply_new_password(db, user, request.new_password, issued_at)
+    logger.info("Password changed for user %s (%s); sessions revoked", user.id, user.email)
