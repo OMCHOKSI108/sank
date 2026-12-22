@@ -9,7 +9,7 @@
 | Directory | Max Lines | Reason |
 |-----------|-----------|--------|
 | `backend/` | **200 lines** | Keep backend files focused and maintainable |
-| `frontend/` | **300 lines** | Frontend files can be slightly longer |
+| `client/` | **300 lines** | Frontend files can be slightly longer |
 
 ### Exceptions
 
@@ -24,8 +24,8 @@
 # Check backend files
 find backend -name "*.py" -type f ! -path "*/__pycache__/*" ! -name "__init__.py" -exec wc -l {} + | awk '$1 > 200'
 
-# Check frontend files  
-find frontend -name "*.ts" -o -name "*.tsx" | xargs wc -l | awk '$1 > 300'
+# Check client files
+find client -type f \( -name "*.ts" -o -name "*.tsx" \) ! -path "*/node_modules/*" ! -path "*/.next/*" ! -name "next-env.d.ts" | xargs wc -l | awk '$1 > 300'
 ```
 
 ## 🔧 Enforcement

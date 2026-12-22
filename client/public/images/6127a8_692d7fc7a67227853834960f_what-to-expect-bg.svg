@@ -1,0 +1,14 @@
+<svg width="1440" height="645" viewBox="0 0 1440 645" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="path-1-inside-1_1098_53448" fill="white">
+<path d="M0 0H1440V645H0V0Z"/>
+</mask>
+<path d="M0 0H1440V645H0V0Z" fill="url(#paint0_linear_1098_53448)" fill-opacity="0.2"/>
+<path d="M0 0V1H1440V0V-1H0V0ZM1440 645V644H0V645V646H1440V645Z" fill="#343CED" fill-opacity="0.4" mask="url(#path-1-inside-1_1098_53448)"/>
+<defs>
+<linearGradient id="paint0_linear_1098_53448" x1="1440" y1="322.5" x2="0" y2="322.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D8FD49"/>
+<stop offset="0.456731" stop-color="#FFCFBD"/>
+<stop offset="1" stop-color="#D2D4FB"/>
+</linearGradient>
+</defs>
+</svg>
