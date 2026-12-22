@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     smtp_password: str
     smtp_from_name: str
     smtp_from_email: str
+    integration_encryption_key: str = ""
+    discord_client_id: str = ""
+    discord_client_secret: str = ""
+    discord_redirect_uri: str = ""
+    discord_bot_token: str = ""
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",
