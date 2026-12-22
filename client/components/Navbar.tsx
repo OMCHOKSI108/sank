@@ -1,0 +1,241 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useNavbarMenus } from '@/hooks/useNavbarMenus';
+import { positionNavDropdown } from '@/lib/dropdownPosition';
+import { NavDropdownCaretIcon } from './NavIcons';
+import AnnouncementBanner from './navbar/AnnouncementBanner';
+import CompanyDropdown from './navbar/CompanyDropdown';
+import CustomersDropdown from './navbar/CustomersDropdown';
+import MobileMenuDrawer from './navbar/MobileMenuDrawer';
+import NavSearchBox from './navbar/NavSearchBox';
+import ProductDropdown from './navbar/ProductDropdown';
+import ResourcesDropdown from './navbar/ResourcesDropdown';
+import SolutionsDropdown from './navbar/SolutionsDropdown';
+import { MenuKey, NAV_KEYS } from './navbar/types';
+
+export default function Navbar() {
+  const [bannerVisible, setBannerVisible] = useState(true);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const middleWrapRef = useRef<HTMLDivElement>(null);
+  const bgRef = useRef<HTMLDivElement>(null);
+  const navRootRef = useRef<HTMLElement>(null);
+  const navItemsRef = useRef<Record<MenuKey, HTMLDivElement | null>>({
+    product: null,
+    customers: null,
+    solutions: null,
+    resources: null,
+    company: null,
+  });
+
+  const {
+    activeDesktopMenu,
+    activeTransitionMenu,
+    resourceSweep,
+    mobileMenuOpen,
+    setMobileMenuOpen,
+    activeMobilePane,
+    setActiveMobilePane,
+    closeDesktopMenus,
+    closeAllMenus,
+    handleDesktopEnter,
+    handleDesktopLeave,
+    cancelLeaveTimer,
+    handleToggleClick,
+  } = useNavbarMenus();
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 100);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAllMenus();
+    };
+    const onDocDown = (e: MouseEvent) => {
+      if (navRootRef.current && !navRootRef.current.contains(e.target as Node)) {
+        closeDesktopMenus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDocDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onDocDown);
+    };
+  }, [closeAllMenus, closeDesktopMenus]);
+
+  useLayoutEffect(() => {
+    if (!activeDesktopMenu) return;
+    const update = () =>
+      positionNavDropdown(activeDesktopMenu, navItemsRef.current[activeDesktopMenu], middleWrapRef.current, bgRef.current);
+    update();
+    window.addEventListener('resize', update, { passive: true });
+    return () => window.removeEventListener('resize', update);
+  }, [activeDesktopMenu, bannerVisible, isScrolled]);
+
+  return (
+    <header ref={navRootRef} className="nav-25_outer-wrap">
+      <AnnouncementBanner visible={bannerVisible} onDismiss={() => setBannerVisible(false)} />
+
+      <div className={`nav-25_component${isScrolled ? ' navbar-scroll' : ''}`}>
+        <div className="page-padding z-index-2">
+          <div className="nav-25_container is-container_large">
+            <div className="nav-25_left-wrap">
+              <Link
+                id="nav-brand-link"
+                data-event="nav_sank_logo_click"
+                href="/"
+                className="brand-link w-inline-block w--current"
+                onClick={closeAllMenus}
+              >
+                <img
+                  width={89.19}
+                  height={36}
+                  alt="Sank Logo"
+                  src="/logo.png"
+                  loading="eager"
+                  className="brand_link_logo"
+                  style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
+                />
+              </Link>
+
+              <div className="nav-25_middle_wrap" ref={middleWrapRef}>
+                <nav className="nav-25_list" aria-label="Primary navigation">
+                  {NAV_KEYS.map(({ key, label }) => {
+                    const isEnter = activeDesktopMenu === key;
+                    const isActive = activeTransitionMenu === key;
+                    return (
+                      <div
+                        key={key}
+                        ref={(el) => {
+                          navItemsRef.current[key] = el;
+                        }}
+                        className={`nav-25_list_item${isEnter ? ' trigger-enter' : ''}${isActive ? ' trigger-enter-active' : ''}`}
+                        onPointerEnter={() => handleDesktopEnter(key)}
+                        onPointerLeave={handleDesktopLeave}
+                      >
+                        <button
+                          type="button"
+                          className={`nav-25_dpdown-toggle${isEnter ? ' toggle-active' : ''}`}
+                          style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
+                          aria-expanded={isEnter}
+                          onClick={() => handleToggleClick(key)}
+                        >
+                          <div>{label}</div>
+                          <div className={`nav-25_dpdown-toggle_icon w-embed${isEnter ? ' icon-rotated' : ''}`}>
+                            <NavDropdownCaretIcon />
+                          </div>
+                        </button>
+
+                        <div
+                          className="nav-25_dpdown"
+                          style={{ display: isEnter ? 'block' : 'none', opacity: isActive ? 1 : 0 }}
+                          onPointerEnter={cancelLeaveTimer}
+                        >
+                          {key === 'product' && <ProductDropdown onNavigate={closeAllMenus} />}
+                          {key === 'customers' && <CustomersDropdown onNavigate={closeAllMenus} />}
+                          {key === 'solutions' && <SolutionsDropdown onNavigate={closeAllMenus} />}
+                          {key === 'resources' && (
+                            <ResourcesDropdown isSweeping={resourceSweep} onNavigate={closeAllMenus} />
+                          )}
+                          {key === 'company' && <CompanyDropdown onNavigate={closeAllMenus} />}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </nav>
+                <div
+                  ref={bgRef}
+                  className={`nav-25_dropdown-bg${activeDesktopMenu ? ' open' : ''}`}
+                  style={{ display: activeDesktopMenu ? 'block' : 'none' }}
+                >
+                  <div className="nav-25_dropdown-bg_arrow" />
+                </div>
+              </div>
+            </div>
+
+            <div className="nav-25_right-wrap">
+              <div className="navbar-buttons">
+                <NavSearchBox onNavigate={closeAllMenus} />
+
+                <div className="hide-tablet">
+                  <div className="sign-in-btn_control">
+                    <Link
+                      id="nav-sign-in-desktop"
+                      aria-label="Sign into Sank"
+                      data-event="nav_signin_desktop-click"
+                      href="/sign-in"
+                      className="button-24 is-secondary is-text-signinblack w-button"
+                    >
+                      Sign in
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="hide-tablet">
+                  <div className="nav-demo-cta-wrapper-newsweep">
+                    <Link
+                      id="nav-get-demo-desktop-new"
+                      data-event="navbar_get-demo_desktop-click"
+                      href="/get-a-demo"
+                      className="button-24 is-nav-primary is-sweepblack w-inline-block"
+                    >
+                      <div className="z-index-1">Get a demo</div>
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="hide-desktop">
+                  <div className="nav-demo-cta-wrapper-newsweep">
+                    <Link
+                      id="nav-get-demo-mobile-new"
+                      data-event="navbar_get-demo_mobile-click"
+                      href="/get-a-demo"
+                      className="button-24 is-sweepblack w-inline-block"
+                    >
+                      <div className="z-index-1">Get a demo</div>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                id="nav-mobile-menu-icon"
+                className="nav-25_mobile_menu-icon"
+                aria-label="Open navigation menu"
+                aria-expanded={mobileMenuOpen}
+                style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
+                onClick={() => {
+                  setMobileMenuOpen(true);
+                  setActiveMobilePane(null);
+                }}
+              >
+                <div className="mobile-nav_icon_line-top" />
+                <div className="mobile-nav_icon_line-middle">
+                  <div className="menu-icon_line-middle-inner" />
+                </div>
+                <div className="mobile-nav_icon_line-bottom" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <MobileMenuDrawer
+          open={mobileMenuOpen}
+          activePane={activeMobilePane}
+          onSelectPane={setActiveMobilePane}
+          onClose={closeAllMenus}
+        />
+      </div>
+
+      <div className="nav-blur-overlay" />
+    </header>
+  );
+}

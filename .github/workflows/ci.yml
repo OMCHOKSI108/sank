@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend
+        working-directory: client
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('frontend/package-lock.json') }}
+          key: ${{ runner.os }}-node-${{ hashFiles('client/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-node-
 
@@ -148,12 +148,15 @@ jobs:
       - name: Check frontend file lengths
         shell: bash
         run: |
-          long_files="$(find frontend/src -type f \( -name '*.ts' -o -name '*.tsx' \) \
+          long_files="$(find client -type f \( -name '*.ts' -o -name '*.tsx' \) \
+            ! -path '*/node_modules/*' \
+            ! -path '*/.next/*' \
+            ! -name 'next-env.d.ts' \
             -print0 | xargs -0 -r wc -l | awk '$2 != "total" && $1 > 300 {print $2}')"
 
           if [[ -n "$long_files" ]]; then
-            echo "::error::Frontend files exceed the 300-line limit"
+            echo "::error::Client files exceed the 300-line limit"
             printf '%s\n' "$long_files"
             exit 1
           fi
-          echo "All frontend files are within the 300-line limit."
+          echo "All client files are within the 300-line limit."

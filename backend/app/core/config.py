@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     discord_client_secret: str = ""
     discord_redirect_uri: str = ""
     discord_bot_token: str = ""
+    clickup_client_id: str = ""
+    clickup_client_secret: str = ""
+    clickup_redirect_uri: str = ""
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",

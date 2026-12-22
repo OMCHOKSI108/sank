@@ -38,6 +38,8 @@ wheels/
 # Frontend application modules are source, not build artifacts.
 !frontend/src/lib/
 !frontend/src/lib/**
+!client/lib/
+!client/lib/**
 
 # Virtual environments
 .env
