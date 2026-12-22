@@ -36,7 +36,7 @@ Model: `backend/app/db/models/user.py`
 | `verification_cooldown_until` | Timestamp with timezone | Yes | 15-minute waiting period expiry after the third OTP request |
 | `verification_otp_hash` | String(255) | Yes | Bcrypt hash of the latest email verification or password reset OTP |
 | `verification_otp_expires_at` | Timestamp with timezone | Yes | OTP expiry timestamp; raw OTP is never stored |
-| `password_reset_verified_until` | Timestamp with timezone | Yes | Set after a password reset OTP is verified; allows `reset-password` for the same OTP interval |
+| `password_reset_verified_until` | Timestamp with timezone | Yes | Set after a password reset OTP is verified; allows `reset-password` for 15 minutes |
 | `magic_login_jti` | String(64) | Yes | JTI of the active single-use magic login token; cleared on use, reset, or new request |
 | `magic_login_expires_at` | Timestamp with timezone | Yes | Expiry timestamp for the magic login token, matching the OTP interval |
 | `created_at` | Timestamp with timezone | No | From `TimestampMixin`; `server_default=func.now()` |
@@ -124,7 +124,7 @@ Requests made too early return HTTP `429` with the remaining wait time. The stat
 - Verification tokens are signed JWTs with an expiry and an `email_verification` purpose claim.
 - Access tokens are signed JWTs with an `access` purpose claim and a password fingerprint; changing the password invalidates existing access tokens.
 - Refresh tokens are signed JWTs with a `refresh` purpose claim and are stored only as SHA-256 hashes.
-- Password reset tokens and magic login tokens are signed JWTs expiring with the same interval as OTPs; magic login tokens are single-use and bound to `users.magic_login_jti`.
+- Password reset tokens are signed JWTs expiring after 15 minutes (issued after verifying a password reset OTP via `/auth/verify-otp`). Magic login tokens expire with the same 10-minute interval as OTPs, are single-use, and are bound to `users.magic_login_jti`.
 - JWT and SMTP secrets are loaded from environment settings; they are never hard-coded.
 - Verification, welcome, and forgot-password emails are sent through the configured SMTP server using HTML templates under `backend/app/templates/email/`.
 - Verification and password reset OTPs are stored only as bcrypt hashes and expire after ten minutes.

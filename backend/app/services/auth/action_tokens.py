@@ -10,6 +10,7 @@ from service_constants import (
     JWT_PURPOSE_MAGIC_LOGIN,
     JWT_PURPOSE_PASSWORD_RESET,
     OTP_WINDOW,
+    PASSWORD_RESET_TOKEN_WINDOW,
 )
 
 
@@ -18,7 +19,7 @@ def create_password_reset_token(
     issued_at: datetime | None = None,
 ) -> tuple[str, str, datetime]:
     issued_at = issued_at or now()
-    expires_at = issued_at + OTP_WINDOW
+    expires_at = issued_at + PASSWORD_RESET_TOKEN_WINDOW
     jti = str(uuid4())
     payload: dict[str, object] = {
         "sub": str(user.id),

@@ -133,3 +133,51 @@ def test_reset_password_rejects_same_password(
     )
     assert same.status_code == 400
     assert "different from the current password" in same.json()["detail"]
+
+
+def test_reset_password_reports_mismatch_before_strength_error(
+    client: TestClient,
+) -> None:
+    response = client.post(
+        "/auth/reset-password",
+        json={
+            "new_password": "KING@1234789",
+            "confirm_password": "KINg@1234789",
+            "reset_token": "placeholder-token",
+        },
+    )
+    assert response.status_code == 422
+    assert "Passwords do not match" in response.json()["detail"][0]["msg"]
+
+
+def test_reset_token_expires_in_15_minutes_and_rejects_magic_token(
+    client: TestClient,
+    db: Session,
+    monkeypatch,
+) -> None:
+    from jose import jwt
+
+    from app.core.config import settings
+    from app.services.auth import action_tokens
+
+    user = create_user(db)
+    patch_otp(monkeypatch, code=str(payloads["verify_otp"]["otp"]))
+    client.post("/auth/forgot-password", json=payloads["forgot_password"])
+    verify = client.post("/auth/verify-otp", json=payloads["verify_otp"])
+    assert verify.status_code == 200
+    reset_token = verify.json()["reset_token"]
+    claims = jwt.decode(
+        reset_token,
+        settings.jwt_secret,
+        algorithms=[settings.jwt_algorithm],
+    )
+    assert claims["purpose"] == "password_reset"
+    assert claims["exp"] - claims["iat"] == 15 * 60
+
+    magic_token, _, _ = action_tokens.create_magic_login_token(user)
+    wrong_type = client.post(
+        "/auth/reset-password",
+        json={**payloads["reset_password_with_token"], "reset_token": magic_token},
+    )
+    assert wrong_type.status_code == 400
+    assert wrong_type.json()["detail"] == "Invalid or expired password reset token."

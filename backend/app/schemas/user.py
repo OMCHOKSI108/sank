@@ -157,15 +157,11 @@ class ResetPasswordRequest(BaseModel):
         validation_alias=AliasChoices("reset_token", "token"),
     )
 
-    @field_validator("new_password")
-    @classmethod
-    def validate_password_strength(cls, value: str) -> str:
-        return _validate_password_strength(value)
-
     @model_validator(mode="after")
     def validate_reset_request(self) -> "ResetPasswordRequest":
         if self.confirm_password is not None and self.new_password != self.confirm_password:
             raise ValueError("Passwords do not match")
+        _validate_password_strength(self.new_password)
         return self
 
 
@@ -182,13 +178,9 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(min_length=12, max_length=128)
     confirm_password: str | None = Field(default=None, max_length=128)
 
-    @field_validator("new_password")
-    @classmethod
-    def validate_password_strength(cls, value: str) -> str:
-        return _validate_password_strength(value)
-
     @model_validator(mode="after")
     def validate_change_request(self) -> "ChangePasswordRequest":
         if self.confirm_password is not None and self.new_password != self.confirm_password:
             raise ValueError("Passwords do not match")
+        _validate_password_strength(self.new_password)
         return self
