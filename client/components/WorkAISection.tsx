@@ -1,17 +1,16 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
 import gsap from 'gsap';
 import { WORK_AI_ITEMS } from '@/data/siteData';
-import { WorkAIArrowIcon, WorkAIDotIcon } from './SharedIcons';
+import { WorkAIDotIcon } from './SharedIcons';
 
 export default function WorkAISection() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const collectionRef = useRef<HTMLDivElement>(null);
   const followerRef = useRef<HTMLDivElement>(null);
   const followerInnerRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -125,49 +124,38 @@ export default function WorkAISection() {
               <div className="homeexp_customers-eyebrowplusheader-wrap">
                 <div className="homeexp_workai-eyebrowwrap">
                   <div className="homeexp-workai_eyebrowandlogo_wrap">
-                    <p className="homeexp-workai_eyebrow">Leading voices in AI</p>
-                    <img
-                      src="/images/6127a8_6a0b1bd284042f5efcb6fc01_work-ai-small_logo-white.svg"
-                      loading="lazy"
-                      alt="Work AI mark"
-                    />
+                    <p className="homeexp-workai_eyebrow">Core AI Infrastructure</p>
                   </div>
                   <div className="homeexp_customers-divider" />
                 </div>
 
                 <div className="homeexp_workai-topcontainer">
                   <div className="homeexp_workai_top_left-wrap">
-                    <img
-                      src="/images/6127a8_697c3ff0c20c0446b39233a6_work-ai-logo-new.svg"
-                      loading="lazy"
-                      alt="Work AI Institute"
+                    <div
                       className="homeexp_workai_top_left-logo"
-                    />
-                    <h2 className="homeexp_workai-heading">We help you face the future of work.</h2>
+                      style={{ color: '#ffffff', fontWeight: 600, fontSize: '1.125rem', letterSpacing: '-0.02em' }}
+                    >
+                      Modern AI Stack
+                    </div>
+                    <h2 className="homeexp_workai-heading">Built on open, production-grade AI primitives.</h2>
                   </div>
-                  <Link
-                    data-event="home_discover_work_ai_click"
-                    href="/work-ai-institute"
-                    className="button-24 is-white w-button"
-                  >
-                    Discover Work AI Institute
-                  </Link>
+                  <span className="button-24 is-white w-button" style={{ cursor: 'default' }}>
+                    Architecture Overview
+                  </span>
                 </div>
               </div>
 
               <div ref={wrapRef} data-follower-wrap="true" className="homeexp_workai-grid-completewrap">
                 <div ref={collectionRef} data-follower-collection="" className="w-layout-grid homeexp_workai-grid">
                   {WORK_AI_ITEMS.map((item, idx) => (
-                    <Link
+                    <div
                       key={item.heading}
                       ref={(el) => {
                         itemRefs.current[idx] = el;
                       }}
-                      data-event={item.event}
                       data-anim="fade-up"
                       data-anim-start="top 75%"
                       data-follower-item="true"
-                      href={item.href}
                       className="homeexp_workai-grid-card w-inline-block"
                     >
                       <div className="homeexp_workai-grid-card-text-wrap">
@@ -178,10 +166,7 @@ export default function WorkAISection() {
                         <div className="homeexp_workai_grid_card-heading">{item.heading}</div>
                       </div>
                       <div className="homeexp_workai-grid-card-cta-wrap">
-                        <div className="homeexp_workai_grid_card-ctatext">{item.cta}</div>
-                        <div className="homeexp_icon-isarrow w-embed">
-                          <WorkAIArrowIcon />
-                        </div>
+                        <span className="homeexp_workai_grid_card-ctatext">{item.label}</span>
                       </div>
                       <div data-follower-visual="true" className="homeexp_workai_card-image-wrap">
                         <img
@@ -191,7 +176,7 @@ export default function WorkAISection() {
                           className="homeexp_workai_grid_card-image"
                         />
                       </div>
-                    </Link>
+                    </div>
                   ))}
                 </div>
 

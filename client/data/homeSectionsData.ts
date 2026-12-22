@@ -43,27 +43,21 @@ export const PLATFORM_CARDS = [
 
 export const WORK_AI_ITEMS = [
   {
-    subtext: 'Report',
-    heading: 'The Work AI Index',
-    cta: 'View full report',
-    href: '/work-ai-institute/reports/work-ai-index',
-    event: 'home_report_work_ai_click',
+    subtext: 'Protocol',
+    heading: 'MCP Servers (Model Context Protocol)',
+    label: 'Tool Connectivity',
     image: '/images/6127a8_6a299a0f8395d2a6434be088_workai-index.webp',
   },
   {
-    subtext: 'Podcast',
-    heading: 'Intelligence: Real & Imagined',
-    cta: 'Listen to episode',
-    href: '/podcast',
-    event: 'home_podcast_work_ai_click',
+    subtext: 'Retrieval',
+    heading: 'Hybrid RAG & Vector Pipelines',
+    label: 'Grounded Context',
     image: '/images/6127a8_6a0ba7121903fafa7e029f4a_807d63f497360d35160392965feaff70_workai-podcast-home.webp',
   },
   {
-    subtext: 'Quiz',
-    heading: 'The AI BS Questionnaire',
-    cta: 'Take the quiz',
-    href: '/work-ai-institute/ai-bs-quiz',
-    event: 'home_quiz_work_ai_click',
+    subtext: 'Orchestration',
+    heading: 'Multi-Agent Workflows & Evals',
+    label: 'Autonomous Execution',
     image: '/images/6127a8_6a0ba711c4291d067b641db2_e2c3479ba4b6c926557730343ebe879e_workai-ai-bs-quiz.webp',
   },
 ];
