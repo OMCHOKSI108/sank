@@ -57,8 +57,14 @@ class User(Base, TimestampMixin):
         DateTime(timezone=True),
         nullable=True,
     )
-    verification_otp_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    verification_otp_expires_at: Mapped[datetime | None] = mapped_column(
+    email_verification_jti: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    password_reset_verified_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    password_reset_jti: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    magic_login_jti: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    magic_login_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
     )
