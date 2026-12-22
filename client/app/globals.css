@@ -1584,35 +1584,58 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   }
 }
 
-/* Support Section Landscape Video Row (2 above, 3 cards below) */
-.sank-support-videos {
+/* Support Cards with Embedded Top Media */
+.sank-support-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
   width: 100%;
-  border-bottom: 1px solid rgba(210, 210, 210, 0.85);
-}
-
-.sank-support-video-cell {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  background: #0b0b0f;
-}
-
-.sank-support-video-cell:first-child {
-  border-bottom: 1px solid rgba(210, 210, 210, 0.85);
+  align-items: stretch;
 }
 
 @media (min-width: 768px) {
-  .sank-support-videos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .sank-support-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.sank-support-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  aspect-ratio: auto;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  border-right: 0;
+  border-bottom: 1px solid rgba(192, 192, 192, 0.85);
+}
+
+.sank-support-card.is-last {
+  border-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .sank-support-card {
+    border-bottom: 0;
+    border-right: 0.5px solid silver;
   }
 
-  .sank-support-video-cell:first-child {
-    border-bottom: 0;
-    border-right: 1px solid rgba(210, 210, 210, 0.85);
+  .sank-support-card.is-last {
+    border-right: 0;
   }
+}
+
+.sank-support-card__media {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #0b0b0f;
+  border-bottom: 0.5px solid rgba(192, 192, 192, 0.85);
 }
 
 .sank-support-video {
@@ -1620,4 +1643,36 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   height: 100%;
   display: block;
   object-fit: cover;
+}
+
+.sank-support-docs-preview {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  color: #343ced;
+  background: linear-gradient(135deg, #eef0ff 0%, #f8faff 55%, #e6ebff 100%);
+}
+
+.sank-support-docs-preview__label {
+  font-family: 'Polysans Neutral Mono', Arial, sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #374151;
+}
+
+.sank-support-card__body {
+  position: relative;
+  z-index: 4;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1.1rem;
+  padding: 1.5rem 2rem 2rem;
+  text-decoration: none;
 }
