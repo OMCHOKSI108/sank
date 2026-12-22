@@ -8,6 +8,7 @@ from app.api.v1.auth import router as auth_router
 from app.core.config import settings
 from app.core.logger import configure_logging, get_logger
 from app.db.migrations import upgrade_database
+from app.db.seeds import seed_database
 from app.db.session import check_database_connection
 
 configure_logging()
@@ -22,8 +23,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     elif settings.environment.lower() != "test":
         try:
             upgrade_database()
+            seed_database()
         except Exception:
-            logger.exception("Database migration failed; refusing to start with an outdated schema")
+            logger.exception("Database startup setup failed; refusing to start")
             raise
     yield
     logger.info("Shutting down %s", settings.app_name)
