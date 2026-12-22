@@ -62,31 +62,6 @@ export const WORK_AI_ITEMS = [
   },
 ];
 
-export const RESOURCE_CARDS = [
-  {
-    subtext: 'Blog',
-    title: 'The intelligence era is here: Efficient, governed, and proactive AI powered by enterprise context ',
-    href: '/blog/intelligent-secure-proactive-ai',
-    event: 'home_resources_report_click',
-    img: '/images/613513_6a8ee5507d2434e09dbc0a88_Sank-Cowork.webp',
-  },
-  {
-    subtext: 'Whitepaper',
-    title: 'The token economy: How enterprise AI architecture impacts cost and utility at scale',
-    href: '/resources/guides/token-economy-enterprise-ai',
-    event: 'home_resources_product_drop_click',
-    img: '/images/613513_6a109be7f310cf624c6b62fa_token-usage-whiepaper.webp',
-  },
-  {
-    subtext: 'Featured Report',
-    title: 'Sank Named a Market Shaper in the Gartner Emerging Market Quadrant for No-Code Agent Builders',
-    href: '/resources/guides/emerging-market-quadrant-no-code-agent-builders',
-    event: 'home_resources_blog_click',
-    img: '/images/sank-emq-market-shaper.jpg',
-    isLast: true,
-  },
-];
-
 export const FOOTER_AWARD_BADGES = [
   {
     src: '/images/613513_6ab48c59c60f499f39b5c1d3_EnterpriseSearchSoftware_MomentumLeader_Leader-1.png',

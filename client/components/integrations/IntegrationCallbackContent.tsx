@@ -47,7 +47,7 @@ export default function IntegrationCallbackContent() {
         <Link href="/" className="button-24 is-black w-button">
           Back to Home
         </Link>
-        <Link href="/sign-in" className="button-24 is-secondary w-button">
+        <Link href="/auth?mode=signin" className="button-24 is-secondary w-button">
           Sign in
         </Link>
       </div>

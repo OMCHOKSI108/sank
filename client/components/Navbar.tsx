@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useNavbarMenus } from '@/hooks/useNavbarMenus';
 import { positionNavDropdown } from '@/lib/dropdownPosition';
+import { AuthUser, getAccessToken, getMe, logout } from '@/lib/authApi';
 import { NavDropdownCaretIcon } from './NavIcons';
 import CompanyDropdown from './navbar/CompanyDropdown';
 import CustomersDropdown from './navbar/CustomersDropdown';
@@ -15,7 +17,11 @@ import SolutionsDropdown from './navbar/SolutionsDropdown';
 import { MenuKey, NAV_KEYS } from './navbar/types';
 
 export default function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const isAuthPage = pathname === '/auth';
   const [isScrolled, setIsScrolled] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
 
   const middleWrapRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
@@ -43,6 +49,20 @@ export default function Navbar() {
     cancelLeaveTimer,
     handleToggleClick,
   } = useNavbarMenus();
+
+  useEffect(() => {
+    if (!getAccessToken()) {
+      setUser(null);
+      return;
+    }
+    getMe().then(setUser).catch(() => setUser(null));
+  }, [pathname]);
+
+  const handleLogout = async () => {
+    await logout();
+    setUser(null);
+    router.replace('/');
+  };
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 100);
@@ -76,6 +96,9 @@ export default function Navbar() {
     window.addEventListener('resize', update, { passive: true });
     return () => window.removeEventListener('resize', update);
   }, [activeDesktopMenu, isScrolled]);
+
+  // Skip navbar on auth page - it has its own header
+  if (isAuthPage) return null;
 
   return (
     <header ref={navRootRef} className="nav-25_outer-wrap">
@@ -131,8 +154,8 @@ export default function Navbar() {
                         </button>
 
                         <div
-                          className="nav-25_dpdown"
-                          style={{ display: isEnter ? 'block' : 'none', opacity: isActive ? 1 : 0 }}
+                          className="nav-25_dpdown relative"
+                          style={{ display: isEnter ? 'block' : 'none', opacity: isActive ? 1 : 0, position: 'absolute', top: '100%', left: 0, right: 'auto', width: 'auto', maxWidth: 'none' }}
                           onPointerEnter={cancelLeaveTimer}
                         >
                           {key === 'product' && <ProductDropdown onNavigate={closeAllMenus} />}
@@ -162,16 +185,32 @@ export default function Navbar() {
                 <NavSearchBox onNavigate={closeAllMenus} />
 
                 <div className="hide-tablet">
-                  <div className="sign-in-btn_control">
-                    <Link
-                      id="nav-sign-in-desktop"
-                      aria-label="Sign into Sank"
-                      data-event="nav_signin_desktop-click"
-                      href="/sign-in"
-                      className="button-24 is-secondary is-text-signinblack w-button"
-                    >
-                      Sign in
-                    </Link>
+                  <div className="sign-up-btn_control">
+                    {user ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <span style={{ fontSize: '0.85rem', color: '#111111' }}>
+                          {user.username || user.email.split('@')[0]}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="button-24 is-secondary is-text-signinblack w-button"
+                          style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
+                        >
+                          Log out
+                        </button>
+                      </div>
+                    ) : (
+                      <Link
+                        id="nav-sign-up-desktop"
+                        aria-label="Sign up for Sank"
+                        data-event="nav_signup_desktop-click"
+                        href="/auth"
+                        className="button-24 is-secondary is-text-signinblack w-button"
+                      >
+                        Sign up
+                      </Link>
+                    )}
                   </div>
                 </div>
 

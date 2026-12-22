@@ -308,6 +308,11 @@ html[lang='fr-FR'] #sank_search_component {
   background-color: #ffffff;
 }
 
+.nav-25_dropdown-bg {
+  background-color: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
 .nav-25_dropdown-bg.open {
   opacity: 1;
 }
@@ -317,6 +322,12 @@ html[lang='fr-FR'] #sank_search_component {
 }
 .nav-25_dpdown {
   cursor: default;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: auto;
+  max-width: none;
+  width: fit-content;
 }
 .trigger-enter .nav-25_dpdown {
   display: block;
@@ -759,7 +770,7 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
 }
 
 .sank-search-result-item:hover {
-  background-color: #f4f5ff;
+  background-color: #f5f5f5;
 }
 
 .sank-search-result-category {
@@ -1148,7 +1159,7 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 .sank-testimonial-arrow-btn:hover {
-  background: #f4f5ff;
+  background: #f5f5f5;
   border-color: #000000;
 }
 .testimonial-v1-slider-frame,
@@ -1687,34 +1698,148 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   --_colors---secondary--dark-blue: #1a1a1a;
 }
 
-.button-24 {
+/* Primary solid buttons (low specificity via :where so modifiers cleanly override) */
+.button-24:where(:not(.is-link):not(.is-secondary):not(.is-white):not(.is-go-26)),
+.button-24.is-black,
+.button-24.is-sweepblack,
+.button-24.is-nav-primary.is-sweepblack,
+.button-24.w-variant-215429e8-4f87-9171-6d6b-7f94d2e039cd,
+.primary-button {
   background-color: #000000;
   color: #ffffff;
 }
 
-.button-24:hover {
+.button-24:where(:not(.is-link):not(.is-secondary):not(.is-white):not(.is-go-26)):hover,
+.button-24:where(:not(.is-link):not(.is-secondary):not(.is-white):not(.is-go-26)):focus-visible,
+.button-24.is-black:hover,
+.button-24.is-black:focus-visible,
+.button-24.is-sweepblack:hover,
+.button-24.is-sweepblack:focus-visible,
+.button-24.is-nav-primary.is-sweepblack:hover,
+.button-24.is-nav-primary.is-sweepblack:focus-visible,
+.button-24.w-variant-215429e8-4f87-9171-6d6b-7f94d2e039cd:hover,
+.button-24.w-variant-215429e8-4f87-9171-6d6b-7f94d2e039cd:focus-visible,
+.primary-button:hover,
+.primary-button:focus-visible {
   background-color: #1a1a1a;
   color: #ffffff;
 }
 
-.button-24.is-white {
-  background-color: #ffffff;
+/* Ghost / text-link buttons (keep transparent background, never turn dark) */
+.button-24.is-link,
+.home_hero_secondary_cta {
+  background-color: transparent;
+  border-color: transparent;
   color: #000000;
 }
 
-.button-24.is-white:hover {
-  background-color: #e5e5e5;
+.button-24.is-link:hover,
+.button-24.is-link:focus-visible,
+.home_hero_secondary_cta:hover,
+.home_hero_secondary_cta:focus-visible,
+.home_hero_secondary_cta:hover .button-24.is-link,
+.home_hero_secondary_cta:focus-visible .button-24.is-link {
+  background-color: transparent;
+  border-color: transparent;
+  color: #4b5563;
+}
+
+.home_hero_secondary_cta:hover .homeexp_hero-btn-text,
+.home_hero_secondary_cta:focus-visible .homeexp_hero-btn-text,
+.button-24.is-link:hover .homeexp_hero-btn-text {
+  color: #4b5563;
+}
+
+.home_hero_secondary_cta:hover .icon-1x1-custom1,
+.button-24.is-link:hover .icon-1x1-custom1 {
+  opacity: 0.78;
+}
+
+/* Navbar borderless "Sign in" link */
+.button-24.is-secondary.is-text-signinblack {
+  background-color: transparent;
+  border: 0;
+  color: #525252;
+}
+
+.button-24.is-secondary.is-text-signinblack:hover,
+.button-24.is-secondary.is-text-signinblack:focus-visible {
+  background-color: transparent;
+  border: 0;
   color: #000000;
 }
 
-.button-24.is-secondary {
+/* Outlined secondary buttons */
+.button-24.is-secondary:not(.is-text-signinblack) {
   background-color: transparent;
   color: #000000;
-  border-color: rgba(0, 0, 0, 0.2);
+  border-color: rgba(0, 0, 0, 0.24);
 }
 
-.button-24.is-secondary:hover {
+.button-24.is-secondary:not(.is-text-signinblack):hover,
+.button-24.is-secondary:not(.is-text-signinblack):focus-visible {
   background-color: #f5f5f5;
+  color: #000000;
+  border-color: #000000;
+}
+
+/* White buttons on dark surfaces */
+.button-24.is-white {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+.button-24.is-white:hover,
+.button-24.is-white:focus-visible {
+  background-color: #e5e5e5;
+  border-color: #e5e5e5;
+  color: #000000;
+}
+
+span.button-24.is-white:hover {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+/* EventBanner buttons on dark gradient image */
+.featured_banner_component .button-24.is-icon {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+.featured_banner_component .button-24.is-icon:hover,
+.featured_banner_component .button-24.is-icon:focus-visible {
+  background-color: #e5e5e5;
+  border-color: #e5e5e5;
+  color: #000000;
+}
+
+.button-24.is-go-26 {
+  background-color: rgba(0, 0, 0, 0.34);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+}
+
+.button-24.is-go-26:hover,
+.button-24.is-go-26:focus-visible {
+  background-color: rgba(0, 0, 0, 0.56);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+/* Text links (remove leftover Webflow blue hover colors) */
+.nav_text_link_signin:hover,
+.nav_text_link_signin:focus-visible,
+.nav_text_link_v2-2:hover,
+.nav_text_link_v2-2:focus-visible {
+  color: #4b5563;
+}
+
+.footer26_legal-link:hover,
+.footer26_legal-link:focus-visible {
   color: #000000;
 }
 
@@ -1724,7 +1849,9 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
 }
 
 .homeexp_hero-btn-text.is-blue:hover,
-.homeexp_support-card:hover .homeexp_hero-btn-text.is-blue {
+.homeexp_support-card:hover .homeexp_hero-btn-text.is-blue,
+.homeexp_customers-accordion-link:hover .homeexp_hero-btn-text.is-blue,
+.homexp_resources-card:hover .homeexp_hero-btn-text.is-blue {
   color: #4b5563;
 }
 
@@ -1742,5 +1869,15 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible {
   outline: 2px solid #000000;
+  outline-offset: 2px;
+}
+
+.section_homeexp_workai a:focus-visible,
+.section_homeexp_workai button:focus-visible,
+.featured_banner_component a:focus-visible,
+.featured_banner_component button:focus-visible,
+.sank-modal-backdrop a:focus-visible,
+.sank-modal-backdrop button:focus-visible {
+  outline: 2px solid #ffffff;
   outline-offset: 2px;
 }

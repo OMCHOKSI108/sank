@@ -127,11 +127,11 @@ export default function MobileMenuDrawer({
         </div>
 
         <div className="nav-25_buttons-wrap" style={{ display: 'flex', width: '100%', padding: '1rem' }}>
-          <Link href="/sign-in" onClick={onClose} className="nav_text_link_signin w-inline-block">
+          <Link href="/auth" onClick={onClose} className="nav_text_link_signin w-inline-block">
             <div className="nav_menu_dpdown_signin_link-icon w-embed">
               <NavMobileSignInUserIcon />
             </div>
-            <div>Sign in</div>
+            <div>Sign up</div>
             <div className="nav_text_link_signin_arrow">
               <NavRightArrowIcon />
             </div>

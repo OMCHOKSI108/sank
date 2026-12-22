@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.api.v1.auth import router as auth_router
@@ -38,6 +39,14 @@ app = FastAPI(
     openapi_url=None if not settings.is_development else "/openapi.json",
     docs_url=None if not settings.is_development else "/docs",
     redoc_url=None if not settings.is_development else "/redoc",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.frontend_url],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    allow_private_network=True,
 )
 app.include_router(api_router, prefix="/api")
 app.include_router(auth_router)

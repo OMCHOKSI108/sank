@@ -24,10 +24,11 @@ export function positionNavDropdown(
         item.closest<HTMLElement>('.nav-25_component');
 
       dropdown.style.transition = 'none';
-      dropdown.style.position = 'fixed';
-      dropdown.style.transform = 'none';
+      dropdown.style.position = 'absolute';
+      dropdown.style.top = '100%';
+      dropdown.style.left = '0';
       dropdown.style.width = 'max-content';
-      dropdown.style.maxWidth = `${document.documentElement.clientWidth - VIEWPORT_MARGIN * 2}px`;
+      dropdown.style.maxWidth = 'none';
 
       const t = toggle.getBoundingClientRect();
       const w = dropdown.offsetWidth;
@@ -37,14 +38,13 @@ export function positionNavDropdown(
       if (targetLeft > maxL) targetLeft = maxL;
       if (targetLeft < minL) targetLeft = minL;
 
-      dropdown.style.top = '0px';
-      dropdown.style.left = '0px';
+      dropdown.style.top = '100%';
+      dropdown.style.left = `${targetLeft}px`;
       const cardOffset = panel.getBoundingClientRect().top - dropdown.getBoundingClientRect().top;
       const rowBottom = row ? row.getBoundingClientRect().bottom : t.bottom;
       const targetTop = rowBottom - cardOffset + GAP_REM * rootFontSize;
 
       dropdown.style.top = `${targetTop}px`;
-      dropdown.style.left = `${targetLeft}px`;
       const r = dropdown.getBoundingClientRect();
       const dy = r.top - targetTop;
       const dx = r.left - targetLeft;

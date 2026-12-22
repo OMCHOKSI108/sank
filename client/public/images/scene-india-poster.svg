@@ -1,0 +1,88 @@
+<svg width="640" height="860" viewBox="0 0 640 860" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2EA8E0"/>
+      <stop offset="55%" stop-color="#5FC6EC"/>
+      <stop offset="100%" stop-color="#9BDDF2"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FBDF6B"/>
+      <stop offset="100%" stop-color="#F6C544"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="640" height="860" fill="url(#sky)"/>
+
+  <!-- sun -->
+  <circle cx="470" cy="300" r="58" fill="url(#sun)"/>
+
+  <!-- clouds -->
+  <g>
+    <ellipse cx="150" cy="110" rx="130" ry="34" fill="#FBDDE8"/>
+    <ellipse cx="150" cy="92" rx="90" ry="28" fill="#FEF5EC"/>
+  </g>
+  <g>
+    <ellipse cx="520" cy="205" rx="105" ry="28" fill="#FEF5EC"/>
+    <ellipse cx="500" cy="192" rx="70" ry="20" fill="#FBE9A8"/>
+  </g>
+  <g>
+    <ellipse cx="230" cy="330" rx="100" ry="26" fill="#FBDDE8"/>
+  </g>
+
+  <!-- distant hills -->
+  <path d="M0 470 L60 440 L130 465 L210 430 L290 460 L370 425 L450 455 L520 420 L600 450 L640 435 L640 540 L0 540 Z" fill="#B9C7E6" opacity="0.85"/>
+
+  <!-- skyline silhouette + greenery -->
+  <g fill="#F1ECDB">
+    <!-- far left minaret -->
+    <rect x="18" y="470" width="20" height="230" />
+    <rect x="12" y="458" width="32" height="18" rx="4"/>
+    <circle cx="28" cy="452" r="8"/>
+
+    <!-- left dome building -->
+    <rect x="70" y="560" width="110" height="140"/>
+    <path d="M70 560 Q125 480 180 560 Z"/>
+    <rect x="113" y="500" width="34" height="60"/>
+    <circle cx="130" cy="498" r="17"/>
+
+    <!-- center arch gate -->
+    <rect x="230" y="545" width="150" height="155"/>
+    <path d="M265 545 L265 610 Q305 560 345 610 L345 545 Z" fill="#9BDDF2" opacity="0.001"/>
+    <path d="M305 545 m-45 0 a45 70 0 0 1 90 0 Z" fill="#DCE6FF"/>
+    <rect x="270" y="610" width="70" height="90" fill="#DCE6FF"/>
+
+    <!-- center-right minaret -->
+    <rect x="400" y="470" width="20" height="230"/>
+    <rect x="394" y="458" width="32" height="18" rx="4"/>
+    <circle cx="410" cy="452" r="8"/>
+
+    <!-- right dome building -->
+    <rect x="440" y="560" width="110" height="140"/>
+    <path d="M440 560 Q495 480 550 560 Z"/>
+    <rect x="483" y="500" width="34" height="60"/>
+    <circle cx="500" cy="498" r="17"/>
+
+    <!-- far right minaret -->
+    <rect x="600" y="470" width="20" height="230"/>
+    <rect x="594" y="458" width="32" height="18" rx="4"/>
+    <circle cx="610" cy="452" r="8"/>
+  </g>
+
+  <!-- trees between buildings -->
+  <g fill="#5EB768">
+    <ellipse cx="55" cy="650" rx="26" ry="60"/>
+    <ellipse cx="205" cy="665" rx="30" ry="58"/>
+    <ellipse cx="420" cy="660" rx="28" ry="60"/>
+    <ellipse cx="575" cy="655" rx="30" ry="62"/>
+  </g>
+  <g fill="#78CC7E">
+    <ellipse cx="55" cy="635" rx="20" ry="38"/>
+    <ellipse cx="205" cy="648" rx="22" ry="36"/>
+    <ellipse cx="420" cy="642" rx="21" ry="38"/>
+    <ellipse cx="575" cy="638" rx="22" ry="40"/>
+  </g>
+
+  <!-- grass -->
+  <rect x="0" y="790" width="640" height="70" fill="#C9DA4F"/>
+  <rect x="0" y="790" width="640" height="14" fill="#D7E66B"/>
+</svg>
