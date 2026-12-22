@@ -82,7 +82,7 @@ export const RESOURCE_CARDS = [
     title: 'Sank Named a Market Shaper in the Gartner Emerging Market Quadrant for No-Code Agent Builders',
     href: '/resources/guides/emerging-market-quadrant-no-code-agent-builders',
     event: 'home_resources_blog_click',
-    img: '/images/613513_6a8793af56f98b1b3d86bb65_eMQ-for-No-Code-Agent-Builders-Thumbnail.webp',
+    img: '/images/sank-emq-market-shaper.jpg',
     isLast: true,
   },
 ];
