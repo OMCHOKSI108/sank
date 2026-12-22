@@ -1478,3 +1478,108 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   padding: 2.5rem;
   box-shadow: 0 12px 36px rgba(5, 7, 53, 0.06);
 }
+
+/* Platform Feature Cards Grid */
+.sank-platform-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+  width: 100%;
+  align-items: stretch;
+}
+
+@media (min-width: 640px) {
+  .sank-platform-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sank-platform-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .sank-platform-grid > .sank-platform-card {
+    grid-column: span 3;
+  }
+
+  /* If 5 cards are rendered: top row 2 (span 3 each), bottom row 3 (span 2 each) */
+  .sank-platform-grid:has(> .sank-platform-card:nth-child(5)) > .sank-platform-card:nth-child(n + 3) {
+    grid-column: span 2;
+  }
+}
+
+.sank-platform-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(210, 210, 210, 0.85);
+  border-radius: 0.75rem;
+  background: #ffffff;
+}
+
+.sank-platform-card__body {
+  padding: 1.5rem 1.75rem 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .sank-platform-card__body {
+    padding: 1.75rem 2rem 1.5rem;
+  }
+}
+
+.sank-platform-card__title {
+  margin: 0;
+  color: #111827;
+  font-family: 'Polysans Slim', Arial, sans-serif;
+  font-size: clamp(1.15rem, 1.3vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.sank-platform-card__subtitle {
+  color: #4b5563;
+  font-weight: 400;
+}
+
+.sank-platform-card__media {
+  width: 100%;
+  margin-top: auto;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.sank-platform-card__img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.sank-platform-card__img--mobile {
+  display: block;
+}
+
+.sank-platform-card__img--desktop {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .sank-platform-card__img--mobile {
+    display: none;
+  }
+
+  .sank-platform-card__img--desktop {
+    display: block;
+  }
+}
