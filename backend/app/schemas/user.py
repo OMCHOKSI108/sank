@@ -147,6 +147,12 @@ class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
 
+class ResendVerificationRequest(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [_load_forgot_password_example()]})
+
+    email: EmailStr
+
+
 class ResetPasswordRequest(BaseModel):
     model_config = ConfigDict()
 
