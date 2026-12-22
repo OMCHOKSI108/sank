@@ -9,6 +9,13 @@
     "organization_name": "Sank Cortex",
     "team_size": 1
   },
+  "signup_default_role": {
+    "first_name": "Sank",
+    "last_name": "Admin",
+    "email": "admin@example.com",
+    "password": "Example-Pass-1!",
+    "organization_name": "Sank Cortex"
+  },
   "email_verification": {
     "token": "<generated-by-signup-api>"
   },

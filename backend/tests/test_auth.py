@@ -9,9 +9,11 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
+from app.db.models.role import Role
 from app.db.models.user import User
 from app.schemas.user import SignupRequest, VerifyOtpRequest
 from app.services.auth_service import AuthServiceError, signup, verify_email, verify_otp
+from app.services.role_service import DEFAULT_ROLE_NAME, get_or_create_role
 from app.services.username_service import generate_username
 from app.services.welcome_template import render_welcome_html, render_welcome_text
 
@@ -64,6 +66,8 @@ def test_signup_verifies_email_and_enforces_otp_schedule(monkeypatch: pytest.Mon
         assert user is not None
         assert user.verification_attempts == 1
         assert user.verification_cooldown_until is None
+        assert user.role.name == "Developer"
+        assert db.scalar(select(Role).where(Role.name == "Developer")) is not None
 
         verify_email(db, token)
         verified_user = db.get(User, user.id)
@@ -93,11 +97,30 @@ def test_verify_otp_marks_user_verified(monkeypatch: pytest.MonkeyPatch) -> None
         assert user.verification_otp_hash is None
 
 
+def test_signup_defaults_to_super_admin_role(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.services.auth_service.settings.smtp_enabled", False)
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    request = SignupRequest.model_validate(TEST_PAYLOADS["signup_default_role"])
+
+    with Session(engine) as db:
+        signup(db, request)
+        user = db.scalar(select(User))
+        role = db.scalar(select(Role))
+
+    assert user is not None
+    assert role is not None
+    assert role.name == DEFAULT_ROLE_NAME
+    assert role.slug == "super-admin"
+    assert user.role_id == role.id
+
+
 def test_username_generation_handles_collisions() -> None:
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
 
     with Session(engine) as db:
+        role = get_or_create_role(db, None)
         first = generate_username(db, "Om", "Choksi", "om@example.com")
         assert first == "om.choksi"
         db.add(
@@ -107,6 +130,7 @@ def test_username_generation_handles_collisions() -> None:
                 hashed_password="hash",
                 first_name="Om",
                 last_name="Choksi",
+                role_id=role.id,
             )
         )
         db.commit()

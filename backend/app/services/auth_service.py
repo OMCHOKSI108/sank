@@ -15,6 +15,7 @@ from app.db.models.user import User
 from app.schemas.user import SignupRequest
 from app.services.email_service import send_verification_email, send_welcome_email
 from app.services.otp_policy import MAX_OTP_REQUESTS, OTP_WINDOW, as_utc, check_rate_limit
+from app.services.role_service import get_or_create_role
 from app.services.username_service import generate_username
 
 logger = get_logger(__name__)
@@ -45,6 +46,8 @@ def signup(db: Session, request: SignupRequest) -> str:
         logger.warning("Signup rejected for %s: account is already verified", email)
         raise AuthServiceError("An account with this email already exists.", 409)
 
+    role = get_or_create_role(db, request.role)
+
     if user is None:
         logger.info("Creating new unverified user for %s", email)
         user = User(email=email, verification_attempts=0)
@@ -57,7 +60,7 @@ def signup(db: Session, request: SignupRequest) -> str:
     user.first_name = request.first_name.strip()
     user.last_name = request.last_name.strip()
     user.phone_number = request.phone_number
-    user.role = request.role
+    user.role = role
     user.organization_name = request.organization_name
     user.team_size = request.team_size
     user.is_verified = False
