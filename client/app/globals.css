@@ -1722,6 +1722,30 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   grid-column: span 3;
 }
 
+/* homeexp_whyitmatters-wrapper stretches both grid columns to equal height
+   by default, but the left column's own flex layout left-aligns its
+   content to the top (justify-content:flex-start) instead of centering it
+   against the 3 stacked cards on the right. */
+.homeexp_whyitmatter-leftcontainer {
+  justify-content: center;
+}
+
+/* homeexp_integration-icons/-icon have no CSS of their own — each icon
+   only gets its raw 24px SVG width/height attribute, with no gap or
+   margin, making the row look tiny and cramped. */
+.homeexp_integration-icons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+  margin-top: 1rem;
+}
+.homeexp_integration-icon {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+}
+
 /* Primary solid buttons (low specificity via :where so modifiers cleanly override) */
 .button-24:where(:not(.is-link):not(.is-secondary):not(.is-white):not(.is-go-26)),
 .button-24.is-black,
