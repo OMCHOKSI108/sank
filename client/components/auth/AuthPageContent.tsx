@@ -32,7 +32,7 @@ export function AuthPageContent() {
 
   useEffect(() => {
     if (getAccessToken()) {
-      router.replace('/');
+      router.replace('/dashboard');
     }
   }, [router]);
 

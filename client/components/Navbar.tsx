@@ -19,7 +19,7 @@ import { NAV_KEYS } from './navbar/types';
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const isAuthPage = pathname === '/auth';
+  const isStandalonePage = pathname === '/auth' || pathname?.startsWith('/dashboard');
   const [isScrolled, setIsScrolled] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
 
@@ -102,8 +102,8 @@ export default function Navbar() {
     return () => window.removeEventListener('resize', update);
   }, [activeDesktopMenu, isScrolled]);
 
-  // Skip navbar on auth page - it has its own header
-  if (isAuthPage) return null;
+  // Skip navbar on standalone pages (auth, dashboard) - they have their own header
+  if (isStandalonePage) return null;
 
   return (
     <header ref={navRootRef} className="nav-25_outer-wrap">

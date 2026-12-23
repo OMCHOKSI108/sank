@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import CookieConsentModal from './CookieConsentModal';
 import FooterAiSummaryLinks from './footer/FooterAiSummaryLinks';
@@ -8,6 +9,7 @@ import FooterLinkColumns from './footer/FooterLinkColumns';
 import FooterSocialLinks from './footer/FooterSocialLinks';
 
 export default function Footer() {
+  const pathname = usePathname();
   const yearRef = useRef<HTMLSpanElement>(null);
   const [consentOpen, setConsentOpen] = useState(false);
 
@@ -16,6 +18,9 @@ export default function Footer() {
       yearRef.current.textContent = String(new Date().getFullYear());
     }
   }, []);
+
+  // Skip footer on standalone pages (auth, dashboard) - they have their own fixed-height shell
+  if (pathname === '/auth' || pathname?.startsWith('/dashboard')) return null;
 
   return (
     <footer id="footer" className="footer26_component">
