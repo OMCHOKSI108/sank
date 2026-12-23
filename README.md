@@ -1,252 +1,219 @@
-# Sank
+<p align="center">
+  <img src="./client/public/logo.png" width="84" alt="Sank logo" />
+</p>
 
-## Enterprise AI Knowledge & Automation Platform
+<h1 align="center">Sank</h1>
 
-Sank is a multi-tenant, AI-powered platform that gives employees secure access to organizational knowledge and authorized business automation through a web dashboard and familiar communication tools.
+<p align="center">
+  Permission-aware enterprise AI knowledge &amp; automation platform connecting Slack, Discord, Google Workspace, and ClickUp through RAG and MCP.
+</p>
 
-Sank provides one centralized backend for identity, permissions, knowledge retrieval, AI orchestration, integrations, and external tool execution. This keeps access control and business logic consistent across every interface.
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat&logo=python&logoColor=white" />
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115-009688?style=flat&logo=fastapi&logoColor=white" />
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-000000?style=flat&logo=nextdotjs&logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=white" />
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white" />
+  <img alt="pgvector" src="https://img.shields.io/badge/pgvector-planned-lightgrey?style=flat" />
+  <img alt="Redis" src="https://img.shields.io/badge/Redis-planned-lightgrey?style=flat&logo=redis&logoColor=white" />
+  <img alt="Celery" src="https://img.shields.io/badge/Celery-planned-lightgrey?style=flat" />
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-planned-lightgrey?style=flat&logo=docker&logoColor=white" />
+</p>
 
-## What Sank enables
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#system-architecture">Architecture</a> ·
+  <a href="#integrations">Integrations</a> ·
+  <a href="#security">Security</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
 
-- Ask questions about authorized organizational knowledge from Google Chat, Discord, or Slack.
-- Retrieve permission-filtered answers with relevant sources and citations.
-- Synchronize enterprise content into a searchable knowledge base.
-- Execute approved business actions through Model Context Protocol (MCP) tools.
-- Manage users, roles, integrations, automations, analytics, and audit logs from a SuperAdmin dashboard.
-- Schedule recurring summaries, notifications, and synchronization workflows.
+---
 
-## Architecture
+## Overview
+
+Sank gives employees permission-scoped access to organizational knowledge and authorized business automation, from a single web dashboard instead of scattered logins. The backend is the single source of truth for identity, role assignment, and connected-account credentials; every chat platform and tool integration is meant to sit on top of it rather than duplicate its own auth.
+
+Badges marked **planned** above describe the target architecture, not already-shipped code — see [Integrations](#integrations) and [Roadmap](#roadmap) for what is actually implemented today.
+
+<p align="center">
+  <img src="./docs/assets/preview.jpg" width="820" alt="Sank homepage preview" />
+  <br />
+  <sub>Live local build — homepage hero. Drop a newer screenshot at <code>docs/assets/preview.jpg</code> to update this.</sub>
+</p>
+
+## Key Engineering Highlights
+
+| Area | What's implemented |
+| --- | --- |
+| **Account model** | Role-assigned user accounts (`roles` table, unique name/slug), the foundation an authorization layer builds on |
+| **OAuth credential storage** | Discord and ClickUp OAuth tokens are encrypted at rest with Fernet (`cryptography`) before being written to `user_integrations` |
+| **Hardened auth flow** | Signup OTP verification, magic login, password reset, SHA-256-hashed refresh tokens, and rotate-on-refresh JWT issuance |
+| **Rate limiting** | Per-IP *and* per-account sliding-window limits enforced in `app/core/rate_limit.py`, applied to auth-sensitive endpoints |
+| **Modular backend** | FastAPI routes → `services/` (business logic) → `repositories/` (data access), split by domain (`auth`, `otp`, `role`, `integrations`, `email`) |
+| **Modular frontend** | Next.js 16 App Router, each page/feature composed from small single-purpose components under `client/components/` |
+
+## System Architecture
 
 ```mermaid
 flowchart LR
-    classDef client fill:#eef2ff,stroke:#4f46e5,color:#111827
-    classDef core fill:#ecfdf5,stroke:#059669,color:#111827
-    classDef data fill:#fff7ed,stroke:#ea580c,color:#111827
-    classDef external fill:#f5f3ff,stroke:#7c3aed,color:#111827
+    classDef done fill:#ecfdf5,stroke:#059669,color:#111827
+    classDef planned fill:#f3f4f6,stroke:#9ca3af,color:#6b7280,stroke-dasharray: 4 3
 
-    subgraph Clients[User interfaces]
-        Admin[Web Admin Dashboard]
-        GoogleChat[Google Chat]
+    subgraph Apps["Chat & Workspace Apps"]
         Discord[Discord]
-        Slack[Slack]
+        ClickUp[ClickUp]
+        Slack[Slack]:::planned
+        Workspace[Google Workspace]:::planned
     end
 
-    subgraph Sank[Central Sank backend]
-        API[FastAPI API Gateway]
-        Identity[Authentication and RBAC]
-        RAG[Permission-aware RAG]
-        AI[AI Orchestration]
-        MCP[MCP Client Host]
-        Audit[Analytics and Audit]
-    end
+    OAuth[OAuth connect/callback<br/>Fernet-encrypted token storage]
+    Sync[Celery background sync]:::planned
+    DB[(PostgreSQL<br/>+ pgvector, RBAC-tagged)]
+    API[FastAPI<br/>RAG & MCP layer]:::planned
+    Client[Next.js 16 client]
 
-    subgraph Platform[Data and processing]
-        Postgres[(PostgreSQL)]
-        Vector[(pgvector)]
-        Redis[(Redis)]
-        Celery[Celery Workers]
-    end
+    Discord --> OAuth
+    ClickUp --> OAuth
+    Slack --> OAuth
+    Workspace --> OAuth
+    OAuth --> Sync
+    Sync --> DB
+    DB --> API
+    API --> Client
+    OAuth -.->|user_integrations table, today| DB
 
-    subgraph Services[External services]
-        Workspace[Google Workspace]
-        ToolServers[Registered MCP Servers]
-        LLM[LLM Provider]
-    end
-
-    Admin --> API
-    GoogleChat --> API
-    Discord --> API
-    Slack --> API
-    API --> Identity
-    Identity --> RAG
-    RAG --> Vector
-    RAG --> AI
-    AI --> LLM
-    API --> MCP
-    MCP --> ToolServers
-    API --> Audit
-    Audit --> Postgres
-    API --> Postgres
-    Celery --> Redis
-    Celery --> Workspace
-    Celery --> Vector
-
-    class Admin,GoogleChat,Discord,Slack client
-    class API,Identity,RAG,AI,MCP,Audit core
-    class Postgres,Vector,Redis,Celery data
-    class Workspace,ToolServers,LLM external
-
-    click Admin "https://nextjs.org/" _blank
-    click API "https://fastapi.tiangolo.com/" _blank
-    click Postgres "https://www.postgresql.org/" _blank
-    click Vector "https://github.com/pgvector/pgvector" _blank
-    click Redis "https://redis.io/" _blank
-    click Celery "https://docs.celeryq.dev/" _blank
-    click ToolServers "https://modelcontextprotocol.io/" _blank
-    click Workspace "https://developers.google.com/workspace" _blank
-    click LLM "https://platform.openai.com/docs" _blank
+    class Discord,ClickUp,OAuth,DB,Client done
 ```
 
-The diagram is rendered by Mermaid-compatible Markdown viewers. Its technology nodes link to official documentation where supported.
+Solid nodes/edges exist in the codebase today; dashed, greyed-out nodes (Slack, Google Workspace, Celery sync, the RAG/MCP layer) are target architecture, tracked in [Roadmap](#roadmap). What's real right now: Discord and ClickUp OAuth connect/callback/disconnect endpoints write encrypted credentials straight into `user_integrations`, read by the Next.js client over the FastAPI auth/integrations API.
 
-The backend is the single source of truth for:
+## Integrations
 
-- Authentication and identity mapping
-- Organization, user, and role management
-- Resource-level authorization
-- Permission-aware document retrieval
-- AI responses and citations
-- MCP tool discovery and execution
-- Synchronization state and auditability
+<!-- status badges -->
+[implemented]: https://img.shields.io/badge/status-implemented-2ea44f?style=flat
+[planned]: https://img.shields.io/badge/status-planned-lightgrey?style=flat
 
-## Technology stack
+| Integration | Status | Notes |
+| --- | --- | --- |
+| Discord | ![implemented][implemented] | OAuth connect/callback/disconnect, bot token support, encrypted tokens |
+| ClickUp | ![implemented][implemented] | OAuth connect/callback/disconnect, encrypted tokens |
+| Slack | ![planned][planned] | No client/service code yet |
+| Google Workspace | ![planned][planned] | No client/service code yet |
+| MCP Tools | ![planned][planned] | No MCP server/client code yet |
+
+## Security
+
+- **Pre-retrieval authorization is the goal, not yet the reality** — a role-assignment model exists, but there is no document/knowledge store yet for it to scope, so "RBAC" today means role-tagged accounts, not permission-filtered retrieval.
+- OAuth tokens for connected accounts (Discord, ClickUp) are **Fernet-encrypted** before storage and decrypted only server-side.
+- Refresh tokens are stored as **SHA-256 hashes**, never in plaintext; each refresh call **rotates** the token and revokes the old one.
+- Auth endpoints enforce **per-IP and per-account rate limits** independently, so one compromised account can't be used to hammer a single IP's budget and vice versa.
+- OTP codes are hashed (bcrypt) in the database, never stored or logged in plaintext.
+
+## Tech Stack
 
 | Area | Technology |
 | --- | --- |
-| Web application | Next.js / React |
-| Backend API | Python / FastAPI |
-| Primary database | PostgreSQL |
-| Semantic search | pgvector |
-| Background jobs | Celery |
-| Message broker | Redis |
-| Scheduling | Celery Beat / APScheduler |
-| AI layer | LLM and agent framework |
-| External tools | MCP client integrations |
-| Deployment | Docker / AWS EC2 |
+| Backend | FastAPI, SQLAlchemy 2.0, Alembic, Pydantic Settings, `uv` |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript |
+| Data & Vector | PostgreSQL via `psycopg` 3 — pgvector *(planned)* |
+| Auth & Security | `python-jose` (JWT), `passlib`/bcrypt, `cryptography` (Fernet) |
+| Async & Email | SMTP email delivery (stdlib `smtplib`) — Celery + Redis *(planned)* |
+| Infra | GitHub Actions CI, `uv`, npm — Docker *(planned)* |
 
-## Repository structure
+## Quick Start
 
-```text
-sank/
-├── backend/       # FastAPI API, business logic, workers, and tests
-├── frontend/      # Next.js web application
-├── docs/           # Product and architecture documentation
-├── .github/        # CI workflows
-└── README.md
-```
-
-The backend currently includes a modular FastAPI foundation:
-
-```text
-backend/
-├── app/
-│   ├── api/           # Versioned HTTP routes
-│   ├── core/          # Settings and application-wide concerns
-│   ├── db/            # Database session, models, and migrations support
-│   ├── schemas/       # Pydantic request and response models
-│   ├── services/      # Business logic
-│   ├── repositories/  # Data access
-│   ├── integrations/  # External service connectors
-│   ├── middleware/
-│   └── tasks/         # Background jobs
-├── tests/
-├── migrations/
-└── docs/Sank.pdf      # Product and architecture plan
-```
-
-## Core workflows
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Employee
-    participant Chat as Chat platform
-    participant API as Sank FastAPI
-    participant Auth as Auth/RBAC
-    participant RAG as Permission-aware RAG
-    participant AI as AI orchestration
-    participant MCP as MCP client host
-    participant Audit as Audit log
-
-    Employee->>Chat: Ask question or request an action
-    Chat->>API: Webhook / slash command
-    API->>Auth: Resolve identity and permissions
-    Auth-->>API: Authorized context
-    alt Knowledge request
-        API->>RAG: Search authorized chunks
-        RAG->>AI: Context with citations
-        AI-->>API: Answer with sources
-    else External action
-        API->>MCP: Validate and execute permitted tool
-        MCP-->>API: Tool result
-        API->>AI: Summarize authorized result
-        AI-->>API: Response
-    end
-    API->>Audit: Record access, decision, and result
-    API-->>Chat: Response or approval request
-    Chat-->>Employee: Sank response
-```
-
-### Knowledge retrieval
-
-1. An employee asks a question in a supported chat platform.
-2. Sank maps the platform identity to a Sank account.
-3. Authentication and role/resource permissions are evaluated.
-4. The retrieval layer searches only authorized documents and chunks.
-5. The AI orchestration layer generates an answer with citations.
-6. The response is returned to the original conversation and recorded for analytics.
-
-### Authorized tool execution
-
-When a request requires an external action, Sank checks the employee, organization, role, resource, and connected-account permissions. It requests approval when required, executes the allowed MCP tool, and records the invocation and result in the audit trail.
-
-## Security principles
-
-- Enforce authorization before retrieval and tool execution, never only in the AI prompt.
-- Isolate organizations at the database and vector-search layers.
-- Encrypt OAuth credentials and API secrets at rest.
-- Keep organization-level integrations separate from employee-authorized integrations.
-- Apply tool allowlists, scoped credentials, timeouts, retries, and approval policies.
-- Maintain tamper-evident audit logs for administrative actions, access decisions, and tool executions.
-- Use request validation, rate limiting, webhook signature verification, health checks, and centralized observability.
-
-## Running the backend
-
-Backend uses its own `.venv` and `.env`:
+### Backend (`backend/`)
 
 ```bash
 cd backend
-deactivate 2>/dev/null || true
 uv venv .venv
 uv sync --extra dev
+cp .env.example .env   # fill in DATABASE_URL, JWT_SECRET, INTEGRATION_ENCRYPTION_KEY, SMTP_*, OAuth client IDs/secrets
 uv run uvicorn app.main:app --reload
 ```
 
-The API will be available at `http://127.0.0.1:8000`.
+- API: `http://127.0.0.1:8000`
+- Interactive docs: `http://127.0.0.1:8000/docs`
+- Tests: `uv run pytest`
 
-Useful endpoints:
-
-- `GET /` — service status
-- `GET /api/v1/health` — health check
-- `GET /docs` — interactive OpenAPI documentation
-
-Backend and frontend configuration are kept separate:
-
-- Edit `backend/.env` for API, database, Redis, OAuth, and AI settings.
-- Edit `frontend/.env` for browser-facing settings.
-
-There is no central project-level `.env` file.
-
-## Running the frontend
-
-Frontend uses its own `node_modules` and `.env`:
+### Client (`client/`)
 
 ```bash
-cd frontend
+cd client
 npm install
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:3000`.
+- App: `http://localhost:3000`
+- Production build check: `npm run build`
 
-## CI checks
+## Project Structure
 
-Every push to `main` and every pull request runs two checks in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+<details>
+<summary>View Project Structure</summary>
 
-- Frontend: `npm run build`
-- Backend: `uv run pytest`
+```text
+sank/
+├── backend/
+│   ├── app/
+│   │   ├── api/            # /api/v1/* routes (health, integrations) + /auth/* router
+│   │   ├── core/            # config, security (Fernet), rate limiting, logging
+│   │   ├── db/               # SQLAlchemy models, session, migrations helper, seeds
+│   │   ├── dependencies/
+│   │   ├── integrations/    # Discord & ClickUp OAuth clients
+│   │   ├── middleware/
+│   │   ├── repositories/    # data-access layer
+│   │   ├── schemas/          # Pydantic request/response models
+│   │   ├── services/
+│   │   │   ├── auth/        # signup, login, OTP, tokens, password reset
+│   │   │   ├── email/
+│   │   │   ├── integrations/
+│   │   │   ├── otp/
+│   │   │   ├── role/
+│   │   │   └── username/
+│   │   ├── tasks/            # background jobs (placeholder today)
+│   │   └── templates/
+│   ├── migrations/
+│   ├── tests/
+│   └── docs/Sank.pdf          # original product/architecture plan
+│
+├── client/
+│   ├── app/                  # Next.js App Router routes (/, /auth, /dashboard, /get-a-demo, /integrations, ...)
+│   ├── components/
+│   │   ├── auth/              # sign up / sign in / OTP / password reset forms
+│   │   ├── dashboard/        # post-login Super Agents workspace
+│   │   ├── navbar/
+│   │   └── icons/
+│   ├── data/
+│   ├── hooks/
+│   ├── lib/                  # authApi.ts, dropdownPosition.ts
+│   └── public/
+│
+├── docs/
+│   ├── DATABASE.md            # schema change log (CI-enforced)
+│   ├── assets/                 # README images/diagrams
+│   └── Sank.pdf
+│
+├── .github/workflows/ci.yml    # frontend build, backend tests, DB-doc check, file-length check
+└── RULES.md                    # file-length limits and fixture conventions
+```
 
-## Project plan
+</details>
 
-The complete product and architecture plan is available at [`docs`](docs/Sank.pdf).
+## Roadmap
 
+- [x] OTP-verified signup, magic login, SHA-256-hashed + rotating refresh tokens
+- [x] Role-assigned account model
+- [x] Discord OAuth integration (Fernet-encrypted tokens)
+- [x] ClickUp OAuth integration (Fernet-encrypted tokens)
+- [x] Per-IP / per-account rate limiting
+- [x] Post-login Super Agents dashboard with a mock chat interface
+- [ ] Slack integration
+- [ ] Google Workspace integration
+- [ ] PostgreSQL + pgvector sync pipeline (Celery background workers)
+- [ ] Pre-retrieval RBAC enforcement over the knowledge store
+- [ ] MCP tool runner
+- [ ] Wire the Super Agents dashboard to a real agent backend
