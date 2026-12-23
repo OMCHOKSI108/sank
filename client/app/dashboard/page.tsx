@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import TopBar from '@/components/dashboard/TopBar';
 import PromptComposer from '@/components/dashboard/PromptComposer';
@@ -6,6 +9,8 @@ import CategoryPills from '@/components/dashboard/CategoryPills';
 import './dashboard.css';
 
 export default function DashboardPage() {
+  const [conversationActive, setConversationActive] = useState(false);
+
   return (
     <div className="dash-shell">
       <TopBar />
@@ -22,9 +27,9 @@ export default function DashboardPage() {
           </button>
         </div>
 
-        <div className="dash-center-col">
-          <PromptComposer />
-          <AgentCardsRow />
+        <div className={`dash-center-col${conversationActive ? ' is-chatting' : ''}`}>
+          <PromptComposer onConversationChange={setConversationActive} />
+          {!conversationActive && <AgentCardsRow />}
         </div>
       </div>
 
