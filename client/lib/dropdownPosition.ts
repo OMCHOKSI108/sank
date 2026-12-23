@@ -57,7 +57,10 @@ export function positionNavDropdown(
   } else {
     dropdown.style.top = '';
     dropdown.style.left = '';
-    dropdown.style.width = '';
+    // width:auto on an absolutely positioned box shrink-to-fits using the
+    // content's min-content size, which collapses the nested CSS-grid
+    // columns here (Product/Resources/Solutions) to one word per line.
+    dropdown.style.width = 'max-content';
     dropdown.style.maxWidth = '';
     dropdown.style.position = '';
     dropdown.style.transform = '';
