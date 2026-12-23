@@ -71,6 +71,18 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useLayoutEffect(() => {
+    const nav = navRootRef.current;
+    if (!nav) return;
+    const setHeight = () => {
+      document.documentElement.style.setProperty('--nav-height', `${nav.getBoundingClientRect().height}px`);
+    };
+    setHeight();
+    const observer = new ResizeObserver(setHeight);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeAllMenus();

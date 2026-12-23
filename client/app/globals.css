@@ -1698,6 +1698,17 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   --_colors---secondary--dark-blue: #1a1a1a;
 }
 
+/* The fixed navbar's real height varies with its content (fonts, padding),
+   so push page content down by its measured height (Navbar.tsx sets
+   --nav-height via ResizeObserver) instead of the old hardcoded 4.3rem,
+   which let content peek out from under the navbar when it ran taller.
+   .section_homeexp_hero (Webflow-authored) also carries a built-in
+   margin-top:-4.25rem that pulls the hero section up; add that back so
+   this offset still clears the navbar instead of nearly canceling it. */
+.margin-top-nav {
+  margin-top: calc(var(--nav-height, 4.3rem) + 4.25rem);
+}
+
 /* Primary solid buttons (low specificity via :where so modifiers cleanly override) */
 .button-24:where(:not(.is-link):not(.is-secondary):not(.is-white):not(.is-go-26)),
 .button-24.is-black,
