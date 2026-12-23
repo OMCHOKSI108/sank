@@ -14,7 +14,7 @@ import NavSearchBox from './navbar/NavSearchBox';
 import ProductDropdown from './navbar/ProductDropdown';
 import ResourcesDropdown from './navbar/ResourcesDropdown';
 import SolutionsDropdown from './navbar/SolutionsDropdown';
-import { MenuKey, NAV_KEYS } from './navbar/types';
+import { NAV_KEYS } from './navbar/types';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -26,13 +26,7 @@ export default function Navbar() {
   const middleWrapRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
   const navRootRef = useRef<HTMLElement>(null);
-  const navItemsRef = useRef<Record<MenuKey, HTMLDivElement | null>>({
-    product: null,
-    customers: null,
-    solutions: null,
-    resources: null,
-    company: null,
-  });
+  const dropdownPanelRef = useRef<HTMLDivElement>(null);
 
   const {
     activeDesktopMenu,
@@ -102,8 +96,7 @@ export default function Navbar() {
 
   useLayoutEffect(() => {
     if (!activeDesktopMenu) return;
-    const update = () =>
-      positionNavDropdown(activeDesktopMenu, navItemsRef.current[activeDesktopMenu], middleWrapRef.current, bgRef.current);
+    const update = () => positionNavDropdown(dropdownPanelRef.current, middleWrapRef.current, bgRef.current);
     update();
     window.addEventListener('resize', update, { passive: true });
     return () => window.removeEventListener('resize', update);
@@ -145,9 +138,6 @@ export default function Navbar() {
                     return (
                       <div
                         key={key}
-                        ref={(el) => {
-                          navItemsRef.current[key] = el;
-                        }}
                         className={`nav-25_list_item${isEnter ? ' trigger-enter' : ''}${isActive ? ' trigger-enter-active' : ''}`}
                         onPointerEnter={() => handleDesktopEnter(key)}
                         onPointerLeave={handleDesktopLeave}
@@ -164,24 +154,11 @@ export default function Navbar() {
                             <NavDropdownCaretIcon />
                           </div>
                         </button>
-
-                        <div
-                          className="nav-25_dpdown relative"
-                          style={{ display: isEnter ? 'block' : 'none', opacity: isActive ? 1 : 0, position: 'absolute', top: '100%', left: 0, right: 'auto', width: 'auto', maxWidth: 'none' }}
-                          onPointerEnter={cancelLeaveTimer}
-                        >
-                          {key === 'product' && <ProductDropdown onNavigate={closeAllMenus} />}
-                          {key === 'customers' && <CustomersDropdown onNavigate={closeAllMenus} />}
-                          {key === 'solutions' && <SolutionsDropdown onNavigate={closeAllMenus} />}
-                          {key === 'resources' && (
-                            <ResourcesDropdown isSweeping={resourceSweep} onNavigate={closeAllMenus} />
-                          )}
-                          {key === 'company' && <CompanyDropdown onNavigate={closeAllMenus} />}
-                        </div>
                       </div>
                     );
                   })}
                 </nav>
+
                 <div
                   ref={bgRef}
                   className={`nav-25_dropdown-bg${activeDesktopMenu ? ' open' : ''}`}
@@ -273,6 +250,32 @@ export default function Navbar() {
               </button>
             </div>
           </div>
+        </div>
+
+        <div
+          ref={dropdownPanelRef}
+          className="nav-25_dpdown"
+          style={{
+            display: activeDesktopMenu ? 'block' : 'none',
+            opacity: activeTransitionMenu ? 1 : 0,
+            position: 'absolute',
+            top: '100%',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: 'calc(100% - 2rem)',
+            maxWidth: '86rem',
+            paddingTop: '0.5rem',
+          }}
+          onPointerEnter={cancelLeaveTimer}
+          onPointerLeave={handleDesktopLeave}
+        >
+          {activeDesktopMenu === 'product' && <ProductDropdown onNavigate={closeAllMenus} />}
+          {activeDesktopMenu === 'customers' && <CustomersDropdown onNavigate={closeAllMenus} />}
+          {activeDesktopMenu === 'solutions' && <SolutionsDropdown onNavigate={closeAllMenus} />}
+          {activeDesktopMenu === 'resources' && (
+            <ResourcesDropdown isSweeping={resourceSweep} onNavigate={closeAllMenus} />
+          )}
+          {activeDesktopMenu === 'company' && <CompanyDropdown onNavigate={closeAllMenus} />}
         </div>
 
         <MobileMenuDrawer
