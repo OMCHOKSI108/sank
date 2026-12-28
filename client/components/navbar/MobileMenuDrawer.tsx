@@ -8,6 +8,7 @@ import {
   NavMobileSignInUserIcon,
   NavRightArrowIcon,
 } from '@/components/NavIcons';
+import { useAuthUser } from '@/hooks/useAuthUser';
 import CompanyDropdown from './CompanyDropdown';
 import CustomersDropdown from './CustomersDropdown';
 import ProductDropdown from './ProductDropdown';
@@ -20,7 +21,7 @@ const Z_INDEX = {
   sidePane: 10,
 } as const;
 
-function MobileMenuHeader({ onClose }: { onClose: () => void }) {
+function MobileMenuHeader({ onClose, showDemoCta }: { onClose: () => void; showDemoCta: boolean }) {
   return (
     <div className="page-padding hide-desktop" style={{ width: '100%' }}>
       <div className="nav-25_container">
@@ -38,15 +39,17 @@ function MobileMenuHeader({ onClose }: { onClose: () => void }) {
         </div>
         <div className="nav-25_right-wrap">
           <div className="navbar-buttons is-mobile-list">
-            <div className="hide-desktop">
-              <Link
-                href="/get-a-demo"
-                onClick={onClose}
-                className="button-24 w-variant-215429e8-4f87-9171-6d6b-7f94d2e039cd w-button"
-              >
-                Get a demo
-              </Link>
-            </div>
+            {showDemoCta && (
+              <div className="hide-desktop">
+                <Link
+                  href="/get-a-demo"
+                  onClick={onClose}
+                  className="button-24 w-variant-215429e8-4f87-9171-6d6b-7f94d2e039cd w-button"
+                >
+                  Get a demo
+                </Link>
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -76,6 +79,8 @@ export default function MobileMenuDrawer({
   onSelectPane,
   onClose,
 }: MobileMenuDrawerProps) {
+  const { isLoggedIn, hasToken } = useAuthUser();
+  const showDemoCta = !isLoggedIn && !hasToken;
   const paneClass =
     activePane === 'customers' ? 'nav-26_mobile-menu_customers-pane' : `nav-25_mobile-menu_${activePane}-pane`;
 
@@ -94,7 +99,7 @@ export default function MobileMenuDrawer({
         zIndex: Z_INDEX.mobileDrawer,
       }}
     >
-      <MobileMenuHeader onClose={onClose} />
+      <MobileMenuHeader onClose={onClose} showDemoCta={showDemoCta} />
 
       <div
         className="nav-26_mobile-menu_list"
@@ -157,7 +162,7 @@ export default function MobileMenuDrawer({
             className={`${paneClass} is-bottom-padding-small`}
             style={{ display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'auto', minHeight: 0 }}
           >
-            <MobileMenuHeader onClose={onClose} />
+            <MobileMenuHeader onClose={onClose} showDemoCta={showDemoCta} />
 
             <div className="nav-26_mobile-menu_top">
               <button

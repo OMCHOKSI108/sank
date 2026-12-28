@@ -52,7 +52,6 @@ export function AuthPageContent() {
         <div style={FORM_PANE_STYLE}>
           <div style={FORM_COLUMN_STYLE}>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="Sank" width={40} height={40} style={{ height: '40px', width: '40px', objectFit: 'contain' }} />
             </div>
 

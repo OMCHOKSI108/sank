@@ -104,17 +104,24 @@ export function resetPassword(resetToken: string, newPassword: string): Promise<
 
 const ACCESS_TOKEN_KEY = 'access_token';
 const REFRESH_TOKEN_KEY = 'refresh_token';
+export const SESSION_CHANGE_EVENT = 'sank:session-change';
+
+function notifySessionChange(): void {
+  window.dispatchEvent(new Event(SESSION_CHANGE_EVENT));
+}
 
 export function storeSession(result: LoginResult): void {
   localStorage.setItem(ACCESS_TOKEN_KEY, result.access_token);
   if (result.refresh_token) {
     localStorage.setItem(REFRESH_TOKEN_KEY, result.refresh_token);
   }
+  notifySessionChange();
 }
 
 export function clearSession(): void {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
+  notifySessionChange();
 }
 
 export function getAccessToken(): string | null {

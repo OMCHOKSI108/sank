@@ -106,7 +106,7 @@ export default function SolutionsDropdown({ onNavigate }: { onNavigate?: () => v
           <div className="nav_solutions_dpdown_quiz-content">
             <div className="nav_solutions_dpdown_quiz-text-wrap">
               <div className="nav_solutions_dpdown_quiz-title">
-                What's the state of your AI stack for software engineering?
+                What&apos;s the state of your AI stack for software engineering?
               </div>
               <div className="hide-tablet">
                 <div className="nav_solutions_dpdown_quiz-mobile-cta-wrap">

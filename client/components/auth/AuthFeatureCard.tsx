@@ -36,7 +36,6 @@ export function AuthFeatureCard() {
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.25rem', alignItems: 'center' }}>
           {TRUSTED_BY.map((logo) => (
-            // eslint-disable-next-line @next/next/no-img-element
             <img key={logo.alt} src={logo.src} alt={logo.alt} style={{ height: '1.4rem', width: 'auto', objectFit: 'contain', filter: 'brightness(0)' }} />
           ))}
         </div>

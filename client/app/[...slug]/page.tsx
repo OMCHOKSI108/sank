@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import DemoCtaIfLoggedOut from '@/components/DemoCtaIfLoggedOut';
 
 function formatTitle(segments: string[]) {
   const joined = segments[segments.length - 1] || 'Page';
@@ -59,9 +60,9 @@ async function SubpageContent({ params }: { params: Promise<{ slug: string[] }> 
           <Link href="/#industries" className="button-24 is-secondary w-button">
             Browse Industries
           </Link>
-          <Link href="/get-a-demo" className="button-24 w-button">
+          <DemoCtaIfLoggedOut href="/get-a-demo" className="button-24 w-button">
             Get a demo
-          </Link>
+          </DemoCtaIfLoggedOut>
         </div>
       </div>
     </main>

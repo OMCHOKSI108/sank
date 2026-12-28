@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { useAuthUser } from '@/hooks/useAuthUser';
 import CookieConsentModal from './CookieConsentModal';
 import FooterAiSummaryLinks from './footer/FooterAiSummaryLinks';
 import FooterLinkColumns from './footer/FooterLinkColumns';
@@ -10,6 +11,8 @@ import FooterSocialLinks from './footer/FooterSocialLinks';
 
 export default function Footer() {
   const pathname = usePathname();
+  const { isLoggedIn, hasToken } = useAuthUser();
+  const showDemoCta = !isLoggedIn && !hasToken;
   const yearRef = useRef<HTMLSpanElement>(null);
   const [consentOpen, setConsentOpen] = useState(false);
 
@@ -45,31 +48,33 @@ export default function Footer() {
               <div className="footer26_cta">
                 <div className="footer26_cta-content">
                   <h2 className="footer26_cta-heading">See Enterprise AI in action</h2>
-                  <Link href="/get-a-demo" className="primary-button new-button w-inline-block">
-                    <div className="button_text-mask">
-                      <div className="button_text-track">
-                        <div>Get a demo</div>
-                        <div>Get a demo</div>
+                  {showDemoCta && (
+                    <Link href="/get-a-demo" className="primary-button new-button w-inline-block">
+                      <div className="button_text-mask">
+                        <div className="button_text-track">
+                          <div>Get a demo</div>
+                          <div>Get a demo</div>
+                        </div>
                       </div>
-                    </div>
-                    <div className="primary-btn_download-icon w-embed">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="100%"
-                        height="100%"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        preserveAspectRatio="xMidYMid meet"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M8 11.2083L3.75 6.95833L4.74167 5.96667L7.29167 8.51667V2H8.70833V8.51667L11.2583 5.96667L12.25 6.95833L8 11.2083Z"
-                          fill="currentColor"
-                        />
-                        <path d="M2.6875 13.334H13.3125" stroke="currentColor" strokeWidth="1.41667" />
-                      </svg>
-                    </div>
-                  </Link>
+                      <div className="primary-btn_download-icon w-embed">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="100%"
+                          height="100%"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          preserveAspectRatio="xMidYMid meet"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M8 11.2083L3.75 6.95833L4.74167 5.96667L7.29167 8.51667V2H8.70833V8.51667L11.2583 5.96667L12.25 6.95833L8 11.2083Z"
+                            fill="currentColor"
+                          />
+                          <path d="M2.6875 13.334H13.3125" stroke="currentColor" strokeWidth="1.41667" />
+                        </svg>
+                      </div>
+                    </Link>
+                  )}
                 </div>
                 <div className="footer26_cta-visual">
                   <img
