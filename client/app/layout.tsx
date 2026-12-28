@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
+import CommandPalette from '@/components/CommandPalette';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import './styles/splide-core.css';
 import './styles/webflow.css';
 import './globals.css';
+import './command-palette.css';
 
 const ptSerif = localFont({
   src: [
@@ -77,6 +79,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           <Navbar />
           {children}
           <Footer />
+          <CommandPalette />
         </div>
       </body>
     </html>

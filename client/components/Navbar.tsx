@@ -3,9 +3,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useHasAccessToken } from '@/hooks/useAuthUser';
 import { useNavbarMenus } from '@/hooks/useNavbarMenus';
 import { positionNavDropdown } from '@/lib/dropdownPosition';
-import { AuthUser, getAccessToken, getMe, logout } from '@/lib/authApi';
+import { AuthUser, getMe, logout } from '@/lib/authApi';
 import { NavDropdownCaretIcon } from './NavIcons';
 import CompanyDropdown from './navbar/CompanyDropdown';
 import CustomersDropdown from './navbar/CustomersDropdown';
@@ -22,6 +23,7 @@ export default function Navbar() {
   const isStandalonePage = pathname === '/auth' || pathname?.startsWith('/dashboard');
   const [isScrolled, setIsScrolled] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const hasToken = useHasAccessToken();
 
   const middleWrapRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
@@ -45,12 +47,26 @@ export default function Navbar() {
   } = useNavbarMenus();
 
   useEffect(() => {
-    if (!getAccessToken()) {
-      setUser(null);
+    let cancelled = false;
+
+    if (!hasToken) {
+      queueMicrotask(() => {
+        if (!cancelled) setUser(null);
+      });
       return;
     }
-    getMe().then(setUser).catch(() => setUser(null));
-  }, [pathname]);
+    getMe()
+      .then((me) => {
+        if (!cancelled) setUser(me);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, hasToken]);
 
   const handleLogout = async () => {
     await logout();
@@ -203,31 +219,35 @@ export default function Navbar() {
                   </div>
                 </div>
 
-                <div className="hide-tablet">
-                  <div className="nav-demo-cta-wrapper-newsweep">
-                    <Link
-                      id="nav-get-demo-desktop-new"
-                      data-event="navbar_get-demo_desktop-click"
-                      href="/get-a-demo"
-                      className="button-24 is-nav-primary is-sweepblack w-inline-block"
-                    >
-                      <div className="z-index-1">Get a demo</div>
-                    </Link>
-                  </div>
-                </div>
+                {!user && !hasToken && (
+                  <>
+                    <div className="hide-tablet">
+                      <div className="nav-demo-cta-wrapper-newsweep">
+                        <Link
+                          id="nav-get-demo-desktop-new"
+                          data-event="navbar_get-demo_desktop-click"
+                          href="/get-a-demo"
+                          className="button-24 is-nav-primary is-sweepblack w-inline-block"
+                        >
+                          <div className="z-index-1">Get a demo</div>
+                        </Link>
+                      </div>
+                    </div>
 
-                <div className="hide-desktop">
-                  <div className="nav-demo-cta-wrapper-newsweep">
-                    <Link
-                      id="nav-get-demo-mobile-new"
-                      data-event="navbar_get-demo_mobile-click"
-                      href="/get-a-demo"
-                      className="button-24 is-sweepblack w-inline-block"
-                    >
-                      <div className="z-index-1">Get a demo</div>
-                    </Link>
-                  </div>
-                </div>
+                    <div className="hide-desktop">
+                      <div className="nav-demo-cta-wrapper-newsweep">
+                        <Link
+                          id="nav-get-demo-mobile-new"
+                          data-event="navbar_get-demo_mobile-click"
+                          href="/get-a-demo"
+                          className="button-24 is-sweepblack w-inline-block"
+                        >
+                          <div className="z-index-1">Get a demo</div>
+                        </Link>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               <button

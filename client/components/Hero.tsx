@@ -3,12 +3,15 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { HERO_PILLS, HERO_PROMPTS } from '@/data/siteData';
+import { useAuthUser } from '@/hooks/useAuthUser';
 import { useTypewriter } from '@/hooks/useTypewriter';
 import VideoModal from './VideoModal';
 
 export default function Hero() {
   const [videoOpen, setVideoOpen] = useState(false);
   const { viewportRef, trackRef, textRef, cursorRef } = useTypewriter(HERO_PROMPTS);
+  const { isLoggedIn, hasToken } = useAuthUser();
+  const showDemoCta = !isLoggedIn && !hasToken;
 
   return (
     <section className="section_homeexp_hero">
@@ -50,15 +53,17 @@ export default function Hero() {
                       data-anim-delay="0.26"
                       className="homehero_buttons-wrapper"
                     >
-                      <div className="homeexp_hero-btn-container">
-                        <Link
-                          data-event="home_hero_get_a_demo_click"
-                          href="/get-a-demo"
-                          className="button-24 w-button"
-                        >
-                          Get a demo
-                        </Link>
-                      </div>
+                      {showDemoCta && (
+                        <div className="homeexp_hero-btn-container">
+                          <Link
+                            data-event="home_hero_get_a_demo_click"
+                            href="/get-a-demo"
+                            className="button-24 w-button"
+                          >
+                            Get a demo
+                          </Link>
+                        </div>
+                      )}
                       <button
                         type="button"
                         data-event="home_hero_watch_video_click"

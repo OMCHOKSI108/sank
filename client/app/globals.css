@@ -731,65 +731,46 @@ a.nav_product_dpdown_v2_heading-wrap:hover {
   }
 }
 
-/* Local Search Input & Results Panel */
-#sank_search_component {
-  position: relative;
-  opacity: 1;
-  transition: opacity 300ms ease;
+/* Navbar Command Palette Trigger */
+#sank_search_component.sank-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  min-width: 9.5rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--gray-100);
+  border-radius: 0.5rem;
+  background: #ffffff;
+  color: #6f6f6f;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
 }
+
+#sank_search_component.sank-search-trigger:hover {
+  border-color: #999999;
+  color: #111111;
+}
+
+.sank-search-trigger-kbd {
+  margin-left: auto;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--gray-100);
+  border-radius: 0.25rem;
+  background: #fafafa;
+  color: #8a8a8a;
+  font-family: var(--font-dm-mono), monospace;
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
 @media screen and (max-width: 1299px) {
   #sank_search_component {
     display: none !important;
   }
-}
-
-.sank-search-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 340px;
-  max-height: 400px;
-  overflow-y: auto;
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 12px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
-  z-index: 1005;
-  padding: 8px;
-}
-
-.sank-search-result-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  text-decoration: none;
-  color: #1f1f1f;
-  transition: background-color 150ms ease;
-}
-
-.sank-search-result-item:hover {
-  background-color: #f5f5f5;
-}
-
-.sank-search-result-category {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #000000;
-}
-
-.sank-search-result-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #000000;
-}
-
-.sank-search-result-desc {
-  font-size: 12px;
-  color: #666666;
 }
 
 /* Token Savings Rolling Reel */
