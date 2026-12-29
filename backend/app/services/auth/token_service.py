@@ -85,6 +85,8 @@ def issue_auth_tokens(
             username=user.username,
             role=user.role.name if user.role else None,
             is_active=user.is_active,
+            onboarding_complete=user.onboarding_completed_at is not None,
+            workspace_id=user.workspace_id,
         ),
     )
 

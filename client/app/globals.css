@@ -1910,3 +1910,14 @@ input:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
+
+/* Global site-wide font override (preserving Navbar original font) */
+html,
+body,
+body *:not([class^='w-icon-']):not([class*=' w-icon-']):not(header.nav-25_outer-wrap):not(header.nav-25_outer-wrap *) {
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+header.nav-25_outer-wrap {
+  font-family: 'Polysans Neutral', 'Polysans Median', var(--font-m-plus-2), sans-serif;
+}

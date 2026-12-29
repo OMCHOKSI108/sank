@@ -47,8 +47,8 @@ VERIFICATION_HTML_TEMPLATE = "verification.html"
 VERIFICATION_TEXT_TEMPLATE = "verification.txt"
 WELCOME_HTML_TEMPLATE = "welcome.html"
 WELCOME_TEXT_TEMPLATE = "welcome.txt"
-VERIFICATION_EMAIL_SUBJECT = "Verify your Sank Cortex account"
-WELCOME_EMAIL_SUBJECT = "Welcome to Sank Cortex"
+VERIFICATION_EMAIL_SUBJECT = "Verify your Sank account"
+WELCOME_EMAIL_SUBJECT = "Welcome to Sank"
 
 MAX_ATTEMPTS = 3
 SMTP_TIMEOUT_SECONDS = 15
@@ -80,7 +80,7 @@ SUPERADMIN_ROLE_SLUGS = frozenset({"super-admin", "superadmin"})
 
 FORGOT_PASSWORD_HTML_TEMPLATE = "forgot_password.html"
 FORGOT_PASSWORD_TEXT_TEMPLATE = "forgot_password.txt"
-FORGOT_PASSWORD_EMAIL_SUBJECT = "Reset your Sank Cortex password"
+FORGOT_PASSWORD_EMAIL_SUBJECT = "Reset your Sank password"
 FORGOT_PASSWORD_GENERIC_MESSAGE = "If an account exists, we've sent an email."
 RESEND_VERIFICATION_GENERIC_MESSAGE = (
     "If an account exists, we've sent a verification email."

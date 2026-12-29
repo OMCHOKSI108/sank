@@ -22,8 +22,17 @@ export default function Footer() {
     }
   }, []);
 
-  // Skip footer on standalone pages (auth, dashboard) - they have their own fixed-height shell
-  if (pathname === '/auth' || pathname?.startsWith('/dashboard')) return null;
+  // Skip footer on standalone pages - they have their own shell
+  if (
+    pathname === '/auth' ||
+    pathname?.startsWith('/dashboard') ||
+    pathname?.startsWith('/onboarding') ||
+    pathname?.startsWith('/member-setup') ||
+    pathname?.startsWith('/workspace-setup') ||
+    pathname?.startsWith('/accept-invite')
+  ) {
+    return null;
+  }
 
   return (
     <footer id="footer" className="footer26_component">

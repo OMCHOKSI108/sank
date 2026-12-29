@@ -35,6 +35,7 @@ def upsert_integration(
     db: Session,
     *,
     user_id: UUID,
+    workspace_id: UUID | None = None,
     provider: str,
     provider_account_id: str,
     provider_username: str | None = None,
@@ -45,6 +46,7 @@ def upsert_integration(
     token_type: str = "Bearer",
     scopes: str | None = None,
     expires_at: datetime | None = None,
+    connected_at: datetime | None = None,
     status: str = "connected",
     extra_metadata: dict[str, Any] | None = None,
 ) -> UserIntegration:
@@ -57,6 +59,7 @@ def upsert_integration(
             access_token_encrypted=access_token_encrypted,
         )
         db.add(record)
+    record.workspace_id = workspace_id
     record.provider_account_id = provider_account_id
     record.provider_username = provider_username
     record.external_workspace_id = external_workspace_id
@@ -66,6 +69,8 @@ def upsert_integration(
     record.token_type = token_type
     record.scopes = scopes
     record.expires_at = expires_at
+    if connected_at is not None:
+        record.connected_at = connected_at
     record.status = status
     record.extra_metadata = extra_metadata
     db.flush()

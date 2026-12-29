@@ -7,14 +7,13 @@ import Footer from '@/components/Footer';
 import './styles/splide-core.css';
 import './styles/webflow.css';
 import './globals.css';
-import './command-palette.css';
 
 const ptSerif = localFont({
   src: [
     { path: '../public/fonts/google/pt-serif-400-normal.woff2', weight: '400', style: 'normal' },
     { path: '../public/fonts/google/pt-serif-400-italic.woff2', weight: '400', style: 'italic' },
     { path: '../public/fonts/google/pt-serif-700-normal.woff2', weight: '700', style: 'normal' },
-    { path: '../public/fonts/google/pt-serif-700-italic.woff2', weight: '700', style: 'italic' },
+    { path: '../public/fonts/google/pt-serif-700-italic.woff2', weight: '700', style: 'normal' },
   ],
   variable: '--font-pt-serif',
   display: 'swap',
@@ -25,7 +24,7 @@ const dmMono = localFont({
     { path: '../public/fonts/google/dm-mono-300-normal.woff2', weight: '300', style: 'normal' },
     { path: '../public/fonts/google/dm-mono-300-italic.woff2', weight: '300', style: 'italic' },
     { path: '../public/fonts/google/dm-mono-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: '../public/fonts/google/dm-mono-400-italic.woff2', weight: '400', style: 'italic' },
+    { path: '../public/fonts/google/dm-mono-300-italic.woff2', weight: '300', style: 'italic' },
     { path: '../public/fonts/google/dm-mono-500-normal.woff2', weight: '500', style: 'normal' },
     { path: '../public/fonts/google/dm-mono-500-italic.woff2', weight: '500', style: 'italic' },
   ],

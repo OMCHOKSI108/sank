@@ -25,11 +25,17 @@ class UserIntegration(Base, TimestampMixin):
     __tablename__ = "user_integrations"
     __table_args__ = (
         Index("idx_user_integrations_user_id", "user_id"),
+        Index("idx_user_integrations_workspace_id", "workspace_id"),
         Index("idx_user_integrations_provider", "provider"),
         UniqueConstraint("user_id", "provider", name="uq_user_integrations_user_provider"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    workspace_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("workspaces.id", name="fk_user_integrations_workspace_id_workspaces", ondelete="CASCADE"),
+        nullable=True,
+    )
     user_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("users.id", name="fk_user_integrations_user_id_users", ondelete="CASCADE"),
@@ -51,6 +57,8 @@ class UserIntegration(Base, TimestampMixin):
     )
     scopes: Mapped[str | None] = mapped_column(Text, nullable=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    connected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(
         String(32),
         nullable=False,

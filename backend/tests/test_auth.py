@@ -3,10 +3,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
+
+from app.api.v1.auth import verify_user_email
 
 from app.db.base import Base
 from app.db.models.role import Role
@@ -155,3 +158,20 @@ def test_welcome_email_template_includes_username_and_link() -> None:
     assert "http://localhost:3000" in text
     assert "Hello om.choksi, welcome!" in html
     assert "http://localhost:3000" in html
+
+
+def test_verify_email_endpoint_redirects_on_success(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.services.auth.auth_service.settings.smtp_enabled", False)
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+
+    with Session(engine) as db:
+        token = signup(db, _signup_request(db))
+        response = verify_user_email(token=token, db=db)
+        user = db.scalar(select(User))
+
+    assert isinstance(response, RedirectResponse)
+    assert response.status_code == 302
+    assert response.headers["location"].endswith("/auth?mode=signin&verified=1")
+    assert user is not None
+    assert user.is_verified is True

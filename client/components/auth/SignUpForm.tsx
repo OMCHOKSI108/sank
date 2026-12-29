@@ -34,7 +34,6 @@ export function SignUpForm({ onSwitchToSignIn, onSignedUp }: SignUpFormProps) {
     last_name: '',
     email: '',
     password: '',
-    organization_name: '',
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,7 +69,7 @@ export function SignUpForm({ onSwitchToSignIn, onSignedUp }: SignUpFormProps) {
         last_name: data.last_name.trim(),
         email,
         password: data.password,
-        organization_name: data.organization_name.trim() || null,
+        organization_name: null,
       });
       onSignedUp(email);
     } catch (err) {
@@ -124,8 +123,6 @@ export function SignUpForm({ onSwitchToSignIn, onSignedUp }: SignUpFormProps) {
           {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
-
-      <input name="organization_name" type="text" autoComplete="organization" value={data.organization_name} onChange={handleChange} placeholder="Organization (optional)" style={PILL_INPUT_STYLE} />
 
       <label style={TERMS_ROW_STYLE}>
         <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} style={{ marginTop: '0.15rem' }} />

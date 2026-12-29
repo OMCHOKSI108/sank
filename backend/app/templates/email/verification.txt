@@ -1,6 +1,6 @@
 Verify your email address
 
-Enter the code below to activate your Sank Cortex account.
+Enter the code below to activate your Sank account.
 Verification code: {{code}}
 
 Or open this link: {{url}}

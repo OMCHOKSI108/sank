@@ -22,15 +22,16 @@ interface SignInFormProps {
   onSwitchToSignUp: () => void;
   onForgotPassword: () => void;
   initialNotice?: string;
+  initialEmail?: string;
 }
 
-export function SignInForm({ onSwitchToSignUp, onForgotPassword, initialNotice }: SignInFormProps) {
+export function SignInForm({ onSwitchToSignUp, onForgotPassword, initialNotice, initialEmail }: SignInFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(initialNotice ?? null);
   const [showPassword, setShowPassword] = useState(false);
-  const [data, setData] = useState({ identifier: '', password: '' });
+  const [data, setData] = useState({ identifier: initialEmail ?? '', password: '' });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -54,7 +55,12 @@ export function SignInForm({ onSwitchToSignUp, onForgotPassword, initialNotice }
       const result = await login({ identifier: data.identifier.trim(), password: data.password });
       storeSession(result);
       setSuccess('Signed in successfully!');
-      setTimeout(() => router.replace('/dashboard'), 800);
+      const nextRoute = result.user.onboarding_complete
+        ? '/dashboard'
+        : result.user.workspace_id
+          ? '/member-setup'
+          : '/onboarding';
+      setTimeout(() => router.replace(nextRoute), 800);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed. Please try again.');
     } finally {

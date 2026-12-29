@@ -86,3 +86,11 @@ def disconnect_clickup(db: Session, user_id: UUID) -> None:
         raise AuthServiceError("ClickUp integration is not connected.", 404)
     db.commit()
     logger.info("ClickUp disconnected for user %s", user_id)
+
+
+async def verify_connection(db: Session, user_id: UUID) -> tuple[bool, str]:
+    token = get_access_token(db, user_id)
+    profile = await clickup_client.get_current_user(token)
+    if not profile:
+        raise AuthServiceError("ClickUp returned an invalid account profile.", 502)
+    return True, "ClickUp account verified"
