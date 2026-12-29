@@ -33,6 +33,20 @@ class Settings(BaseSettings):
     clickup_client_id: str = ""
     clickup_client_secret: str = ""
     clickup_redirect_uri: str = ""
+    notion_client_id: str = ""
+    notion_client_secret: str = ""
+    notion_redirect_uri: str = ""
+    slack_client_id: str = ""
+    slack_client_secret: str = ""
+    slack_redirect_uri: str = ""
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    gmail_redirect_uri: str = ""
+    google_drive_redirect_uri: str = ""
+    microsoft_client_id: str = ""
+    microsoft_client_secret: str = ""
+    outlook_redirect_uri: str = ""
+    sharepoint_redirect_uri: str = ""
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",

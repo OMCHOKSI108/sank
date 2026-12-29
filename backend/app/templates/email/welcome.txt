@@ -1,6 +1,6 @@
 Hello {{username}},
 
-Welcome to Sank Cortex. Your email address is verified and your account is ready.
+Welcome to Sank. Your email address is verified and your account is ready.
 
 Get started: {{url}}
 

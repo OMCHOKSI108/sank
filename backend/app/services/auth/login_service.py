@@ -7,6 +7,7 @@ from app.core.exceptions import AuthServiceError
 from app.core.logger import get_logger
 from app.core.security import password_context
 from app.db.models.user import User
+from app.db.models.workspace_invitation import WorkspaceInvitation
 from app.schemas.user import LoginRequest, LoginResponse
 from app.services.auth import action_tokens, token_service
 from app.services.otp import otp_store
@@ -18,6 +19,27 @@ logger = get_logger(__name__)
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+def _record_login_and_accept_invitation(db: Session, user: User, login_at: datetime) -> None:
+    if user.first_login_at is None:
+        user.first_login_at = login_at
+    user.last_login_at = login_at
+    user.login_count = (user.login_count or 0) + 1
+    if user.workspace_id is not None:
+        pending_invite = db.scalar(
+            select(WorkspaceInvitation)
+            .where(
+                WorkspaceInvitation.workspace_id == user.workspace_id,
+                WorkspaceInvitation.email == user.email.lower(),
+                WorkspaceInvitation.accepted_at.is_(None),
+                WorkspaceInvitation.revoked_at.is_(None),
+                WorkspaceInvitation.expires_at > login_at,
+            )
+            .order_by(WorkspaceInvitation.created_at.desc())
+        )
+        if pending_invite is not None:
+            pending_invite.accepted_at = login_at
 
 
 def authenticate_user(
@@ -40,7 +62,9 @@ def authenticate_user(
         logger.warning("Login failed for %s: account is inactive", user.email)
         raise AuthServiceError("This account is inactive.", 403)
 
-    result = token_service.issue_auth_tokens(db, user, now or _now())
+    login_at = now or _now()
+    _record_login_and_accept_invitation(db, user, login_at)
+    result = token_service.issue_auth_tokens(db, user, login_at)
     db.commit()
     logger.info("Login successful for user %s (%s)", user.id, user.email)
     return result
@@ -76,6 +100,7 @@ def login_with_magic_token(
     user.password_reset_jti = None
     user.password_reset_verified_until = None
     otp_store.invalidate_otps(db, user.id, OTP_PURPOSE_PASSWORD_RESET, issued_at)
+    _record_login_and_accept_invitation(db, user, issued_at)
     result = token_service.issue_auth_tokens(db, user, issued_at)
     db.commit()
     logger.info("Magic login successful for user %s (%s); link and OTP invalidated", user.id, user.email)

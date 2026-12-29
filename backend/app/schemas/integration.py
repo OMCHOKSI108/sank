@@ -20,3 +20,10 @@ class IntegrationResponse(BaseModel):
 
 class IntegrationConnectResponse(BaseModel):
     authorize_url: str
+
+
+class IntegrationHealthResponse(BaseModel):
+    provider: str
+    status: str
+    verified: bool
+    message: str

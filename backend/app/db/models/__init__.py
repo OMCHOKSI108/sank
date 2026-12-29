@@ -3,5 +3,8 @@ from app.db.models.refresh_token import RefreshToken
 from app.db.models.role import Role
 from app.db.models.user import User
 from app.db.models.user_integration import UserIntegration
+from app.db.models.workspace import Workspace
+from app.db.models.workspace_invitation import WorkspaceInvitation
+from app.db.models.workspace_member import WorkspaceMember
 
-__all__ = ["OtpCode", "RefreshToken", "Role", "User", "UserIntegration"]
+__all__ = ["OtpCode", "RefreshToken", "Role", "User", "UserIntegration", "Workspace", "WorkspaceInvitation", "WorkspaceMember"]

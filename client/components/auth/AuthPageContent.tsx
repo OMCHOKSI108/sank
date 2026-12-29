@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { forgotPassword, getAccessToken, resendVerification } from '@/lib/authApi';
+import { forgotPassword, getAccessToken, getMe, magicLogin, resendVerification, storeSession } from '@/lib/authApi';
 import { AuthFeatureCard } from './AuthFeatureCard';
 import { SignUpForm } from './SignUpForm';
 import { SignInForm } from './SignInForm';
@@ -28,13 +28,58 @@ export function AuthPageContent() {
   const [mode, setMode] = useState<AuthMode>(searchParams.get('mode') === 'signin' ? 'signin' : 'signup');
   const [pendingEmail, setPendingEmail] = useState('');
   const [resetToken, setResetToken] = useState('');
-  const [signInNotice, setSignInNotice] = useState<string | undefined>();
+  const [signInNotice, setSignInNotice] = useState<string | undefined>(
+    searchParams.get('verified') === '1' ? 'Email verified! Please sign in.' : undefined
+  );
+  const inviteToken = searchParams.get('token');
+  const [signingInWithLink, setSigningInWithLink] = useState(Boolean(inviteToken));
+
+  const isAuthBypass = searchParams.get('verified') === '1' || searchParams.get('invite') === '1' || Boolean(inviteToken);
 
   useEffect(() => {
-    if (getAccessToken()) {
-      router.replace('/dashboard');
-    }
-  }, [router]);
+    if (!inviteToken) return;
+    let cancelled = false;
+    magicLogin(inviteToken)
+      .then((result) => {
+        if (cancelled) return;
+        storeSession(result);
+        const nextRoute = result.user.onboarding_complete
+          ? '/dashboard'
+          : result.user.workspace_id
+            ? '/member-setup'
+            : '/onboarding';
+        router.replace(nextRoute);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSigningInWithLink(false);
+          setSignInNotice('Your sign-in link has expired. Please sign in with your password.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [inviteToken, router]);
+
+  useEffect(() => {
+    if (isAuthBypass || !getAccessToken()) return;
+    let cancelled = false;
+    getMe()
+      .then((user) => {
+        if (!cancelled) {
+          const nextRoute = user.onboarding_complete
+            ? '/dashboard'
+            : user.workspace_id
+              ? '/member-setup'
+              : '/onboarding';
+          router.replace(nextRoute);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthBypass, router]);
 
   return (
     <main style={OUTER_FRAME_STYLE}>
@@ -77,12 +122,19 @@ export function AuthPageContent() {
                 }}
               />
             )}
-            {mode === 'signin' && (
-              <SignInForm
-                onSwitchToSignUp={() => setMode('signup')}
-                onForgotPassword={() => setMode('forgot')}
-                initialNotice={signInNotice}
-              />
+            {signingInWithLink ? (
+              <p style={{ textAlign: 'center', color: '#52525b', fontSize: '0.95rem' }}>
+                Signing you in…
+              </p>
+            ) : (
+              mode === 'signin' && (
+                <SignInForm
+                  onSwitchToSignUp={() => setMode('signup')}
+                  onForgotPassword={() => setMode('forgot')}
+                  initialNotice={signInNotice}
+                  initialEmail={searchParams.get('email') || undefined}
+                />
+              )
             )}
             {mode === 'verify-signup' && (
               <VerifyOtpForm

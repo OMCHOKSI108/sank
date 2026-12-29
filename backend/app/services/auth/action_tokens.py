@@ -1,6 +1,6 @@
 """Short-lived single-use tokens for password reset and magic login."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
 from app.core.exceptions import AuthServiceError
@@ -51,9 +51,10 @@ def decode_password_reset_token(token: str) -> tuple[UUID, str]:
 def create_magic_login_token(
     user: User,
     issued_at: datetime | None = None,
+    expires_delta: timedelta | None = None,
 ) -> tuple[str, str, datetime]:
     issued_at = issued_at or now()
-    expires_at = issued_at + OTP_WINDOW
+    expires_at = issued_at + (expires_delta or OTP_WINDOW)
     jti = str(uuid4())
     payload: dict[str, object] = {
         "sub": str(user.id),

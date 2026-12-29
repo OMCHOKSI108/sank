@@ -181,3 +181,11 @@ async def disconnect_discord(db: Session, user_id: UUID) -> None:
     integration_repository.delete_by_user_and_provider(db, user_id, DISCORD_PROVIDER)
     db.commit()
     logger.info("Discord disconnected for user %s", user_id)
+
+
+async def verify_connection(db: Session, user_id: UUID) -> tuple[bool, str]:
+    token = await get_valid_access_token(db, user_id)
+    profile = await discord_client.get_current_user(token)
+    if not profile.get("id"):
+        raise AuthServiceError("Discord returned an invalid account profile.", 502)
+    return True, "Discord account verified"
