@@ -221,4 +221,13 @@ uv run alembic downgrade -1
   - Columns: `id` (UUID PK), `workspace_id` (UUID FK `workspaces.id` ON DELETE CASCADE, NOT NULL), `guild_id` (`String(32)`, UNIQUE via `uq_discord_guild_configs_guild_id`, NOT NULL), `guild_name` (`String(255)`), `installed_by_user_id` (UUID FK `users.id` ON DELETE SET NULL), `allowed_channel_ids` (`JSONB`/`JSON`, default `[]`), `sync_cursors` (`JSONB`/`JSON`, default `{}`), `is_active` (`Boolean`, default `true`), `created_at`, `updated_at` (`TimestampMixin`).
   - Index: `idx_discord_guild_configs_workspace_id` on `workspace_id`.
 
+## `pgvector` & `context_memories` (`0012`)
+
+- Extension: `CREATE EXTENSION IF NOT EXISTS vector` (PostgreSQL `pgvector` 0.8.7).
+- `context_memories` (`backend/app/db/models/context_memory.py`):
+  - Columns: `id` (UUID PK), `workspace_id` (UUID FK `workspaces.id` ON DELETE CASCADE, NOT NULL), `owner_user_id` (UUID FK `users.id` ON DELETE CASCADE, NOT NULL), `source` (`String(32)`, NOT NULL), `external_id` (`String(128)`, NOT NULL), `guild_id` (`String(32)`), `channel_id` (`String(32)`), `content` (`Text`, NOT NULL), `chunk_index` (`Integer`, default `0`), `extra_metadata` (`JSONB`/`JSON`, default `{}`), `embedding` (`vector(768)` on PostgreSQL / `JSON` on SQLite — matches local Ollama `nomic-embed-text:latest`), `created_at`, `updated_at` (`TimestampMixin`).
+  - Check constraint: `ck_context_memories_source` (`discord`, `clickup`, `notion`, `slack`, `manual`).
+  - Unique constraint: `uq_context_memories_owner_source_ext` on `(workspace_id, owner_user_id, source, external_id)`.
+  - Indexes: `idx_context_memories_ws_owner`, `idx_context_memories_ws_channel`, and PostgreSQL HNSW index `idx_context_memories_embedding_hnsw` (`vector_cosine_ops`).
+
 **Last updated:** 2026-12-30

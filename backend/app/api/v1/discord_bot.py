@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AuthServiceError
@@ -13,6 +13,7 @@ from app.dependencies.auth import require_workspace_admin
 from app.integrations.discord import handle_interaction, verify_discord_signature
 from app.schemas.discord_bot import DiscordGuildResponse, SendDiscordMessageRequest
 from app.services.integrations import discord_bot_service
+from service_constants import DISCORD_INTERACTION_COMMAND
 
 router = APIRouter(prefix="/discord/bot", tags=["discord-bot"])
 
@@ -20,6 +21,7 @@ router = APIRouter(prefix="/discord/bot", tags=["discord-bot"])
 @router.post("/interactions")
 async def discord_interactions(
     request: Request,
+    background_tasks: BackgroundTasks,
     x_signature_ed25519: str = Header(default=""),
     x_signature_timestamp: str = Header(default=""),
 ) -> dict[str, Any]:
@@ -38,6 +40,9 @@ async def discord_interactions(
         payload = json.loads(raw_body.decode("utf-8"))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Invalid JSON payload.") from exc
+    cmd_name = str((payload.get("data") or {}).get("name") or "").lower()
+    if payload.get("type") == DISCORD_INTERACTION_COMMAND and cmd_name == "sank":
+        background_tasks.add_task(discord_bot_service.fulfill_sank_command, payload)
     return handle_interaction(payload)
 
 

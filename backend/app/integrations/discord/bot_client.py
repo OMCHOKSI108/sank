@@ -14,6 +14,7 @@ from service_constants import (
     DISCORD_BOT_MINIMAL_PERMISSIONS,
     DISCORD_BOT_SCOPES,
     DISCORD_HTTP_TIMEOUT_SECONDS,
+    DISCORD_REPLY_MAX_CHARS,
 )
 
 
@@ -105,3 +106,16 @@ class DiscordBotClient:
             else f"/applications/{application_id}/commands"
         )
         return await self._request("PUT", path, json_body=commands)
+
+    async def edit_interaction_followup(
+        self,
+        application_id: str,
+        interaction_token: str,
+        content: str,
+    ) -> dict[str, Any]:
+        text = content.strip()[:DISCORD_REPLY_MAX_CHARS] or "No response generated."
+        return await self._request(
+            "PATCH",
+            f"/webhooks/{application_id}/{interaction_token}/messages/@original",
+            json_body={"content": text},
+        )

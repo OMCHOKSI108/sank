@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     microsoft_client_id: str = ""
     microsoft_client_secret: str = ""
     outlook_redirect_uri: str = ""
+    nvidia_api_key: str = ""
+    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+    nvidia_llm_model: str = "nvidia/nemotron-3-ultra-550b-a55b"
+    embedding_provider: str = "ollama"
+    embedding_base_url: str = "http://127.0.0.1:11434"
+    embedding_model: str = "nomic-embed-text:latest"
+    embedding_api_key: str = ""
+    embedding_dimension: int = 768
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",

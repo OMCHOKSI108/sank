@@ -1,3 +1,4 @@
+from app.db.models.context_memory import ContextMemory
 from app.db.models.discord_guild import DiscordGuildConfig
 from app.db.models.otp_code import OtpCode
 from app.db.models.refresh_token import RefreshToken
@@ -9,6 +10,7 @@ from app.db.models.workspace_invitation import WorkspaceInvitation
 from app.db.models.workspace_member import WorkspaceMember
 
 __all__ = [
+    "ContextMemory",
     "DiscordGuildConfig",
     "OtpCode",
     "RefreshToken",
