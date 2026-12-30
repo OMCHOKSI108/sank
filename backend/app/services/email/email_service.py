@@ -153,9 +153,21 @@ def send_forgot_password_email(
 
 
 from app.services.email.workspace_emails import (
+    send_discord_bot_install,
     send_team_member_credentials,
     send_workspace_invitation,
 )
+
+
+def send_discord_bot_install_email(
+    to_email: str,
+    workspace_name: str,
+    install_url: str,
+    connected_provider_label: str,
+) -> None:
+    send_discord_bot_install(
+        EmailService(), to_email, workspace_name, install_url, connected_provider_label
+    )
 
 
 def send_workspace_invitation_email(to_email: str, workspace_name: str, inviter_name: str, url: str) -> None:

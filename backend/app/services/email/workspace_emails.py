@@ -135,3 +135,45 @@ def send_team_member_credentials(
         "Team member invite",
         f"team member invite for {to_email}: {login_url}",
     )
+
+
+def send_discord_bot_install(
+    mailer: EmailService,
+    to_email: str,
+    workspace_name: str,
+    install_url: str,
+    connected_provider_label: str,
+) -> None:
+    subject = f"Install the Sank Discord bot for {workspace_name}"
+    text = (
+        f"You connected {connected_provider_label} to {workspace_name} on Sank.\n\n"
+        f"Next step: install the Sank Discord bot in your server so /sank can answer "
+        f"questions from your connected tools and ingest allowed channels.\n\n"
+        f"Install link: {install_url}\n"
+        f"(Minimal permissions: View Channels, Send Messages, Read Message History.)\n"
+    )
+    body_html = (
+        f'<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#374151;">'
+        f"You connected <strong>{connected_provider_label}</strong> to "
+        f"<strong>{workspace_name}</strong> on Sank.</p>"
+        f'<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151;">'
+        f"To use <code>/sank</code> inside Discord and sync allowed channels, install the "
+        f"Sank Discord bot in your server:</p>"
+        f'<p style="margin:0;font-size:13px;line-height:1.6;color:#6B7280;">'
+        f"Minimal permissions requested: View Channels, Send Messages, Read Message History.</p>"
+    )
+    html = render_branded_card_html(
+        title=subject,
+        preheader=f"Finish setting up /sank in Discord for {workspace_name}.",
+        heading="Install the Sank Discord bot",
+        body_html=body_html,
+        cta_label="Install Discord Bot",
+        cta_url=install_url,
+    )
+    message = mailer._build_message(to_email=to_email, subject=subject, text=text, html=html)
+    mailer._deliver(
+        message,
+        to_email,
+        "Discord bot install reminder",
+        f"discord bot install for {to_email}: {install_url}",
+    )

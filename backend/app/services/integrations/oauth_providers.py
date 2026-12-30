@@ -9,12 +9,16 @@ from urllib.parse import urlencode
 import httpx
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.exceptions import AuthServiceError
+from app.core.logger import get_logger
 from app.core.security import encrypt_secret
 from app.db.models.user import User
 from app.db.models.user_integration import UserIntegration
+from app.integrations.discord.bot_client import build_bot_install_url
 from app.integrations.http_utils import request_with_retry
-from app.repositories import integration_repository
+from app.repositories import discord_guild_repository, integration_repository
+from app.services.email.email_service import send_discord_bot_install_email
 from app.services.integrations.oauth_state import (
     consume_state_jti,
     create_state_token,
@@ -28,6 +32,8 @@ from app.services.integrations.oauth_tokens import (
     verify_connection,
 )
 from app.services.integrations.provider_registry import PROVIDER_SPECS, get_credentials
+
+logger = get_logger(__name__)
 
 __all__ = [
     "disconnect_provider",
@@ -151,4 +157,25 @@ async def handle_callback(
     )
     db.commit()
     db.refresh(record)
+    _maybe_send_bot_install_email(db, user, spec.label, guild_id)
     return record
+
+
+def _maybe_send_bot_install_email(
+    db: Session,
+    user: User,
+    provider_label: str,
+    guild_id: str | None,
+) -> None:
+    """Email the Discord bot install link after OAuth if no guild is linked yet."""
+    if not settings.discord_app_id.strip() or user.workspace_id is None:
+        return
+    try:
+        guilds = discord_guild_repository.list_by_workspace(db, user.workspace_id)
+        if any(g.is_active for g in guilds):
+            return
+        install_url = build_bot_install_url(guild_id=guild_id)
+        ws_name = user.workspace_name or (user.workspace.name if user.workspace else "your workspace")
+        send_discord_bot_install_email(user.email, ws_name, install_url, provider_label)
+    except Exception:  # noqa: BLE001
+        logger.warning("Failed sending Discord bot install email to %s", user.email)
