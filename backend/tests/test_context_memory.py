@@ -11,9 +11,9 @@ from app.db.models.context_memory import ContextMemory
 from app.db.models.source_definition import SourceDefinition
 from app.db.models.user_integration import UserIntegration
 from app.db.models.workspace_member import WorkspaceMember
+from app.rag import RAGChunk
 from app.services.memory import constants, nvidia_embeddings, source_router
 from app.services.memory.chunk_repository import list_chunks
-from app.services.memory.schemas import MemoryChunkDTO
 from app.services.memory.source_repository import get_active_sources
 from tests.helpers import auth_header, create_user, create_workspace_for_user
 
@@ -90,14 +90,14 @@ def test_router_selects_only_clickup_and_drops_hallucinated_providers(
             ],
         }
 
-    async def fake_run_indexed(db_: Session, **kw: object) -> list[MemoryChunkDTO]:
+    async def fake_run_indexed(db_: Session, **kw: object) -> list[RAGChunk]:
         called["indexed"].append(str(kw["provider"]))
         return []
 
-    async def fake_run_live(db_: Session, **kw: object) -> list[MemoryChunkDTO]:
+    async def fake_run_live(db_: Session, **kw: object) -> list[RAGChunk]:
         prov = str(kw["provider"])
         called["live"].append(prov)
-        return [MemoryChunkDTO(source_provider=prov, external_item_id="t-1", content="Task: Ship v2 | Status: overdue")]
+        return [RAGChunk(provider=prov, external_item_id="t-1", origin="live", content="Task: Ship v2 | Status: overdue")]
 
     async def fake_text(sys_p: str, usr_p: str, **kw: object) -> str:
         return "Ship v2 is overdue [source=clickup, id=t-1]."
@@ -105,7 +105,7 @@ def test_router_selects_only_clickup_and_drops_hallucinated_providers(
     monkeypatch.setattr("app.services.memory.source_router.complete_json", fake_json)
     monkeypatch.setattr("app.services.memory.query_service._run_indexed", fake_run_indexed)
     monkeypatch.setattr("app.services.memory.query_service._run_live", fake_run_live)
-    monkeypatch.setattr("app.services.memory.query_service.complete_text", fake_text)
+    monkeypatch.setattr("app.rag.providers.complete_text", fake_text)
 
     resp = client.post("/api/v1/memory/query", headers=auth_header(user), json={"question": "What ClickUp tasks are overdue?"})
     assert resp.status_code == 200

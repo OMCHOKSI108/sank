@@ -1,0 +1,176 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sank}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sank}
+      POSTGRES_DB: ${POSTGRES_DB:-sank}
+    ports:
+      # Defaults to 5433 on host to avoid colliding with a local PostgreSQL service on 5432.
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - sank_pgdata:/var/lib/postgresql/data
+      - ./infrastructure/init-db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sank} -d ${POSTGRES_DB:-sank}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sank_net
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - sank_ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - sank_net
+
+  ollama-init:
+    image: ollama/ollama:latest
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://ollama:11434/v1}
+      EMBEDDING_BASE_URL: ${DOCKER_EMBEDDING_BASE_URL:-http://ollama:11434/v1}
+      LLM_ROUTER_MODEL: ${LLM_ROUTER_MODEL:-qwen2.5:3b}
+      LLM_CHAT_MODEL: ${LLM_CHAT_MODEL:-qwen2.5:3b}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text:latest}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        models=""
+        case "$$LLM_BASE_URL" in
+          *ollama:11434*)
+            models="$$models $$LLM_ROUTER_MODEL $$LLM_CHAT_MODEL"
+            ;;
+        esac
+        case "$$EMBEDDING_BASE_URL" in
+          *ollama:11434*)
+            models="$$models $$EMBEDDING_MODEL"
+            ;;
+        esac
+        unique_models=""
+        for m in $$models; do
+          case "$$m" in
+            *:*) norm="$$m" ;;
+            *) norm="$$m:latest" ;;
+          esac
+          case " $$unique_models " in
+            *" $$norm "*) ;;
+            *) unique_models="$$unique_models $$norm" ;;
+          esac
+        done
+        if [ -z "$$unique_models" ]; then
+          echo "No Docker Ollama models required (using external LLM/embedding endpoints)."
+          exit 0
+        fi
+        installed="$$(ollama list | awk 'NR>1 {print $$1}')"
+        for m in $$unique_models; do
+          if printf '%s\n' "$$installed" | grep -qx "$$m"; then
+            echo "Model $$m already installed."
+          else
+            echo "Pulling $$m..."
+            ollama pull "$$m"
+          fi
+        done
+    networks:
+      - sank_net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/backend/Dockerfile
+      args:
+        PORT_BE: ${PORT_BE:-8000}
+    restart: unless-stopped
+    env_file:
+      - ./infrastructure/.env.be
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sank}:${POSTGRES_PASSWORD:-sank}@db:5432/${POSTGRES_DB:-sank}
+      AUTO_RUN_MIGRATIONS: "true"
+      PORT_BE: ${PORT_BE:-8000}
+      BACKEND_URL: ${BACKEND_URL:-http://localhost:${PORT_BE:-8000}}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${PORT_FE:-3000}}
+      # Uses containerized Ollama by default; set DOCKER_LLM_BASE_URL /
+      # DOCKER_EMBEDDING_BASE_URL for hosted providers (NVIDIA, OpenRouter, etc.).
+      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://ollama:11434/v1}
+      EMBEDDING_BASE_URL: ${DOCKER_EMBEDDING_BASE_URL:-http://ollama:11434/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${PORT_BE:-8000}:${PORT_BE:-8000}"
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT_BE', '8000') + '/health', timeout=3).read()",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - sank_net
+
+  frontend:
+    build:
+      context: ./client
+      dockerfile: ../infrastructure/frontend/Dockerfile
+      args:
+        # Baked into the Next.js client bundle at build time; pass both
+        # --env-file infrastructure/.env.be and --env-file infrastructure/.env.fe.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://127.0.0.1:${PORT_BE:-8000}}
+        PORT_FE: ${PORT_FE:-3000}
+    restart: unless-stopped
+    env_file:
+      - ./infrastructure/.env.fe
+    environment:
+      PORT_FE: ${PORT_FE:-3000}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://127.0.0.1:${PORT_BE:-8000}}
+    ports:
+      - "${PORT_FE:-3000}:${PORT_FE:-3000}"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:' + (process.env.PORT_FE || '3000')).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - sank_net
+
+volumes:
+  sank_pgdata:
+  sank_ollama_data:
+
+networks:
+  sank_net:
+    driver: bridge

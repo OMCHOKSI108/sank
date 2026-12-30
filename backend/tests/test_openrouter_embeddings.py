@@ -139,3 +139,30 @@ def test_router_malformed_json_falls_back_cleanly(monkeypatch: pytest.MonkeyPatc
     assert decision.needs_sources is True
     assert [s.provider for s in decision.selected] == ["clickup", "discord"]
     assert all(s.mode == "indexed" for s in decision.selected)
+
+
+def test_docker_ollama_url_resolves_ollama_key() -> None:
+    cfg = Settings(
+        app_name="T",
+        environment="test",
+        debug=False,
+        log_level="INFO",
+        database_url="sqlite://",
+        jwt_secret="s",
+        jwt_algorithm="HS256",
+        jwt_verification_expire_minutes=30,
+        backend_url="http://localhost:8000",
+        smtp_enabled=False,
+        smtp_host="localhost",
+        smtp_port=25,
+        smtp_use_tls=False,
+        smtp_password="",
+        smtp_from_name="Sank",
+        smtp_from_email="a@example.com",
+        embedding_base_url="http://ollama:11434/v1",
+        embedding_api_key="",
+        llm_base_url="http://ollama:11434/v1",
+        llm_api_key="",
+    )
+    assert cfg.resolved_embedding_api_key == "ollama"
+    assert cfg.resolved_llm_api_key == "ollama"

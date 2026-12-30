@@ -1,34 +1,22 @@
-"""RAG query orchestrator: dynamic source router -> parallel retrievers -> synthesis."""
+"""RAG query orchestrator delegating retrieval & synthesis to centralized RAGPipeline."""
 
 from __future__ import annotations
 
 import asyncio
-from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.services.memory.adapters import get_adapter
+from app.rag import RAGChunk, rag_pipeline
 from app.services.memory.constants import DEFAULT_TOP_K, LIVE_FETCH_DEFAULT_LIMIT
-from app.services.memory.nvidia_embeddings import embed_query
-from app.services.memory.nvidia_llm import complete_text
-from app.services.memory.retrieval import search_indexed_memories
 from app.services.memory.schemas import (
     CitationDTO,
-    MemoryChunkDTO,
     MemoryQueryResponse,
     SourceSelection,
     SourceTrace,
 )
 from app.services.memory.source_repository import get_active_sources, get_user_source_integration
 from app.services.memory.source_router import route_sources
-
-_SYNTHESIS_PROMPT = (
-    "You are Sank, a concise enterprise context memory assistant. Answer strictly from the "
-    "provided context snippets. Cite sources inline as [source=<provider>, id=<id>]. "
-    "If the context does not contain the answer, state that clearly in one sentence."
-)
 
 
 async def _run_indexed(
@@ -39,15 +27,13 @@ async def _run_indexed(
     provider: str,
     query: str,
     top_k: int,
-) -> list[MemoryChunkDTO]:
-    q_vec = await embed_query(query)
-    return search_indexed_memories(
+) -> list[RAGChunk]:
+    return await rag_pipeline.retrieve_indexed(
         db,
         workspace_id=workspace_id,
         owner_user_id=owner_user_id,
-        source_providers=[provider],
-        embedding_model=settings.embedding_model.strip(),
-        query_embedding=q_vec,
+        providers=[provider],
+        query=query,
         top_k=top_k,
     )
 
@@ -59,21 +45,33 @@ async def _run_live(
     owner_user_id: UUID,
     provider: str,
     query: str,
-) -> list[MemoryChunkDTO]:
-    adapter = get_adapter(provider)
+) -> list[RAGChunk]:
+    adapter = rag_pipeline.get_provider(provider)
     if adapter is None:
         return []
     integration = get_user_source_integration(
         db, workspace_id=workspace_id, owner_user_id=owner_user_id, provider=provider
     )
-    return await adapter.query_live(
+    docs = await adapter.search_live(
         db,
         workspace_id=workspace_id,
         owner_user_id=owner_user_id,
-        integration=integration,
         query=query,
+        context={"integration": integration},
         limit=LIVE_FETCH_DEFAULT_LIMIT,
     )
+    return [
+        RAGChunk(
+            provider=d.provider,
+            external_item_id=d.external_item_id,
+            content=d.content,
+            origin="live",
+            external_source_id=d.external_source_id,
+            external_container_id=d.external_container_id,
+            metadata=dict(d.metadata),
+        )
+        for d in docs
+    ]
 
 
 async def _fetch_selected(
@@ -85,9 +83,9 @@ async def _fetch_selected(
     top_k: int,
     allow_indexed: bool,
     allow_live: bool,
-) -> tuple[SourceTrace, list[tuple[Literal["indexed", "live"], MemoryChunkDTO]]]:
+) -> tuple[SourceTrace, list[RAGChunk]]:
     trace = SourceTrace(provider=sel.provider, mode=sel.mode)
-    collected: list[tuple[Literal["indexed", "live"], MemoryChunkDTO]] = []
+    collected: list[RAGChunk] = []
     errors: list[str] = []
 
     if sel.mode in {"indexed", "both"} and allow_indexed:
@@ -101,7 +99,7 @@ async def _fetch_selected(
                 top_k=top_k,
             )
             trace.indexed_hits = len(hits)
-            collected.extend(("indexed", h) for h in hits)
+            collected.extend(hits)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"indexed: {exc}")
 
@@ -115,7 +113,7 @@ async def _fetch_selected(
                 query=sel.search_query,
             )
             trace.live_hits = len(hits)
-            collected.extend(("live", h) for h in hits)
+            collected.extend(hits)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"live: {exc}")
 
@@ -151,8 +149,14 @@ async def answer_query(
                 owner_user_id=owner_user_id,
                 sel=sel,
                 top_k=top_k,
-                allow_indexed=bool(source_map[sel.provider].rag_enabled and source_map[sel.provider].supports_indexed_memory),
-                allow_live=bool(source_map[sel.provider].live_query_enabled and source_map[sel.provider].supports_live_fetch),
+                allow_indexed=bool(
+                    source_map[sel.provider].rag_enabled
+                    and source_map[sel.provider].supports_indexed_memory
+                ),
+                allow_live=bool(
+                    source_map[sel.provider].live_query_enabled
+                    and source_map[sel.provider].supports_live_fetch
+                ),
             )
             for sel in decision.selected
             if sel.provider in source_map
@@ -160,37 +164,24 @@ async def answer_query(
     )
 
     traces: list[SourceTrace] = []
-    evidence: list[tuple[Literal["indexed", "live"], MemoryChunkDTO]] = []
+    evidence: list[RAGChunk] = []
     for trace, items in results:
         traces.append(trace)
         evidence.extend(items)
 
-    if not evidence:
-        return MemoryQueryResponse(
-            answer="No matching context was found across the selected sources.",
-            sources_consulted=traces,
-        )
-
+    synthesized = await rag_pipeline.synthesize(question, evidence)
     citations = [
         CitationDTO(
-            source_provider=item.source_provider,
-            external_item_id=item.external_item_id,
-            origin=origin,
-            snippet=item.content[:280],
-            score=item.score,
+            source_provider=c.provider,
+            external_item_id=c.external_item_id,
+            origin="live" if c.origin == "live" else "indexed",
+            snippet=c.content[:280],
+            score=c.score,
         )
-        for origin, item in evidence[:12]
+        for c in synthesized.chunks
     ]
-    blocks = "\n\n".join(
-        f"[source={item.source_provider}, id={item.external_item_id}, origin={origin}]\n{item.content}"
-        for origin, item in evidence[:12]
-    )
-    answer = await complete_text(
-        _SYNTHESIS_PROMPT,
-        f"Context:\n{blocks}\n\nQuestion: {question}",
-    )
     return MemoryQueryResponse(
-        answer=answer,
+        answer=synthesized.answer,
         sources_consulted=traces,
         citations=citations,
     )
