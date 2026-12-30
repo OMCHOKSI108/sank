@@ -61,12 +61,47 @@ JWT_PURPOSE_MAGIC_LOGIN = "magic_login"
 JWT_PURPOSE_OAUTH_STATE = "oauth_state"
 
 OAUTH_STATE_WINDOW = timedelta(minutes=10)
+OAUTH_REFRESH_BUFFER = timedelta(minutes=5)
+HTTP_DEFAULT_TIMEOUT_SECONDS = 15.0
+HTTP_RATE_LIMIT_MAX_RETRIES = 2
+HTTP_RATE_LIMIT_MAX_SLEEP_SECONDS = 5.0
+
+SUPPORTED_PROVIDERS: tuple[str, ...] = (
+    "notion",
+    "slack",
+    "google_chat",
+    "google_workspace",
+    "outlook",
+    "discord",
+    "clickup",
+)
+INTEGRATION_STATUSES: tuple[str, ...] = (
+    "connected",
+    "expired",
+    "revoked",
+    "error",
+    "disconnected",
+)
+WORKSPACE_ROLES: tuple[str, ...] = ("admin", "team_member")
+
 DISCORD_PROVIDER = "discord"
 DISCORD_DEFAULT_SCOPES: tuple[str, ...] = ("identify", "guilds")
+DISCORD_BOT_SCOPES: tuple[str, ...] = ("bot", "applications.commands")
+# Minimal bot permissions: View Channels (1024) | Send Messages (2048) | Read Message History (65536)
+DISCORD_BOT_MINIMAL_PERMISSIONS = 68608
 DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
 DISCORD_API_BASE = "https://discord.com/api/v10"
+DISCORD_TOKEN_URL = f"{DISCORD_API_BASE}/oauth2/token"
+DISCORD_REVOKE_URL = f"{DISCORD_API_BASE}/oauth2/token/revoke"
+DISCORD_USER_URL = f"{DISCORD_API_BASE}/users/@me"
 DISCORD_REFRESH_BUFFER = timedelta(seconds=60)
 DISCORD_HTTP_TIMEOUT_SECONDS = 15.0
+DISCORD_INTERACTION_PING = 1
+DISCORD_INTERACTION_COMMAND = 2
+DISCORD_RESPONSE_PONG = 1
+DISCORD_RESPONSE_CHANNEL_MESSAGE = 4
+DISCORD_RESPONSE_DEFERRED_CHANNEL_MESSAGE = 5
+DISCORD_EPHEMERAL_FLAG = 64
 
 CLICKUP_PROVIDER = "clickup"
 CLICKUP_AUTHORIZE_URL = "https://app.clickup.com/api"

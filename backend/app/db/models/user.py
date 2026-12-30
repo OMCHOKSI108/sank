@@ -20,6 +20,7 @@ class User(Base, TimestampMixin):
         Index("idx_users_email", "email", unique=True),
         Index("idx_users_username", "username", unique=True),
         Index("idx_users_role_id", "role_id"),
+        Index("idx_users_workspace_slug", "workspace_slug", unique=True),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)

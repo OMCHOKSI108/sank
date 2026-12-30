@@ -1,19 +1,26 @@
-"""OAuth provider specifications, PKCE, and state token helpers."""
+"""Unified OAuth provider specifications and credential lookup."""
 
 from __future__ import annotations
 
-import base64
 from dataclasses import dataclass
-from datetime import datetime
-import hashlib
-import secrets
-from uuid import UUID, uuid4
+from datetime import timedelta
 
 from app.core.config import settings
 from app.core.exceptions import AuthServiceError
-from app.db.models.user import User
-from app.services.auth.token_utils import decode, encode, now
-from service_constants import JWT_PURPOSE_OAUTH_STATE, OAUTH_STATE_WINDOW
+from service_constants import (
+    CLICKUP_AUTHORIZE_URL,
+    CLICKUP_PROVIDER,
+    CLICKUP_TOKEN_URL,
+    CLICKUP_USER_URL,
+    DISCORD_AUTHORIZE_URL,
+    DISCORD_DEFAULT_SCOPES,
+    DISCORD_PROVIDER,
+    DISCORD_REFRESH_BUFFER,
+    DISCORD_REVOKE_URL,
+    DISCORD_TOKEN_URL,
+    DISCORD_USER_URL,
+    OAUTH_REFRESH_BUFFER,
+)
 
 
 @dataclass(frozen=True)
@@ -26,6 +33,9 @@ class ProviderSpec:
     scopes: tuple[str, ...]
     use_pkce: bool = True
     basic_auth_token: bool = False
+    json_token_request: bool = False
+    revoke_url: str | None = None
+    refresh_buffer: timedelta = OAUTH_REFRESH_BUFFER
     extra_authorize_params: tuple[tuple[str, str], ...] = ()
 
 
@@ -57,7 +67,6 @@ PROVIDER_SPECS: dict[str, ProviderSpec] = {
         token_url="https://oauth2.googleapis.com/token",
         userinfo_url="https://www.googleapis.com/oauth2/v2/userinfo",
         scopes=("https://www.googleapis.com/auth/chat.spaces.readonly", "openid", "email"),
-        use_pkce=True,
         extra_authorize_params=(("access_type", "offline"), ("prompt", "consent")),
     ),
     "google_workspace": ProviderSpec(
@@ -72,7 +81,6 @@ PROVIDER_SPECS: dict[str, ProviderSpec] = {
             "openid",
             "email",
         ),
-        use_pkce=True,
         extra_authorize_params=(("access_type", "offline"), ("prompt", "consent")),
     ),
     "outlook": ProviderSpec(
@@ -82,7 +90,27 @@ PROVIDER_SPECS: dict[str, ProviderSpec] = {
         token_url="https://login.microsoftonline.com/common/oauth2/v2.0/token",
         userinfo_url="https://graph.microsoft.com/v1.0/me",
         scopes=("offline_access", "User.Read", "Mail.Read"),
+    ),
+    DISCORD_PROVIDER: ProviderSpec(
+        key=DISCORD_PROVIDER,
+        label="Discord",
+        authorize_url=DISCORD_AUTHORIZE_URL,
+        token_url=DISCORD_TOKEN_URL,
+        userinfo_url=DISCORD_USER_URL,
+        scopes=DISCORD_DEFAULT_SCOPES,
         use_pkce=True,
+        revoke_url=DISCORD_REVOKE_URL,
+        refresh_buffer=DISCORD_REFRESH_BUFFER,
+    ),
+    CLICKUP_PROVIDER: ProviderSpec(
+        key=CLICKUP_PROVIDER,
+        label="ClickUp",
+        authorize_url=CLICKUP_AUTHORIZE_URL,
+        token_url=CLICKUP_TOKEN_URL,
+        userinfo_url=CLICKUP_USER_URL,
+        scopes=(),
+        use_pkce=False,
+        json_token_request=True,
     ),
 }
 
@@ -98,60 +126,32 @@ def get_credentials(provider: str) -> tuple[str, str, str]:
     mapping: dict[str, tuple[str, str, str]] = {
         "notion": (settings.notion_client_id, settings.notion_client_secret, settings.notion_redirect_uri),
         "slack": (settings.slack_client_id, settings.slack_client_secret, settings.slack_redirect_uri),
-        "google_chat": (settings.google_client_id, settings.google_client_secret, settings.google_chat_redirect_uri),
-        "google_workspace": (settings.google_client_id, settings.google_client_secret, settings.google_workspace_redirect_uri),
+        "google_chat": (
+            settings.google_client_id,
+            settings.google_client_secret,
+            settings.google_chat_redirect_uri,
+        ),
+        "google_workspace": (
+            settings.google_client_id,
+            settings.google_client_secret,
+            settings.google_workspace_redirect_uri,
+        ),
         "outlook": (settings.microsoft_client_id, settings.microsoft_client_secret, settings.outlook_redirect_uri),
+        DISCORD_PROVIDER: (
+            settings.discord_client_id.strip(),
+            settings.discord_client_secret.strip(),
+            settings.discord_redirect_uri.strip(),
+        ),
+        CLICKUP_PROVIDER: (
+            settings.clickup_client_id.strip(),
+            settings.clickup_client_secret.strip(),
+            settings.clickup_redirect_uri.strip(),
+        ),
     }
     client_id, client_secret, redirect_uri = mapping[provider]
     if not client_id or not client_secret:
         raise AuthServiceError(f"{spec.label} OAuth is not configured on this server.", 503)
-    resolved_redirect = redirect_uri or f"{settings.backend_url.rstrip('/')}/api/v1/integrations/{provider}/callback"
-    return client_id, client_secret, resolved_redirect
-
-
-def pkce_pair() -> tuple[str, str]:
-    verifier = secrets.token_urlsafe(48)
-    digest = hashlib.sha256(verifier.encode("ascii")).digest()
-    challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
-    return verifier, challenge
-
-
-def create_state_token(
-    *,
-    user: User,
-    provider: str,
-    code_verifier: str | None = None,
-    issued_at: datetime | None = None,
-) -> str:
-    issued = issued_at or now()
-    payload: dict[str, object] = {
-        "sub": str(user.id),
-        "workspace_id": str(user.workspace_id) if user.workspace_id else None,
-        "purpose": JWT_PURPOSE_OAUTH_STATE,
-        "provider": provider,
-        "jti": str(uuid4()),
-        "iat": issued,
-        "exp": issued + OAUTH_STATE_WINDOW,
-    }
-    if code_verifier:
-        payload["cv"] = code_verifier
-    return encode(payload)
-
-
-def decode_state_token(state: str, expected_provider: str) -> tuple[UUID, UUID | None, str | None]:
-    payload = decode(
-        state,
-        JWT_PURPOSE_OAUTH_STATE,
-        status_code=400,
-        message="Invalid or expired OAuth state.",
+    resolved_redirect = (
+        redirect_uri or f"{settings.backend_url.rstrip('/')}/api/v1/integrations/{provider}/callback"
     )
-    if payload.get("provider") != expected_provider:
-        raise AuthServiceError("Invalid or expired OAuth state.", 400)
-    try:
-        user_id = UUID(str(payload["sub"]))
-        ws_raw = payload.get("workspace_id")
-        workspace_id = UUID(str(ws_raw)) if ws_raw else None
-    except ValueError as exc:
-        raise AuthServiceError("Invalid or expired OAuth state.", 400) from exc
-    cv = payload.get("cv")
-    return user_id, workspace_id, str(cv) if isinstance(cv, str) else None
+    return client_id, client_secret, resolved_redirect

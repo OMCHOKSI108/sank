@@ -24,7 +24,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logger.warning("API is running without a database connection")
     elif settings.environment.lower() != "test":
         try:
-            upgrade_database()
+            if settings.auto_run_migrations:
+                upgrade_database()
+            else:
+                logger.info("AUTO_RUN_MIGRATIONS is false; skipping startup Alembic upgrade")
             seed_database()
         except Exception:
             logger.exception("Database startup setup failed; refusing to start")

@@ -11,7 +11,7 @@ This document describes the implemented database schema and the rules for future
 - Session factory: `backend/app/db/session.py::SessionLocal`
 - Connection string: loaded from `backend/.env` through `DATABASE_URL`
 - Migrations: Alembic configuration in `backend/alembic.ini`, migrations in `backend/migrations/versions/`
-- Startup migrations: `backend/app/db/migrations.py::upgrade_database()` applies pending migrations before the API starts serving requests and preserves the application's existing logging configuration
+- Startup migrations: `backend/app/db/migrations.py::upgrade_database()` runs on boot only when `AUTO_RUN_MIGRATIONS=true` (defaults to `false` to prevent multi-worker migration races)
 
 ## `users` table
 
@@ -207,6 +207,18 @@ uv run alembic downgrade -1
 - `workspace_members` (`backend/app/db/models/workspace_member.py`): stores `id`, `workspace_id`, `user_id`, `role`, `joined_at`, `profile_setup_started_at`, `workspace_joined_at`, and unique constraint `uq_workspace_members_workspace_user`.
 - `workspace_invitations` (`backend/app/db/models/workspace_invitation.py`): stores `id`, `workspace_id`, `invited_by`, `email`, `role`, `token_hash` (unique via `idx_workspace_invitations_token`), `expires_at`, `sent_at`, `accepted_at`, `revoked_at`, and timestamps.
 - `users` onboarding/profile extensions: `secondary_email`, `profile_photo`, `workspace_name`, `workspace_slug` (unique via `idx_users_workspace_slug`), `industry`, `company_size`, `primary_use_case`, `onboarding_completed_at`, `integrations_setup_completed_at`, `integrations_skipped_at`, `workspace_id` (FK to `workspaces.id`), `first_login_at`, `last_login_at`, `login_count`.
-- `user_integrations` extensions: `workspace_id` (FK to `workspaces.id`, indexed via `idx_user_integrations_workspace_id`), `connected_at`, and `last_synced_at`.
+- `user_integrations` extensions: `workspace_id` (FK to `workspaces.id`, NOT NULL after `0011` backfill, indexed via `idx_user_integrations_workspace_id` and composite `idx_user_integrations_ws_user_provider`), `connected_at`, and `last_synced_at`.
+
+## Schema hardening & Discord guild configs (`0011`)
+
+- `user_integrations`:
+  - Backfills `NULL` `workspace_id` values from `users.workspace_id`, fails if orphans remain, and enforces `workspace_id NOT NULL`.
+  - Adds `idx_user_integrations_ws_user_provider` composite index on `(workspace_id, user_id, provider)`.
+  - Adds `ck_user_integrations_provider` (`notion`, `slack`, `google_chat`, `google_workspace`, `outlook`, `discord`, `clickup`) and `ck_user_integrations_status` (`connected`, `expired`, `revoked`, `error`, `disconnected`).
+- `workspace_members`: adds `ck_workspace_members_role` (`admin`, `team_member`).
+- `workspace_invitations`: adds `ck_workspace_invitations_role` (`admin`, `team_member`), `ck_workspace_invitations_email_nonempty` (`length(trim(email)) > 3`), and `ck_workspace_invitations_token_hash_len` (`length(token_hash) = 64`).
+- `discord_guild_configs` (`backend/app/db/models/discord_guild.py`):
+  - Columns: `id` (UUID PK), `workspace_id` (UUID FK `workspaces.id` ON DELETE CASCADE, NOT NULL), `guild_id` (`String(32)`, UNIQUE via `uq_discord_guild_configs_guild_id`, NOT NULL), `guild_name` (`String(255)`), `installed_by_user_id` (UUID FK `users.id` ON DELETE SET NULL), `allowed_channel_ids` (`JSONB`/`JSON`, default `[]`), `sync_cursors` (`JSONB`/`JSON`, default `{}`), `is_active` (`Boolean`, default `true`), `created_at`, `updated_at` (`TimestampMixin`).
+  - Index: `idx_discord_guild_configs_workspace_id` on `workspace_id`.
 
 **Last updated:** 2026-12-30

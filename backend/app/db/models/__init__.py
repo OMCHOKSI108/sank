@@ -1,3 +1,4 @@
+from app.db.models.discord_guild import DiscordGuildConfig
 from app.db.models.otp_code import OtpCode
 from app.db.models.refresh_token import RefreshToken
 from app.db.models.role import Role
@@ -7,4 +8,14 @@ from app.db.models.workspace import Workspace
 from app.db.models.workspace_invitation import WorkspaceInvitation
 from app.db.models.workspace_member import WorkspaceMember
 
-__all__ = ["OtpCode", "RefreshToken", "Role", "User", "UserIntegration", "Workspace", "WorkspaceInvitation", "WorkspaceMember"]
+__all__ = [
+    "DiscordGuildConfig",
+    "OtpCode",
+    "RefreshToken",
+    "Role",
+    "User",
+    "UserIntegration",
+    "Workspace",
+    "WorkspaceInvitation",
+    "WorkspaceMember",
+]

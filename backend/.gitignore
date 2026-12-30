@@ -1,10 +1,32 @@
+# Virtual environments & secrets
 .venv/
+.env
+.env.*
+!.env.example
+
+# Python bytecode, build & packaging artifacts
 __pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# Test, lint, typecheck & coverage caches
 .pytest_cache/
 .ruff_cache/
-.venv/
-*.egg-info/
-.env
-*.py[cod]
-*.db
+.mypy_cache/
+.coverage
+htmlcov/
 
+# Local databases, logs & temp files
+*.db
+*.sqlite
+*.log
+*.tmp
+
+# IDE & OS metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

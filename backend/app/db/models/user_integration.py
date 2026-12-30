@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -20,6 +21,12 @@ from app.db.base import Base, TimestampMixin
 if TYPE_CHECKING:
     from app.db.models.user import User
 
+_PROVIDER_CHECK = (
+    "provider IN ('notion', 'slack', 'google_chat', 'google_workspace', "
+    "'outlook', 'discord', 'clickup')"
+)
+_STATUS_CHECK = "status IN ('connected', 'expired', 'revoked', 'error', 'disconnected')"
+
 
 class UserIntegration(Base, TimestampMixin):
     __tablename__ = "user_integrations"
@@ -27,14 +34,21 @@ class UserIntegration(Base, TimestampMixin):
         Index("idx_user_integrations_user_id", "user_id"),
         Index("idx_user_integrations_workspace_id", "workspace_id"),
         Index("idx_user_integrations_provider", "provider"),
+        Index("idx_user_integrations_ws_user_provider", "workspace_id", "user_id", "provider"),
         UniqueConstraint("user_id", "provider", name="uq_user_integrations_user_provider"),
+        CheckConstraint(_PROVIDER_CHECK, name="ck_user_integrations_provider"),
+        CheckConstraint(_STATUS_CHECK, name="ck_user_integrations_status"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
-    workspace_id: Mapped[UUID | None] = mapped_column(
+    workspace_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("workspaces.id", name="fk_user_integrations_workspace_id_workspaces", ondelete="CASCADE"),
-        nullable=True,
+        ForeignKey(
+            "workspaces.id",
+            name="fk_user_integrations_workspace_id_workspaces",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
     )
     user_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -50,20 +64,14 @@ class UserIntegration(Base, TimestampMixin):
     access_token_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     refresh_token_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     token_type: Mapped[str] = mapped_column(
-        String(32),
-        nullable=False,
-        default="Bearer",
-        server_default="Bearer",
+        String(32), nullable=False, default="Bearer", server_default="Bearer"
     )
     scopes: Mapped[str | None] = mapped_column(Text, nullable=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     connected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(
-        String(32),
-        nullable=False,
-        default="connected",
-        server_default="connected",
+        String(32), nullable=False, default="connected", server_default="connected"
     )
     extra_metadata: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),

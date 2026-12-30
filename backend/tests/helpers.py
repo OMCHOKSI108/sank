@@ -1,10 +1,13 @@
 from urllib.parse import parse_qs, urlparse
+from uuid import uuid4
 
 import pytest
 from sqlalchemy.orm import Session
 
 from app.core.security import password_context
 from app.db.models.user import User
+from app.db.models.workspace import Workspace
+from app.db.models.workspace_member import WorkspaceMember
 from app.schemas.user import LoginResponse
 from app.services.auth.token_service import create_access_token, issue_auth_tokens
 from app.services.role.role_service import get_or_create_role
@@ -76,6 +79,34 @@ def patch_otp(monkeypatch: pytest.MonkeyPatch, code: str = "123456") -> None:
         "app.services.otp.otp_policy.generate_otp",
         lambda: code,
     )
+
+
+def create_workspace_for_user(
+    db: Session,
+    user: User,
+    *,
+    role: str = "admin",
+    slug: str | None = None,
+    name: str = "Sank Test Workspace",
+) -> Workspace:
+    ws_slug = slug or f"ws-{uuid4().hex[:10]}"
+    workspace = Workspace(
+        name=name,
+        company_name="Sank Inc",
+        slug=ws_slug,
+        industry="Software",
+        company_size="1-10",
+        primary_use_case="engineering",
+        created_by=user.id,
+    )
+    db.add(workspace)
+    db.flush()
+    user.workspace_id = workspace.id
+    db.add(WorkspaceMember(workspace_id=workspace.id, user_id=user.id, role=role))
+    db.commit()
+    db.refresh(workspace)
+    db.refresh(user)
+    return workspace
 
 
 def extract_magic_token(magic_url: str) -> str:

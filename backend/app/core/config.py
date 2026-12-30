@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     debug: bool
     log_level: str
     database_url: str
+    auto_run_migrations: bool = False
     jwt_secret: str
     jwt_algorithm: str
     jwt_verification_expire_minutes: int
@@ -26,10 +27,12 @@ class Settings(BaseSettings):
     smtp_from_name: str
     smtp_from_email: str
     integration_encryption_key: str = ""
+    discord_app_id: str = ""
     discord_client_id: str = ""
     discord_client_secret: str = ""
     discord_redirect_uri: str = ""
     discord_bot_token: str = ""
+    discord_public_key: str = ""
     clickup_client_id: str = ""
     clickup_client_secret: str = ""
     clickup_redirect_uri: str = ""

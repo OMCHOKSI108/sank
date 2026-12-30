@@ -2,19 +2,23 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Uuid
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
-    from app.db.models.user import User
     from app.db.models.workspace import Workspace
 
 
 class WorkspaceInvitation(Base, TimestampMixin):
     __tablename__ = "workspace_invitations"
-    __table_args__ = (Index("idx_workspace_invitations_token", "token_hash", unique=True),)
+    __table_args__ = (
+        Index("idx_workspace_invitations_token", "token_hash", unique=True),
+        CheckConstraint("role IN ('admin', 'team_member')", name="ck_workspace_invitations_role"),
+        CheckConstraint("length(trim(email)) > 3", name="ck_workspace_invitations_email_nonempty"),
+        CheckConstraint("length(token_hash) = 64", name="ck_workspace_invitations_token_hash_len"),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     workspace_id: Mapped[UUID] = mapped_column(
