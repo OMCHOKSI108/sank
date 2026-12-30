@@ -8,12 +8,8 @@ import {
   CheckCircle2,
   ChevronRight,
   Copy,
-  ExternalLink,
   Loader2,
-  MoreHorizontal,
-  RotateCw,
   ShieldCheck,
-  Unplug,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -24,95 +20,17 @@ import {
   listIntegrations,
   type IntegrationSummary,
 } from '@/lib/authApi';
-import { ProviderIcon } from './ProviderIcons';
+import {
+  ALL_PLATFORMS,
+  PLATFORM_GROUPS,
+  TOTAL_PLATFORMS,
+  type PlatformItem,
+  type ProviderId,
+  type UiState,
+} from './integrationCatalog';
+import IntegrationRow from './IntegrationRow';
 import SyncRingLoader from './SyncRingLoader';
 import styles from './integrations-setup.module.css';
-
-type ProviderId =
-  | 'notion'
-  | 'slack'
-  | 'outlook'
-  | 'clickup'
-  | 'google_chat'
-  | 'google_workspace'
-  | 'discord';
-
-type UiState = 'not_connected' | 'connecting' | 'connected' | 'failed' | 'expired';
-
-interface PlatformItem {
-  id: ProviderId;
-  name: string;
-  permission: 'Read & Post' | 'Read & Write';
-  description: string;
-}
-
-interface PlatformGroup {
-  category: string;
-  items: PlatformItem[];
-}
-
-const PLATFORM_GROUPS: PlatformGroup[] = [
-  {
-    category: 'Communication',
-    items: [
-      {
-        id: 'slack',
-        name: 'Slack',
-        permission: 'Read & Post',
-        description: 'Reads channels & threads · Posts AI replies and workflow updates',
-      },
-      {
-        id: 'google_chat',
-        name: 'Google Chat',
-        permission: 'Read & Post',
-        description: 'Reads spaces & messages · Sends summaries and task alerts',
-      },
-      {
-        id: 'discord',
-        name: 'Discord',
-        permission: 'Read & Post',
-        description: 'Reads server channels & threads · Posts AI responses and announcements',
-      },
-    ],
-  },
-  {
-    category: 'Email & Calendar',
-    items: [
-      {
-        id: 'google_workspace',
-        name: 'Google Workspace',
-        permission: 'Read & Post',
-        description: 'Reads Gmail, Drive & Calendar · Drafts emails and creates events',
-      },
-      {
-        id: 'outlook',
-        name: 'Outlook',
-        permission: 'Read & Post',
-        description: 'Reads mail & calendar events · Sends replies and schedules invites',
-      },
-    ],
-  },
-  {
-    category: 'Docs & Tasks',
-    items: [
-      {
-        id: 'notion',
-        name: 'Notion',
-        permission: 'Read & Write',
-        description: 'Reads pages & databases · Creates and updates docs with AI output',
-      },
-      {
-        id: 'clickup',
-        name: 'ClickUp',
-        permission: 'Read & Write',
-        description: 'Reads tasks, lists & comments · Creates tasks and posts status updates',
-      },
-    ],
-  },
-];
-
-const ALL_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
-const TOTAL_PLATFORMS = ALL_PLATFORMS.length;
 
 function IntegrationsSetupInner() {
   const router = useRouter();
@@ -149,12 +67,8 @@ function IntegrationsSetupInner() {
 
   useEffect(() => {
     Promise.all([getMe(), listIntegrations()])
-      .then(([, items]) => {
-        setRecords(items);
-      })
-      .catch(() => {
-        router.replace('/auth?mode=signin');
-      })
+      .then(([, items]) => setRecords(items))
+      .catch(() => router.replace('/auth?mode=signin'))
       .finally(() => setLoading(false));
   }, [router, providerParam, statusParam]);
 
@@ -166,23 +80,13 @@ function IntegrationsSetupInner() {
   }, [openMenuId]);
 
   const resolveState = (item: PlatformItem): { state: UiState; accountLabel: string | null } => {
-    if (connectingId === item.id) {
-      return { state: 'connecting', accountLabel: null };
-    }
-    if (failedProviders[item.id]) {
-      return { state: 'failed', accountLabel: null };
-    }
+    if (connectingId === item.id) return { state: 'connecting', accountLabel: null };
+    if (failedProviders[item.id]) return { state: 'failed', accountLabel: null };
     const found = records.find((r) => r.provider === item.id);
-    if (found) {
-      if (found.status === 'expired') {
-        return { state: 'expired', accountLabel: null };
-      }
-      if (found.status === 'error') {
-        return { state: 'failed', accountLabel: null };
-      }
-      if (found.status === 'connected') {
-        return { state: 'connected', accountLabel: found.provider_username || null };
-      }
+    if (found?.status === 'expired') return { state: 'expired', accountLabel: null };
+    if (found?.status === 'error') return { state: 'failed', accountLabel: null };
+    if (found?.status === 'connected') {
+      return { state: 'connected', accountLabel: found.provider_username || null };
     }
     return { state: 'not_connected', accountLabel: null };
   };
@@ -247,9 +151,7 @@ function IntegrationsSetupInner() {
     }
   };
 
-  if (loading) {
-    return <SyncRingLoader />;
-  }
+  if (loading) return <SyncRingLoader />;
 
   const connectedCount = records.filter((r) => r.status === 'connected').length;
   const activePlatform = connectingId ? ALL_PLATFORMS.find((p) => p.id === connectingId) : null;
@@ -308,9 +210,7 @@ function IntegrationsSetupInner() {
               ) : (
                 <>
                   <ShieldCheck size={14} aria-hidden="true" />
-                  <span>
-                    0 of {TOTAL_PLATFORMS} connected · Encrypted OAuth · Permission-aware
-                  </span>
+                  <span>0 of {TOTAL_PLATFORMS} connected · Encrypted OAuth · Permission-aware</span>
                 </>
               )}
             </span>
@@ -323,123 +223,19 @@ function IntegrationsSetupInner() {
                 <ul className={styles.list}>
                   {group.items.map((item) => {
                     const { state, accountLabel } = resolveState(item);
-                    const isConnected = state === 'connected';
-                    const isConnecting = state === 'connecting';
-                    const isFailedOrExpired = state === 'failed' || state === 'expired';
-                    const menuOpen = openMenuId === item.id;
-
                     return (
-                      <li key={item.id} className={styles.row}>
-                        <span className={styles.iconBox}>
-                          <ProviderIcon provider={item.id} />
-                        </span>
-
-                        <div className={styles.meta}>
-                          <div className={styles.titleLine}>
-                            <strong>{item.name}</strong>
-                            <span
-                              className={styles.permissionPill}
-                              title="AI drafts stay private until you confirm or enable a workflow"
-                            >
-                              {item.permission}
-                            </span>
-                            {isConnected && accountLabel && (
-                              <span className={styles.accountTag}>{accountLabel}</span>
-                            )}
-                            {state === 'expired' && (
-                              <span className={styles.errorTag}>Connection expired</span>
-                            )}
-                            {state === 'failed' && (
-                              <span className={styles.errorTag}>Connection failed</span>
-                            )}
-                          </div>
-                          <p className={styles.scopeText}>{item.description}</p>
-                        </div>
-
-                        <div className={styles.actions}>
-                          {isConnected ? (
-                            <div className={styles.connectedWrap}>
-                              <span className={styles.connectedBadge}>
-                                <span className={styles.greenDot} aria-hidden="true" />
-                                Connected
-                              </span>
-                              <div className={styles.menuContainer}>
-                                <button
-                                  type="button"
-                                  className={styles.overflowBtn}
-                                  aria-label={`Manage ${item.name} connection`}
-                                  aria-expanded={menuOpen}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setOpenMenuId(menuOpen ? null : item.id);
-                                  }}
-                                >
-                                  <MoreHorizontal size={15} aria-hidden="true" />
-                                </button>
-                                {menuOpen && (
-                                  <div
-                                    className={styles.dropdownMenu}
-                                    role="menu"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <button
-                                      type="button"
-                                      role="menuitem"
-                                      className={styles.menuItem}
-                                      onClick={() => handleConnect(item.id)}
-                                    >
-                                      <ExternalLink size={13} aria-hidden="true" />
-                                      <span>Manage permissions</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      role="menuitem"
-                                      className={`${styles.menuItem} ${styles.menuItemDanger}`}
-                                      onClick={() => handleDisconnect(item.id)}
-                                    >
-                                      <Unplug size={13} aria-hidden="true" />
-                                      <span>Disconnect</span>
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          ) : isFailedOrExpired ? (
-                            <div className={styles.failedActions}>
-                              <button
-                                type="button"
-                                className={styles.connectBtn}
-                                disabled={isConnecting || submitting}
-                                onClick={() => handleConnect(item.id)}
-                              >
-                                <RotateCw size={13} aria-hidden="true" />
-                                <span>Retry</span>
-                              </button>
-                              <button
-                                type="button"
-                                className={styles.approvalBtn}
-                                onClick={handleCopySetupLink}
-                              >
-                                <span>Request admin approval</span>
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              className={styles.connectBtn}
-                              disabled={isConnecting || submitting}
-                              onClick={() => handleConnect(item.id)}
-                            >
-                              <span>{isConnecting ? 'Connecting…' : 'Connect'}</span>
-                              {isConnecting ? (
-                                <Loader2 size={14} className={styles.spin} aria-hidden="true" />
-                              ) : (
-                                <ExternalLink size={14} aria-hidden="true" />
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      </li>
+                      <IntegrationRow
+                        key={item.id}
+                        item={item}
+                        state={state}
+                        accountLabel={accountLabel}
+                        menuOpen={openMenuId === item.id}
+                        submitting={submitting}
+                        onToggleMenu={(id) => setOpenMenuId((cur) => (cur === id ? null : id))}
+                        onConnect={handleConnect}
+                        onDisconnect={handleDisconnect}
+                        onRequestApproval={handleCopySetupLink}
+                      />
                     );
                   })}
                 </ul>
@@ -459,29 +255,16 @@ function IntegrationsSetupInner() {
             <span>Back</span>
           </button>
 
-          {connectedCount > 0 ? (
-            <button
-              type="button"
-              className={styles.continueBtn}
-              disabled={submitting}
-              onClick={() => handleFinish(false)}
-            >
-              {submitting ? <Loader2 size={15} className={styles.spin} aria-hidden="true" /> : null}
-              <span>Continue to Sank</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={styles.continueBtn}
-              disabled={submitting}
-              onClick={() => handleFinish(true)}
-            >
-              {submitting ? <Loader2 size={15} className={styles.spin} aria-hidden="true" /> : null}
-              <span>Skip for now</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          )}
+          <button
+            type="button"
+            className={styles.continueBtn}
+            disabled={submitting}
+            onClick={() => handleFinish(connectedCount === 0)}
+          >
+            {submitting ? <Loader2 size={15} className={styles.spin} aria-hidden="true" /> : null}
+            <span>{connectedCount > 0 ? 'Continue to Sank' : 'Skip for now'}</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
         </footer>
 
         <div className={styles.microTrust}>

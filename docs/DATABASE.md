@@ -201,4 +201,12 @@ uv run alembic downgrade -1
 - `POST /auth/logout` accepts `RefreshTokenRequest` (`refresh_token`) and commits the token revocation.
 - `POST /auth/change-password` verifies `current_password`, rotates the password hash, clears pending reset/magic state, and revokes active refresh tokens.
 
-**Last updated:** 2026-12-22
+## Workspace, Onboarding & Integration tables (`0007`–`0010`)
+
+- `workspaces` (`backend/app/db/models/workspace.py`): stores `id`, `name`, `company_name`, `slug` (unique via `idx_workspaces_slug`), `industry`, `company_size`, `primary_use_case`, `created_by` (FK to `users.id`), and timestamps.
+- `workspace_members` (`backend/app/db/models/workspace_member.py`): stores `id`, `workspace_id`, `user_id`, `role`, `joined_at`, `profile_setup_started_at`, `workspace_joined_at`, and unique constraint `uq_workspace_members_workspace_user`.
+- `workspace_invitations` (`backend/app/db/models/workspace_invitation.py`): stores `id`, `workspace_id`, `invited_by`, `email`, `role`, `token_hash` (unique via `idx_workspace_invitations_token`), `expires_at`, `sent_at`, `accepted_at`, `revoked_at`, and timestamps.
+- `users` onboarding/profile extensions: `secondary_email`, `profile_photo`, `workspace_name`, `workspace_slug` (unique via `idx_users_workspace_slug`), `industry`, `company_size`, `primary_use_case`, `onboarding_completed_at`, `integrations_setup_completed_at`, `integrations_skipped_at`, `workspace_id` (FK to `workspaces.id`), `first_login_at`, `last_login_at`, `login_count`.
+- `user_integrations` extensions: `workspace_id` (FK to `workspaces.id`, indexed via `idx_user_integrations_workspace_id`), `connected_at`, and `last_synced_at`.
+
+**Last updated:** 2026-12-30

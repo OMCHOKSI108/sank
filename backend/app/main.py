@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.onboarding import router as onboarding_router
 from app.core.config import settings
 from app.core.logger import configure_logging, get_logger
 from app.db.migrations import upgrade_database
@@ -50,6 +51,7 @@ app.add_middleware(
 )
 app.include_router(api_router, prefix="/api")
 app.include_router(auth_router)
+app.include_router(onboarding_router)
 
 
 @app.get("/", tags=["health"])
