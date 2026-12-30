@@ -5,7 +5,8 @@ from __future__ import annotations
 import math
 from uuid import UUID
 
-from sqlalchemy import select
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import Float, bindparam, select
 from sqlalchemy.orm import Session
 
 from app.db.models.context_memory import ContextMemory
@@ -61,7 +62,9 @@ def search_indexed_memories(
         stmt = stmt.where(ContextMemory.owner_user_id == owner_user_id)
 
     if db.get_bind().dialect.name == "postgresql":
-        distance = ContextMemory.embedding.cosine_distance(query_embedding).label("distance")
+        distance = ContextMemory.embedding.op("<=>", return_type=Float)(
+            bindparam("qvec", value=query_embedding, type_=Vector(len(query_embedding)))
+        ).label("distance")
         rows = db.execute(
             stmt.add_columns(distance).order_by(distance.asc()).limit(clamped)
         ).all()

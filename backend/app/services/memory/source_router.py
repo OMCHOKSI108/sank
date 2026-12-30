@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 from app.core.logger import get_logger
 from app.services.memory.nvidia_llm import complete_json
@@ -94,6 +95,7 @@ async def route_sources(question: str, sources: list[ActiveSource]) -> RouterDec
     ]
     allowed_map = {s.provider: s for s in eligible}
 
+    t0 = time.monotonic()
     try:
         raw = await complete_json(
             schema_name="RouterDecision",
@@ -103,9 +105,15 @@ async def route_sources(question: str, sources: list[ActiveSource]) -> RouterDec
         )
         decision = RouterDecision.model_validate(raw)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("Dynamic source router failed (%s); falling back to pgvector.", exc)
+        latency_ms = round((time.monotonic() - t0) * 1000)
+        logger.warning(
+            "Dynamic source router fallback in %dms (reason=%s); using enabled indexed sources.",
+            latency_ms,
+            type(exc).__name__,
+        )
         return _fallback_all_indexed(eligible, question)
 
+    latency_ms = round((time.monotonic() - t0) * 1000)
     sanitized: list[SourceSelection] = []
     seen: set[str] = set()
     for sel in decision.selected:
@@ -116,5 +124,14 @@ async def route_sources(question: str, sources: list[ActiveSource]) -> RouterDec
         sanitized.append(sel)
 
     if decision.needs_sources and not sanitized:
+        logger.warning(
+            "Dynamic source router fallback in %dms (reason=no_valid_providers).",
+            latency_ms,
+        )
         return _fallback_all_indexed(eligible, question)
+    logger.info(
+        "Dynamic source router completed in %dms (selected=%s).",
+        latency_ms,
+        [s.provider for s in sanitized],
+    )
     return RouterDecision(needs_sources=decision.needs_sources, selected=sanitized)

@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     llm_provider: str = "nvidia"
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
     llm_base_url: str = ""
     llm_api_key: str = ""
     llm_router_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
@@ -62,7 +64,9 @@ class Settings(BaseSettings):
     embedding_api_key: str = ""
     embedding_model: str = "nvidia/nemotron-3.5-embed-1b"
     embedding_dim: int = Field(default=1024, ge=1, le=8192)
-    embedding_send_input_type: bool = True
+    embedding_send_input_type: bool = False
+    embedding_send_truncate: bool = False
+    embedding_mrl_truncate: bool = False
     embedding_batch_size: int = Field(default=32, ge=1, le=256)
     llm_timeout_seconds: float = Field(default=30.0, gt=0.0, le=300.0)
     llm_max_retries: int = Field(default=2, ge=0, le=5)
@@ -84,7 +88,14 @@ class Settings(BaseSettings):
 
     @property
     def resolved_llm_api_key(self) -> str:
-        return (self.llm_api_key or self.nvidia_api_key).strip()
+        if self.llm_api_key.strip():
+            return self.llm_api_key.strip()
+        url = self.resolved_llm_base_url.lower()
+        if "openrouter.ai" in url:
+            return self.openrouter_api_key.strip()
+        if "127.0.0.1:11434" in url or "localhost:11434" in url:
+            return "ollama"
+        return self.nvidia_api_key.strip()
 
     @property
     def resolved_embedding_base_url(self) -> str:
@@ -92,7 +103,14 @@ class Settings(BaseSettings):
 
     @property
     def resolved_embedding_api_key(self) -> str:
-        return (self.embedding_api_key or self.nvidia_api_key).strip()
+        if self.embedding_api_key.strip():
+            return self.embedding_api_key.strip()
+        url = self.resolved_embedding_base_url.lower()
+        if "openrouter.ai" in url:
+            return self.openrouter_api_key.strip()
+        if "127.0.0.1:11434" in url or "localhost:11434" in url:
+            return "ollama"
+        return self.nvidia_api_key.strip()
 
 
 settings = Settings()

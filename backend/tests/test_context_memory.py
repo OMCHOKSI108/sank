@@ -148,6 +148,7 @@ def test_nvidia_embeddings_payload_and_base_url_normalization(monkeypatch: pytes
     monkeypatch.setattr("app.core.config.settings.embedding_api_key", "")
     monkeypatch.setattr("app.core.config.settings.embedding_dim", 1024)
     monkeypatch.setattr("app.core.config.settings.embedding_send_input_type", True)
+    monkeypatch.setattr("app.core.config.settings.embedding_send_truncate", True)
     monkeypatch.setattr("app.services.memory.nvidia_embeddings.httpx.AsyncClient", FakeClient)
 
     assert len(asyncio.run(nvidia_embeddings.embed_passages(["doc"]))[0]) == 1024
