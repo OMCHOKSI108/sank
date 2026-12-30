@@ -221,13 +221,14 @@ uv run alembic downgrade -1
   - Columns: `id` (UUID PK), `workspace_id` (UUID FK `workspaces.id` ON DELETE CASCADE, NOT NULL), `guild_id` (`String(32)`, UNIQUE via `uq_discord_guild_configs_guild_id`, NOT NULL), `guild_name` (`String(255)`), `installed_by_user_id` (UUID FK `users.id` ON DELETE SET NULL), `allowed_channel_ids` (`JSONB`/`JSON`, default `[]`), `sync_cursors` (`JSONB`/`JSON`, default `{}`), `is_active` (`Boolean`, default `true`), `created_at`, `updated_at` (`TimestampMixin`).
   - Index: `idx_discord_guild_configs_workspace_id` on `workspace_id`.
 
-## `pgvector` & `context_memories` (`0012`)
+## `pgvector`, `source_definitions` & `context_memories` (`0012`)
 
 - Extension: `CREATE EXTENSION IF NOT EXISTS vector` (PostgreSQL `pgvector` 0.8.7).
+- `source_definitions` (`backend/app/db/models/source_definition.py`): DB catalog driving the LLM source router with zero hardcoded source lists (`id`, `provider` unique, `display_name`, `description`, `routing_keywords` JSONB/JSON, `supports_indexed_memory`, `supports_live_fetch`, `is_enabled`, timestamps). Seeded idempotently for `discord`, `clickup`, `notion`, `slack`, `google_chat`, `google_workspace`, `outlook` (`supports_live_fetch=true` for `discord` & `clickup`).
+- `user_integrations` extensions: drops `ck_user_integrations_provider`, adds FK `fk_user_integrations_provider_source_definitions` (`provider -> source_definitions.provider`), plus `rag_enabled` (default `true`), `live_query_enabled` (default `true`), `last_indexed_at` (`DateTime(tz)`), and `sync_cursor` (JSONB/JSON, default `{}`).
 - `context_memories` (`backend/app/db/models/context_memory.py`):
-  - Columns: `id` (UUID PK), `workspace_id` (UUID FK `workspaces.id` ON DELETE CASCADE, NOT NULL), `owner_user_id` (UUID FK `users.id` ON DELETE CASCADE, NOT NULL), `source` (`String(32)`, NOT NULL), `external_id` (`String(128)`, NOT NULL), `guild_id` (`String(32)`), `channel_id` (`String(32)`), `content` (`Text`, NOT NULL), `chunk_index` (`Integer`, default `0`), `extra_metadata` (`JSONB`/`JSON`, default `{}`), `embedding` (`vector(768)` on PostgreSQL / `JSON` on SQLite — matches local Ollama `nomic-embed-text:latest`), `created_at`, `updated_at` (`TimestampMixin`).
-  - Check constraint: `ck_context_memories_source` (`discord`, `clickup`, `notion`, `slack`, `manual`).
-  - Unique constraint: `uq_context_memories_owner_source_ext` on `(workspace_id, owner_user_id, source, external_id)`.
-  - Indexes: `idx_context_memories_ws_owner`, `idx_context_memories_ws_channel`, and PostgreSQL HNSW index `idx_context_memories_embedding_hnsw` (`vector_cosine_ops`).
+  - Columns: `id` (UUID PK), `workspace_id` (UUID FK `workspaces.id` ON DELETE CASCADE, NOT NULL), `owner_user_id` (UUID FK `users.id` ON DELETE CASCADE, NOT NULL), `source_provider` (`String(50)` FK `source_definitions.provider` ON DELETE RESTRICT, NOT NULL), `external_source_id` (`String(128)`), `external_container_id` (`String(128)`), `external_item_id` (`String(255)`, NOT NULL), `chunk_index` (`Integer`, default `0`), `content` (`Text`, NOT NULL), `metadata_json` (`JSONB`/`JSON`, default `{}`), `embedding_model` (`String(128)`, NOT NULL), `embedding` (`vector(1024)` on PostgreSQL / `JSON` on SQLite — matches `EMBEDDING_DIM=1024`), `created_at`, `updated_at`.
+  - Unique constraint: `uq_context_memories_upsert` on `(workspace_id, owner_user_id, source_provider, external_item_id, chunk_index)`.
+  - Indexes: `idx_context_memories_rbac` on `(workspace_id, owner_user_id, source_provider, embedding_model)` and PostgreSQL HNSW index `idx_context_memories_embedding_hnsw` (`vector_cosine_ops`).
 
 **Last updated:** 2026-12-30

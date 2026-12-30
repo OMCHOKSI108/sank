@@ -3,10 +3,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models.discord_guild import DiscordGuildConfig
+from app.db.models.source_definition import SourceDefinition
 from app.db.models.user_integration import UserIntegration
 from app.db.models.workspace import Workspace
 from app.db.models.workspace_invitation import WorkspaceInvitation
@@ -46,6 +48,7 @@ def test_rbac_dependencies_enforce_superadmin_and_workspace_admin(db: Session) -
 
 
 def test_db_check_and_unique_constraints(db: Session) -> None:
+    db.execute(text("PRAGMA foreign_keys = ON"))
     user = create_user(db)
     ws = create_workspace_for_user(db, user, role="admin")
 
@@ -62,6 +65,9 @@ def test_db_check_and_unique_constraints(db: Session) -> None:
         )
         db.flush()
     db.rollback()
+    db.execute(text("PRAGMA foreign_keys = ON"))
+    db.add(SourceDefinition(provider="discord", display_name="Discord", description="chat"))
+    db.commit()
 
     with pytest.raises(IntegrityError):
         db.add(

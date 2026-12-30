@@ -50,6 +50,13 @@ def _defer(*, ephemeral: bool = True) -> dict[str, Any]:
     return {"type": DISCORD_RESPONSE_DEFERRED_CHANNEL_MESSAGE, "data": data}
 
 
+def _is_share_enabled(data: dict[str, Any]) -> bool:
+    for opt in data.get("options") or []:
+        if str(opt.get("name") or "").lower() == "share":
+            return bool(opt.get("value"))
+    return False
+
+
 def handle_interaction(payload: dict[str, Any]) -> dict[str, Any]:
     """Handle incoming Discord webhook interactions (PING and slash commands)."""
     kind = payload.get("type")
@@ -63,6 +70,6 @@ def handle_interaction(payload: dict[str, Any]) -> dict[str, Any]:
     if name == "ping":
         return _reply("Pong from Sank Discord bot.")
     if name == "sank":
-        # Deferred ephemeral ack within Discord's 3-second deadline; RAG follow-up lands in Phase 2.
-        return _defer(ephemeral=True)
+        # Ephemeral deferred ack by default unless `share: true` is passed.
+        return _defer(ephemeral=not _is_share_enabled(data))
     return _reply(f"Unknown command: /{name}")

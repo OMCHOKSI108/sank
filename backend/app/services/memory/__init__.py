@@ -1,19 +1,26 @@
-"""Context memory and RAG service exports."""
+"""Context memory, dynamic source routing, and RAG service exports."""
 
-from app.services.memory.chunking import chunk_text
-from app.services.memory.memory_service import (
-    find_user_by_discord_id,
-    ingest_discord_channel,
-    list_member_memories,
-    query_memory,
-    resolve_member_in_workspace,
+from app.services.memory.chunk_repository import (
+    delete_memories_for_integration,
+    list_chunks,
 )
+from app.services.memory.chunker import chunk_text, group_discord_messages
+from app.services.memory.ingestion_service import sync_source
+from app.services.memory.query_service import answer_query
+from app.services.memory.source_repository import (
+    get_active_sources,
+    update_source_toggles,
+)
+from app.services.memory.source_router import route_sources
 
 __all__ = [
+    "answer_query",
     "chunk_text",
-    "find_user_by_discord_id",
-    "ingest_discord_channel",
-    "list_member_memories",
-    "query_memory",
-    "resolve_member_in_workspace",
+    "delete_memories_for_integration",
+    "get_active_sources",
+    "group_discord_messages",
+    "list_chunks",
+    "route_sources",
+    "sync_source",
+    "update_source_toggles",
 ]

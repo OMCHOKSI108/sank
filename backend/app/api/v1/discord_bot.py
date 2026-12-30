@@ -42,7 +42,7 @@ async def discord_interactions(
         raise HTTPException(status_code=400, detail="Invalid JSON payload.") from exc
     cmd_name = str((payload.get("data") or {}).get("name") or "").lower()
     if payload.get("type") == DISCORD_INTERACTION_COMMAND and cmd_name == "sank":
-        background_tasks.add_task(discord_bot_service.fulfill_sank_command, payload)
+        discord_bot_service.dispatch_sank_query(background_tasks, payload)
     return handle_interaction(payload)
 
 

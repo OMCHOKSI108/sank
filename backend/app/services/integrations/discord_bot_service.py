@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from fastapi import BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,7 +16,8 @@ from app.db.models.workspace import Workspace
 from app.db.session import SessionLocal
 from app.integrations.discord.bot_client import DiscordBotClient
 from app.repositories import discord_guild_repository
-from app.services.memory import find_user_by_discord_id, query_memory
+from app.services.memory.query_service import answer_query
+from app.services.memory.source_repository import find_user_by_discord_id
 from service_constants import DISCORD_REPLY_MAX_CHARS
 
 logger = get_logger(__name__)
@@ -74,8 +76,13 @@ def _extract_discord_user_id(payload: dict[str, Any]) -> str:
     return str(member_user.get("id") or direct_user.get("id") or "").strip()
 
 
+def dispatch_sank_query(background_tasks: BackgroundTasks, payload: dict[str, Any]) -> None:
+    """Single dispatch seam for /sank queries (FastAPI BackgroundTasks; swap to Celery later)."""
+    background_tasks.add_task(fulfill_sank_command, payload)
+
+
 async def fulfill_sank_command(payload: dict[str, Any]) -> None:
-    """Resolve Discord caller -> (workspace_id, owner_user_id), run RAG, edit ephemeral reply."""
+    """Resolve Discord caller -> (workspace_id, owner_user_id), run RAG, PATCH @original."""
     app_id = str(payload.get("application_id") or settings.discord_app_id).strip()
     interaction_token = str(payload.get("token") or "").strip()
     if not app_id or not interaction_token:
@@ -111,7 +118,7 @@ async def fulfill_sank_command(payload: dict[str, Any]) -> None:
                 if owner_id is None:
                     reply = "Link your Discord account in Sank before running /sank."
                 else:
-                    result = await query_memory(
+                    result = await answer_query(
                         db,
                         workspace_id=guild.workspace_id,
                         owner_user_id=owner_id,

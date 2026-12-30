@@ -19,6 +19,7 @@ from app.integrations.http_utils import request_with_retry
 from app.repositories import integration_repository
 from app.services.integrations.oauth_profiles import fetch_profile
 from app.services.integrations.provider_registry import PROVIDER_SPECS, get_credentials
+from app.services.memory.chunk_repository import delete_memories_for_integration
 from app.services.otp.otp_policy import as_utc
 from service_constants import CLICKUP_PROVIDER, DISCORD_PROVIDER
 
@@ -168,5 +169,11 @@ async def disconnect_provider(db: Session, user: User, provider: str) -> None:
                 )
         except httpx.HTTPError as exc:
             logger.warning("%s token revoke failed for user %s: %s", spec.label, user.id, exc)
+    delete_memories_for_integration(
+        db,
+        workspace_id=user.workspace_id,
+        user_id=user.id,
+        provider=provider,
+    )
     integration_repository.delete_by_user_and_provider(db, user.id, provider)
     db.commit()
