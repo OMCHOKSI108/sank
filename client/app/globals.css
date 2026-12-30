@@ -1911,10 +1911,19 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-/* Global site-wide font override (preserving Navbar original font) */
+/* Global site-wide font override (preserving Navbar and dark-UI control readability) */
 html,
 body,
-body *:not([class^='w-icon-']):not([class*=' w-icon-']):not(header.nav-25_outer-wrap):not(header.nav-25_outer-wrap *) {
+body *:not([class^='w-icon-']):not([class*=' w-icon-']):not(header.nav-25_outer-wrap):not(header.nav-25_outer-wrap *):not([data-ui-font='sans']):not([data-ui-font='sans'] *) {
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+[data-ui-font='sans'],
+[data-ui-font='sans'] *:not([data-ui-font='serif']) {
+  font-family: var(--font-m-plus-2), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+
+[data-ui-font='serif'] {
   font-family: 'Times New Roman', Times, serif !important;
 }
 

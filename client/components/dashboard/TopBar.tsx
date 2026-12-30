@@ -1,37 +1,69 @@
 'use client';
 
-import { ChevronDown, ClipboardList, Clock, FileText, Inbox, Mic, Sparkles, SquareCheckBig, Video } from 'lucide-react';
+import Link from 'next/link';
+import { LogOut, Plug, UserPlus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { logout, type AuthUser } from '@/lib/authApi';
 
-const UTILITY_ICONS = [SquareCheckBig, Inbox, ClipboardList, Video, Mic, Clock, FileText];
+interface TopBarProps {
+  user?: AuthUser | null;
+}
 
-export default function TopBar() {
+export default function TopBar({ user }: TopBarProps) {
+  const router = useRouter();
+  const initials =
+    [user?.first_name?.[0], user?.last_name?.[0]]
+      .filter(Boolean)
+      .join('')
+      .toUpperCase() ||
+    user?.email?.[0]?.toUpperCase() ||
+    'S';
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace('/');
+  };
+
   return (
-    <header className="dash-topbar">
-      <div className="dash-topbar-center">
-        <div className="dash-search-pill">
-          <span>Search</span>
-          <span className="dash-search-kbd">Ctrl K</span>
-        </div>
-        <button type="button" className="dash-create-btn">
-          Create
-          <Sparkles size={15} color="#FB7185" />
-        </button>
+    <header className="dash-topbar" data-ui-font="sans">
+      <div className="dash-topbar-left">
+        <Link href="/" className="dash-brand-link">
+          <img src="/logo.png" alt="Sank" className="dash-brand-logo" />
+          <span className="dash-brand-text" data-ui-font="serif">
+            Sank
+          </span>
+        </Link>
       </div>
 
-      <div className="dash-topbar-right">
-        {UTILITY_ICONS.map((Icon, i) => (
-          <button type="button" key={i} className="dash-icon-btn" aria-label="Utility action">
-            <Icon size={16} />
-          </button>
-        ))}
+      <nav className="dash-topbar-nav" aria-label="Workspace navigation">
+        <Link href="/workspace-setup" className="dash-nav-action">
+          <UserPlus size={15} aria-hidden="true" />
+          <span>Invite members</span>
+        </Link>
+        <Link href="/member-setup/integrations" className="dash-nav-link">
+          <Plug size={15} aria-hidden="true" />
+          <span>Integrations</span>
+        </Link>
+      </nav>
 
-        <div className="dash-avatar-wrap">
-          <div className="dash-avatar">
-            OC
-            <span className="dash-avatar-dot" />
-          </div>
-          <ChevronDown size={14} color="#9ca3af" />
+      <div className="dash-topbar-right">
+        <div className="dash-avatar" title={user?.email || 'Account'}>
+          {user?.profile_photo ? (
+            <img src={user.profile_photo} alt="Profile" className="dash-avatar-img" />
+          ) : (
+            initials
+          )}
+          <span className="dash-avatar-dot" />
         </div>
+        <button
+          type="button"
+          className="dash-logout-btn"
+          onClick={handleLogout}
+          aria-label="Log out"
+        >
+          <LogOut size={15} aria-hidden="true" />
+          <span>Log out</span>
+        </button>
       </div>
     </header>
   );

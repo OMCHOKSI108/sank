@@ -11,6 +11,7 @@ import {
   type AuthUser,
   type WorkspaceSummary,
 } from '@/lib/authApi';
+import SyncRingLoader from './SyncRingLoader';
 import styles from './workspace.module.css';
 
 export default function MemberSetup() {
@@ -91,21 +92,8 @@ export default function MemberSetup() {
     return () => window.clearTimeout(timer);
   }, [transitioning, router]);
 
-  if (transitioning) {
-    return (
-      <main className={styles.splash} aria-busy="true" aria-live="polite">
-        <img src="/logo.png" alt="Sank" className={styles.splashLogo} />
-        <p className={styles.splashText}>Setting up your profile…</p>
-      </main>
-    );
-  }
-
-  if (loading) {
-    return (
-      <main className={styles.loading}>
-        <Loader2 size={22} className={styles.spin} /> Loading your workspace…
-      </main>
-    );
+  if (transitioning || loading) {
+    return <SyncRingLoader />;
   }
 
   return (

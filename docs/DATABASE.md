@@ -11,7 +11,7 @@ This document describes the implemented database schema and the rules for future
 - Session factory: `backend/app/db/session.py::SessionLocal`
 - Connection string: loaded from `backend/.env` through `DATABASE_URL`
 - Migrations: Alembic configuration in `backend/alembic.ini`, migrations in `backend/migrations/versions/`
-- Startup migrations: `backend/app/db/migrations.py::upgrade_database()` applies pending migrations before the API starts serving requests and preserves the application's existing logging configuration
+- Startup migrations: `backend/app/db/migrations.py::upgrade_database()` runs on boot only when `AUTO_RUN_MIGRATIONS=true` (defaults to `false` to prevent multi-worker migration races)
 
 ## `users` table
 
@@ -201,4 +201,34 @@ uv run alembic downgrade -1
 - `POST /auth/logout` accepts `RefreshTokenRequest` (`refresh_token`) and commits the token revocation.
 - `POST /auth/change-password` verifies `current_password`, rotates the password hash, clears pending reset/magic state, and revokes active refresh tokens.
 
-**Last updated:** 2026-12-22
+## Workspace, Onboarding & Integration tables (`0007`–`0010`)
+
+- `workspaces` (`backend/app/db/models/workspace.py`): stores `id`, `name`, `company_name`, `slug` (unique via `idx_workspaces_slug`), `industry`, `company_size`, `primary_use_case`, `created_by` (FK to `users.id`), and timestamps.
+- `workspace_members` (`backend/app/db/models/workspace_member.py`): stores `id`, `workspace_id`, `user_id`, `role`, `joined_at`, `profile_setup_started_at`, `workspace_joined_at`, and unique constraint `uq_workspace_members_workspace_user`.
+- `workspace_invitations` (`backend/app/db/models/workspace_invitation.py`): stores `id`, `workspace_id`, `invited_by`, `email`, `role`, `token_hash` (unique via `idx_workspace_invitations_token`), `expires_at`, `sent_at`, `accepted_at`, `revoked_at`, and timestamps.
+- `users` onboarding/profile extensions: `secondary_email`, `profile_photo`, `workspace_name`, `workspace_slug` (unique via `idx_users_workspace_slug`), `industry`, `company_size`, `primary_use_case`, `onboarding_completed_at`, `integrations_setup_completed_at`, `integrations_skipped_at`, `workspace_id` (FK to `workspaces.id`), `first_login_at`, `last_login_at`, `login_count`.
+- `user_integrations` extensions: `workspace_id` (FK to `workspaces.id`, NOT NULL after `0011` backfill, indexed via `idx_user_integrations_workspace_id` and composite `idx_user_integrations_ws_user_provider`), `connected_at`, and `last_synced_at`.
+
+## Schema hardening & Discord guild configs (`0011`)
+
+- `user_integrations`:
+  - Backfills `NULL` `workspace_id` values from `users.workspace_id`, fails if orphans remain, and enforces `workspace_id NOT NULL`.
+  - Adds `idx_user_integrations_ws_user_provider` composite index on `(workspace_id, user_id, provider)`.
+  - Adds `ck_user_integrations_provider` (`notion`, `slack`, `google_chat`, `google_workspace`, `outlook`, `discord`, `clickup`) and `ck_user_integrations_status` (`connected`, `expired`, `revoked`, `error`, `disconnected`).
+- `workspace_members`: adds `ck_workspace_members_role` (`admin`, `team_member`).
+- `workspace_invitations`: adds `ck_workspace_invitations_role` (`admin`, `team_member`), `ck_workspace_invitations_email_nonempty` (`length(trim(email)) > 3`), and `ck_workspace_invitations_token_hash_len` (`length(token_hash) = 64`).
+- `discord_guild_configs` (`backend/app/db/models/discord_guild.py`):
+  - Columns: `id` (UUID PK), `workspace_id` (UUID FK `workspaces.id` ON DELETE CASCADE, NOT NULL), `guild_id` (`String(32)`, UNIQUE via `uq_discord_guild_configs_guild_id`, NOT NULL), `guild_name` (`String(255)`), `installed_by_user_id` (UUID FK `users.id` ON DELETE SET NULL), `allowed_channel_ids` (`JSONB`/`JSON`, default `[]`), `sync_cursors` (`JSONB`/`JSON`, default `{}`), `is_active` (`Boolean`, default `true`), `created_at`, `updated_at` (`TimestampMixin`).
+  - Index: `idx_discord_guild_configs_workspace_id` on `workspace_id`.
+
+## `pgvector`, `source_definitions` & `context_memories` (`0012`)
+
+- Extension: `CREATE EXTENSION IF NOT EXISTS vector` (PostgreSQL `pgvector` 0.8.7).
+- `source_definitions` (`backend/app/db/models/source_definition.py`): DB catalog driving the LLM source router with zero hardcoded source lists (`id`, `provider` unique, `display_name`, `description`, `routing_keywords` JSONB/JSON, `supports_indexed_memory`, `supports_live_fetch`, `is_enabled`, timestamps). Seeded idempotently for `discord`, `clickup`, `notion`, `slack`, `google_chat`, `google_workspace`, `outlook` (`supports_live_fetch=true` for `discord` & `clickup`).
+- `user_integrations` extensions: drops `ck_user_integrations_provider`, adds FK `fk_user_integrations_provider_source_definitions` (`provider -> source_definitions.provider`), plus `rag_enabled` (default `true`), `live_query_enabled` (default `true`), `last_indexed_at` (`DateTime(tz)`), and `sync_cursor` (JSONB/JSON, default `{}`).
+- `context_memories` (`backend/app/db/models/context_memory.py`):
+  - Columns: `id` (UUID PK), `workspace_id` (UUID FK `workspaces.id` ON DELETE CASCADE, NOT NULL), `owner_user_id` (UUID FK `users.id` ON DELETE CASCADE, NOT NULL), `source_provider` (`String(50)` FK `source_definitions.provider` ON DELETE RESTRICT, NOT NULL), `external_source_id` (`String(128)`), `external_container_id` (`String(128)`), `external_item_id` (`String(255)`, NOT NULL), `chunk_index` (`Integer`, default `0`), `content` (`Text`, NOT NULL), `metadata_json` (`JSONB`/`JSON`, default `{}`), `embedding_model` (`String(128)`, NOT NULL), `embedding` (`vector(1024)` on PostgreSQL / `JSON` on SQLite — matches `EMBEDDING_DIM=1024`), `created_at`, `updated_at`.
+  - Unique constraint: `uq_context_memories_upsert` on `(workspace_id, owner_user_id, source_provider, external_item_id, chunk_index)`.
+  - Indexes: `idx_context_memories_rbac` on `(workspace_id, owner_user_id, source_provider, embedding_model)` and PostgreSQL HNSW index `idx_context_memories_embedding_hnsw` (`vector_cosine_ops`).
+
+**Last updated:** 2026-12-30

@@ -53,7 +53,10 @@ export function ForgotPasswordForm({ onSubmitted, onBack }: ForgotPasswordFormPr
         type="email"
         autoComplete="email"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          if (error) setError(null);
+        }}
         placeholder="e.g., name@company.com"
         style={PILL_INPUT_STYLE}
         required

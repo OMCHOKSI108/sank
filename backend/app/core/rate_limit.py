@@ -1,9 +1,11 @@
 import threading
 import time
+
 from fastapi import HTTPException, Request
 
 from service_constants import RATE_LIMIT_MESSAGE, RATE_LIMIT_WINDOW_SECONDS
 
+# NOTE: Process-local in-memory store. Replace with Redis/shared store before multi-worker scaling.
 _attempts: dict[str, list[float]] = {}
 _lock = threading.Lock()
 

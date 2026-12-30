@@ -59,11 +59,14 @@ ENV/
 .coverage
 htmlcov/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .tox/
 
-# OS
+# OS / temp
 .DS_Store
 Thumbs.db
+*.tmp
 
 # Logs
 *.log

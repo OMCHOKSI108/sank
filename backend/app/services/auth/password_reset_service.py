@@ -56,9 +56,15 @@ def forgot_password(
     issued_at = now or datetime.now(UTC)
     email = str(request.email).lower()
     user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
-    if user is None or not user.is_active or not user.is_verified:
-        logger.info("Forgot password skipped for ineligible account %s", email)
-        return
+    if user is None:
+        logger.info("Forgot password rejected for unknown email %s", email)
+        raise AuthServiceError("User not found.", 404)
+    if not user.is_active:
+        logger.info("Forgot password rejected for inactive account %s", email)
+        raise AuthServiceError("This account is inactive.", 403)
+    if not user.is_verified:
+        logger.info("Forgot password rejected for unverified account %s", email)
+        raise AuthServiceError("Please verify your email address first.", 403)
 
     otp = otp_store.issue_otp(
         db, user, OTP_PURPOSE_PASSWORD_RESET, now=issued_at

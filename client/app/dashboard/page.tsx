@@ -1,30 +1,35 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ChevronRight, Plug, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { HelpCircle } from 'lucide-react';
-import { getMe } from '@/lib/authApi';
+import { getMe, getWorkspace, type AuthUser, type WorkspaceSummary } from '@/lib/authApi';
 import TopBar from '@/components/dashboard/TopBar';
-import PromptComposer from '@/components/dashboard/PromptComposer';
-import AgentCardsRow from '@/components/dashboard/AgentCardsRow';
-import CategoryPills from '@/components/dashboard/CategoryPills';
+import SyncRingLoader from '@/components/workspace/SyncRingLoader';
 import './dashboard.css';
 
 export default function DashboardPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
-  const [conversationActive, setConversationActive] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [workspace, setWorkspace] = useState<WorkspaceSummary | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     getMe()
-      .then((user) => {
+      .then(async (me) => {
         if (cancelled) return;
-        if (!user.onboarding_complete) {
-          router.replace(user.workspace_id ? '/member-setup' : '/onboarding');
+        if (!me.onboarding_complete) {
+          router.replace(me.workspace_id ? '/member-setup' : '/onboarding');
           return;
         }
-        setReady(true);
+        setUser(me);
+        const ws = await getWorkspace().catch(() => null);
+        if (!cancelled) {
+          setWorkspace(ws);
+          setReady(true);
+        }
       })
       .catch(() => {
         if (!cancelled) router.replace('/auth?mode=signin');
@@ -34,31 +39,53 @@ export default function DashboardPage() {
     };
   }, [router]);
 
-  if (!ready) return null;
+  if (!ready) return <SyncRingLoader />;
+
+  const displayName =
+    [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim() ||
+    user?.username ||
+    user?.email?.split('@')[0] ||
+    'there';
 
   return (
-    <div className="dash-shell">
-      <TopBar />
-      <div className="dash-glow" />
+    <div className="dash-shell" data-ui-font="sans">
+      <TopBar user={user} />
 
-      <div className="dash-main">
-        <div className="dash-secondary-actions">
-          <button type="button" className="dash-help-link">
-            <HelpCircle size={15} />
-            Get help
-          </button>
-          <button type="button" className="dash-scratch-btn">
-            Start from scratch
-          </button>
-        </div>
+      <main className="dash-home">
+        <section className="dash-home-container">
+          <header className="dash-home-header">
+            <p className="dash-home-eyebrow">{workspace?.company_name || 'Workspace'}</p>
+            <h1 data-ui-font="serif">{workspace?.name || `Welcome, ${displayName}`}</h1>
+            <p className="dash-home-subtitle">
+              Manage your team members and connected workspace tools from one place.
+            </p>
+          </header>
 
-        <div className={`dash-center-col${conversationActive ? ' is-chatting' : ''}`}>
-          <PromptComposer onConversationChange={setConversationActive} />
-          {!conversationActive && <AgentCardsRow />}
-        </div>
-      </div>
+          <div className="dash-home-grid">
+            <Link href="/workspace-setup" className="dash-home-card">
+              <div className="dash-home-card-icon">
+                <UserPlus size={18} aria-hidden="true" />
+              </div>
+              <div className="dash-home-card-body">
+                <h2>Invite members</h2>
+                <p>Add teammates, send one-click sign-in links, and track onboarding status.</p>
+              </div>
+              <ChevronRight size={17} className="dash-home-card-arrow" aria-hidden="true" />
+            </Link>
 
-      <CategoryPills />
+            <Link href="/member-setup/integrations" className="dash-home-card">
+              <div className="dash-home-card-icon">
+                <Plug size={18} aria-hidden="true" />
+              </div>
+              <div className="dash-home-card-body">
+                <h2>Workspace integrations</h2>
+                <p>Connect Slack, Google Workspace, Outlook, Notion, ClickUp, or Discord.</p>
+              </div>
+              <ChevronRight size={17} className="dash-home-card-arrow" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

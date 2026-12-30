@@ -28,25 +28,7 @@ export interface OnboardingPayload {
   position?: string;
 }
 
-export interface WorkspaceSummary {
-  id: string;
-  name: string;
-  company_name: string;
-  slug: string;
-  industry: string;
-  company_size: string;
-  primary_use_case: string;
-  admin_name: string;
-  admin_email?: string;
-  admin_username?: string | null;
-  member_count: number;
-}
-
-export interface IntegrationSummary {
-  provider: string;
-  status: string;
-  provider_username?: string | null;
-}
+export * from './workspaceApi';
 
 export interface LoginPayload {
   identifier: string;
@@ -87,7 +69,7 @@ export interface VerifyOtpResult {
   reset_token?: string | null;
 }
 
-function extractErrorMessage(data: unknown, fallback: string): string {
+export function extractErrorMessage(data: unknown, fallback: string): string {
   const detail = (data as { detail?: unknown } | null)?.detail;
   if (typeof detail === 'string') return detail;
   if (Array.isArray(detail) && detail.length > 0) {
@@ -130,175 +112,26 @@ export function completeOnboarding(payload: OnboardingPayload): Promise<{ messag
   });
 }
 
-export function getWorkspace(): Promise<WorkspaceSummary> {
-  return authFetch('/api/v1/workspaces/me').then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, 'Could not load your workspace.'));
-    return data as WorkspaceSummary;
-  });
-}
+const inflightMagicLogins = new Map<string, Promise<LoginResult>>();
 
-export function inviteTeamMember(email: string): Promise<{ message: string; email: string }> {
-  return authFetch('/api/v1/workspaces/me/invitations', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, role: 'team_member' }),
-  }).then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, 'Could not send invitation.'));
-    return data as { message: string; email: string };
-  });
-}
+export function magicLogin(token: string): Promise<LoginResult> {
+  const existing = inflightMagicLogins.get(token);
+  if (existing) return existing;
 
-export function inviteTeamMembersBatch(emails: string[]): Promise<{ message: string; invited_emails: string[] }> {
-  return authFetch('/api/v1/workspaces/me/members/invite-batch', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ emails }),
-  }).then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, 'Could not send team member credentials.'));
-    return data as { message: string; invited_emails: string[] };
-  });
-}
-
-export type MemberLifecycleStatus =
-  | 'INVITED'
-  | 'ACCEPTED'
-  | 'PROFILE_SETUP_PENDING'
-  | 'ACTIVE'
-  | 'INVITATION_EXPIRED';
-
-export interface WorkspaceMemberSummary {
-  email: string;
-  name: string;
-  role: string;
-  status: MemberLifecycleStatus;
-  profileSetupStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
-  onboarding_complete: boolean;
-  invitationSentAt: string | null;
-  invitationAcceptedAt: string | null;
-  firstLoginAt: string | null;
-  lastLoginAt: string | null;
-  profileCompletedAt: string | null;
-  workspaceJoinedAt: string | null;
-  loginCount: number;
-  canResend: boolean;
-  canRevoke: boolean;
-}
-
-export interface WorkspaceMemberSummaryCounts {
-  totalInvited: number;
-  pendingInvitations: number;
-  acceptedInvitations: number;
-  profileSetupPending: number;
-  activeMembers: number;
-}
-
-export interface WorkspaceMembersOverview {
-  summary: WorkspaceMemberSummaryCounts;
-  members: WorkspaceMemberSummary[];
-}
-
-export function listWorkspaceMembers(): Promise<WorkspaceMembersOverview> {
-  return authFetch('/api/v1/workspaces/me/members').then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, 'Could not load workspace members.'));
-    return data as WorkspaceMembersOverview;
-  });
-}
-
-export function revokeWorkspaceMemberInvitation(email: string): Promise<{ message: string }> {
-  return authFetch(`/api/v1/workspaces/me/members/${encodeURIComponent(email)}`, {
-    method: 'DELETE',
-  }).then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, 'Could not revoke invitation.'));
-    return data as { message: string };
-  });
-}
-
-export function startMemberSetup(): Promise<{ message: string }> {
-  return authFetch('/auth/member-setup/start', {
-    method: 'POST',
-  }).then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, 'Could not start member setup.'));
-    return data as { message: string };
-  });
-}
-
-export function completeMemberProfile(payload: {
-  name: string;
-  secondary_email?: string;
-  profile_photo?: string;
-}): Promise<{ message: string; onboarding_complete: boolean }> {
-  return authFetch('/auth/member-profile', {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  }).then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, 'Could not save your profile.'));
-    return data as { message: string; onboarding_complete: boolean };
-  });
-}
-
-export async function magicLogin(token: string): Promise<LoginResult> {
-  const response = await fetch(`${API_BASE}/auth/magic-login`, {
+  const request = fetch(`${API_BASE}/auth/magic-login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token }),
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(extractErrorMessage(data, 'Sign-in link is invalid or expired.'));
-  }
-  return data as LoginResult;
-}
-
-export function listIntegrations(): Promise<IntegrationSummary[]> {
-  return authFetch('/api/v1/integrations').then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, 'Could not load integrations.'));
-    return data as IntegrationSummary[];
-  });
-}
-
-export function connectIntegration(provider: string): Promise<{ authorize_url: string }> {
-  return authFetch(`/api/v1/integrations/${provider}/connect`).then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, `Could not connect ${provider}.`));
-    return data as { authorize_url: string };
-  });
-}
-
-export function verifyIntegration(provider: string): Promise<{ provider: string; status: string; verified: boolean; message: string }> {
-  return authFetch(`/api/v1/integrations/${provider}/verify`).then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, `Could not verify ${provider}.`));
-    return data as { provider: string; status: string; verified: boolean; message: string };
-  });
-}
-
-export function disconnectIntegration(provider: string): Promise<{ message: string }> {
-  return authFetch(`/api/v1/integrations/${provider}`, {
-    method: 'DELETE',
   }).then(async (response) => {
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, `Could not disconnect ${provider}.`));
-    return data as { message: string };
+    if (!response.ok) {
+      throw new Error(extractErrorMessage(data, 'Sign-in link is invalid or expired.'));
+    }
+    return data as LoginResult;
   });
-}
 
-export function finishMemberIntegrations(skipped: boolean): Promise<{ message: string }> {
-  return authFetch(`/auth/member-setup/integrations?skipped=${skipped ? 'true' : 'false'}`, {
-    method: 'POST',
-  }).then(async (response) => {
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(extractErrorMessage(data, 'Could not complete integrations step.'));
-    return data as { message: string };
-  });
+  inflightMagicLogins.set(token, request);
+  return request;
 }
 
 export function verifyOtp(email: string, otp: string): Promise<VerifyOtpResult> {
@@ -364,7 +197,7 @@ async function refreshSession(): Promise<string | null> {
 
 // Authenticated request helper: attaches the bearer token and retries once
 // after a silent refresh if the access token has expired (401).
-async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const run = (token: string | null) =>
     fetch(`${API_BASE}${path}`, {
       ...init,

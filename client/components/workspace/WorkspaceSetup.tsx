@@ -1,29 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  Ban,
-  CheckCircle2,
-  ChevronRight,
-  Loader2,
-  Plus,
-  RotateCw,
-  Send,
-  Trash2,
-  UserPlus,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronRight, Loader2, Plus, Send, Trash2, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
   getWorkspace,
   inviteTeamMembersBatch,
   listWorkspaceMembers,
   revokeWorkspaceMemberInvitation,
-  type MemberLifecycleStatus,
   type WorkspaceMemberSummary,
   type WorkspaceMemberSummaryCounts,
   type WorkspaceSummary,
 } from '@/lib/authApi';
+import MemberTrackingPanel from './MemberTrackingPanel';
+import SyncRingLoader from './SyncRingLoader';
 import styles from './workspace.module.css';
 
 interface PendingDraft {
@@ -32,32 +22,6 @@ interface PendingDraft {
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const STATUS_LABELS: Record<MemberLifecycleStatus, string> = {
-  INVITED: 'Invited',
-  ACCEPTED: 'Accepted',
-  PROFILE_SETUP_PENDING: 'Profile Setup Pending',
-  ACTIVE: 'Active',
-  INVITATION_EXPIRED: 'Invitation Expired',
-};
-
-const PROFILE_STATUS_LABELS: Record<WorkspaceMemberSummary['profileSetupStatus'], string> = {
-  NOT_STARTED: 'Not started',
-  IN_PROGRESS: 'In progress',
-  COMPLETED: 'Completed',
-};
-
-function formatDateTime(value: string | null): string {
-  if (!value) return '—';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return parsed.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 export default function WorkspaceSetup() {
   const router = useRouter();
@@ -97,20 +61,18 @@ export default function WorkspaceSetup() {
 
   const addDraft = () => {
     const normalized = email.trim().toLowerCase();
-    if (!normalized) {
-      setError('Enter a teammate email address.');
-      return;
-    }
+    if (!normalized) return setError('Enter a teammate email address.');
     if (!EMAIL_PATTERN.test(normalized)) {
-      setError('Enter a valid email address (for example, alex@company.com).');
-      return;
+      return setError('Enter a valid email address (for example, alex@company.com).');
+    }
+    if (workspace?.admin_email && normalized === workspace.admin_email.trim().toLowerCase()) {
+      return setError('You cannot invite your own admin email address.');
     }
     if (
       drafts.some((item) => item.email === normalized) ||
       trackedMembers.some((item) => item.email.toLowerCase() === normalized)
     ) {
-      setError('This email address is already in the workspace list.');
-      return;
+      return setError('This email address is already in the workspace list.');
     }
     setError(null);
     setNotice(null);
@@ -125,11 +87,8 @@ export default function WorkspaceSetup() {
   };
 
   const allDraftsSelected = drafts.length > 0 && drafts.every((item) => item.selected);
-
-  const toggleAllDrafts = () => {
-    const nextValue = !allDraftsSelected;
-    setDrafts((current) => current.map((item) => ({ ...item, selected: nextValue })));
-  };
+  const toggleAllDrafts = () =>
+    setDrafts((current) => current.map((item) => ({ ...item, selected: !allDraftsSelected })));
 
   const removeDraft = (targetEmail: string) => {
     setError(null);
@@ -187,14 +146,7 @@ export default function WorkspaceSetup() {
     }
   };
 
-  if (loading) {
-    return (
-      <main className={styles.loading}>
-        <Loader2 size={22} className={styles.spin} />
-        <span>Loading workspace…</span>
-      </main>
-    );
-  }
+  if (loading) return <SyncRingLoader />;
 
   return (
     <main className={styles.page}>
@@ -239,12 +191,7 @@ export default function WorkspaceSetup() {
               }}
               placeholder="teammate@company.com"
             />
-            <button
-              type="button"
-              className={styles.addBtn}
-              onClick={addDraft}
-              disabled={sending || !email.trim()}
-            >
+            <button type="button" className={styles.addBtn} onClick={addDraft} disabled={sending || !email.trim()}>
               <Plus size={15} aria-hidden="true" />
               <span>Add</span>
             </button>
@@ -271,12 +218,7 @@ export default function WorkspaceSetup() {
                   Ready to send ({selectedToSend.length} of {drafts.length} selected)
                 </span>
                 {drafts.length > 1 && (
-                  <button
-                    type="button"
-                    className={styles.selectAllBtn}
-                    onClick={toggleAllDrafts}
-                    disabled={sending}
-                  >
+                  <button type="button" className={styles.selectAllBtn} onClick={toggleAllDrafts} disabled={sending}>
                     {allDraftsSelected ? 'Deselect all' : 'Select all'}
                   </button>
                 )}
@@ -284,10 +226,7 @@ export default function WorkspaceSetup() {
 
               <ul className={styles.memberList}>
                 {drafts.map((item) => (
-                  <li
-                    key={item.email}
-                    className={`${styles.memberRow}${item.selected ? ` ${styles.memberRowSelected}` : ''}`}
-                  >
+                  <li key={item.email} className={`${styles.memberRow}${item.selected ? ` ${styles.memberRowSelected}` : ''}`}>
                     <label className={styles.memberLabel}>
                       <input
                         type="checkbox"
@@ -328,130 +267,23 @@ export default function WorkspaceSetup() {
               ) : (
                 <>
                   <Send size={15} aria-hidden="true" />
-                  <span>
-                    Send Invitations{selectedToSend.length > 0 ? ` (${selectedToSend.length})` : ''}
-                  </span>
+                  <span>Send Invitations{selectedToSend.length > 0 ? ` (${selectedToSend.length})` : ''}</span>
                 </>
               )}
             </button>
           </div>
         </section>
 
-        <section className={styles.trackingPanel} aria-labelledby="onboarding-tracking-heading">
-          <div className={styles.trackingHeader}>
-            <div>
-              <h2 id="onboarding-tracking-heading">Member Onboarding Status</h2>
-              <p>Live invitation, authentication, and profile setup progress.</p>
-            </div>
-          </div>
-
-          <div className={styles.summaryGrid}>
-            <div className={styles.summaryCard}>
-              <span>Total invited</span>
-              <strong>{summary.totalInvited}</strong>
-            </div>
-            <div className={styles.summaryCard}>
-              <span>Pending</span>
-              <strong>{summary.pendingInvitations}</strong>
-            </div>
-            <div className={styles.summaryCard}>
-              <span>Accepted</span>
-              <strong>{summary.acceptedInvitations}</strong>
-            </div>
-            <div className={styles.summaryCard}>
-              <span>Setup pending</span>
-              <strong>{summary.profileSetupPending}</strong>
-            </div>
-            <div className={styles.summaryCard}>
-              <span>Active</span>
-              <strong>{summary.activeMembers}</strong>
-            </div>
-          </div>
-
-          {trackedMembers.length === 0 ? (
-            <p className={styles.emptyState}>No team members have been invited yet.</p>
-          ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.trackingTable}>
-                <thead>
-                  <tr>
-                    <th>Member</th>
-                    <th>Invitation</th>
-                    <th>Profile Setup</th>
-                    <th>Sent</th>
-                    <th>First Login</th>
-                    <th>Last Login</th>
-                    <th>Logins</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {trackedMembers.map((member) => (
-                    <tr key={member.email}>
-                      <td>
-                        <div className={styles.memberCell}>
-                          <strong>{member.name}</strong>
-                          <span>{member.email}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <span className={`${styles.statusBadge} ${styles[`status_${member.status}`]}`}>
-                          {STATUS_LABELS[member.status]}
-                        </span>
-                      </td>
-                      <td>{PROFILE_STATUS_LABELS[member.profileSetupStatus]}</td>
-                      <td>{formatDateTime(member.invitationSentAt)}</td>
-                      <td>{formatDateTime(member.firstLoginAt)}</td>
-                      <td>{formatDateTime(member.lastLoginAt)}</td>
-                      <td>{member.loginCount}</td>
-                      <td>
-                        <div className={styles.rowActions}>
-                          {member.canResend && (
-                            <button
-                              type="button"
-                              className={styles.resendBtn}
-                              disabled={busyEmail === member.email}
-                              onClick={() => resendInvite(member.email)}
-                            >
-                              {busyEmail === member.email ? (
-                                <Loader2 size={12} className={styles.spin} aria-hidden="true" />
-                              ) : (
-                                <RotateCw size={12} aria-hidden="true" />
-                              )}
-                              <span>Resend</span>
-                            </button>
-                          )}
-                          {member.canRevoke && (
-                            <button
-                              type="button"
-                              className={styles.revokeBtn}
-                              disabled={busyEmail === member.email}
-                              onClick={() => revokeInvite(member.email)}
-                            >
-                              <Ban size={12} aria-hidden="true" />
-                              <span>Revoke</span>
-                            </button>
-                          )}
-                          {!member.canResend && !member.canRevoke && (
-                            <span className={styles.mutedDash}>—</span>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        <MemberTrackingPanel
+          summary={summary}
+          members={trackedMembers}
+          busyEmail={busyEmail}
+          onResend={resendInvite}
+          onRevoke={revokeInvite}
+        />
 
         <div className={styles.centeredActions}>
-          <button
-            className={styles.skipBtn}
-            type="button"
-            disabled={sending}
-            onClick={() => router.replace('/dashboard')}
-          >
+          <button className={styles.skipBtn} type="button" disabled={sending} onClick={() => router.replace('/dashboard')}>
             <span>Skip for now</span>
             <ChevronRight size={15} aria-hidden="true" />
           </button>

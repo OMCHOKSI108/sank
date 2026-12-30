@@ -5,6 +5,7 @@ import { Building2, Check, ChevronRight, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { completeOnboarding, getMe, type OnboardingPayload } from '@/lib/authApi';
 import CalligraphyPillar from './CalligraphyPillar';
+import SyncRingLoader from '../workspace/SyncRingLoader';
 import styles from './onboarding.module.css';
 
 const INDUSTRIES = ['Technology', 'Financial services', 'Healthcare', 'Education', 'Retail', 'Professional services', 'Other'];
@@ -78,16 +79,9 @@ export default function OnboardingFlow() {
     return () => window.clearTimeout(timer);
   }, [transitioning, router]);
 
-  if (transitioning) {
-    return (
-      <main className={styles.splash} aria-busy="true" aria-live="polite">
-        <img src="/logo.png" alt="Sank" className={styles.splashLogo} />
-        <p className={styles.splashText}>Preparing your workspace…</p>
-      </main>
-    );
+  if (transitioning || loading) {
+    return <SyncRingLoader />;
   }
-
-  if (loading) return <main className={styles.loading}><Loader2 className={styles.spin} size={22} /> Loading your setup…</main>;
   return <main className={styles.page}>
     <CalligraphyPillar side="left" className={`${styles.pillar} ${styles.pillarLeft}`} />
     <CalligraphyPillar side="right" className={`${styles.pillar} ${styles.pillarRight}`} />
