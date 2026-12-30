@@ -244,17 +244,26 @@ export function completeMemberProfile(payload: {
   });
 }
 
-export async function magicLogin(token: string): Promise<LoginResult> {
-  const response = await fetch(`${API_BASE}/auth/magic-login`, {
+const inflightMagicLogins = new Map<string, Promise<LoginResult>>();
+
+export function magicLogin(token: string): Promise<LoginResult> {
+  const existing = inflightMagicLogins.get(token);
+  if (existing) return existing;
+
+  const request = fetch(`${API_BASE}/auth/magic-login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token }),
+  }).then(async (response) => {
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(extractErrorMessage(data, 'Sign-in link is invalid or expired.'));
+    }
+    return data as LoginResult;
   });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(extractErrorMessage(data, 'Sign-in link is invalid or expired.'));
-  }
-  return data as LoginResult;
+
+  inflightMagicLogins.set(token, request);
+  return request;
 }
 
 export function listIntegrations(): Promise<IntegrationSummary[]> {

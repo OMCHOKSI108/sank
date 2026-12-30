@@ -22,6 +22,7 @@ export default function Navbar() {
   const router = useRouter();
   const isStandalonePage =
     pathname === '/auth' ||
+    pathname?.startsWith('/magic-login') ||
     pathname?.startsWith('/dashboard') ||
     pathname?.startsWith('/onboarding') ||
     pathname?.startsWith('/member-setup') ||

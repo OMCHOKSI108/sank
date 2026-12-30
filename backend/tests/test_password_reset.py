@@ -56,8 +56,8 @@ def test_forgot_password_rejects_email_mismatch(
         json=payloads["forgot_password_mismatch"],
     )
 
-    assert response.status_code == 200
-    assert "If an account exists, we've sent an email." in response.json()["message"]
+    assert response.status_code == 404
+    assert response.json()["detail"] == "User not found."
     assert sent == {}
     db.refresh(user)
     # OTP hashes are now stored in otp_codes table, not on user model
@@ -66,8 +66,12 @@ def test_forgot_password_rejects_email_mismatch(
 
 def test_forgot_password_requires_access_token(
     client: TestClient,
+    db: Session,
     payloads: dict[str, dict[str, object]],
+    monkeypatch,
 ) -> None:
+    create_user(db)
+    patch_forgot_email(monkeypatch)
     # Forgot password is now public, no auth required
     response = client.post("/auth/forgot-password", json=payloads["forgot_password"])
 

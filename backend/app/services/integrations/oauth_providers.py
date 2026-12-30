@@ -64,23 +64,28 @@ PROVIDER_SPECS: dict[str, ProviderSpec] = {
         scopes=("channels:read", "users:read"),
         use_pkce=False,
     ),
-    "gmail": ProviderSpec(
-        key="gmail",
-        label="Gmail",
+    "google_chat": ProviderSpec(
+        key="google_chat",
+        label="Google Chat",
         authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
         token_url="https://oauth2.googleapis.com/token",
         userinfo_url="https://www.googleapis.com/oauth2/v2/userinfo",
-        scopes=("https://www.googleapis.com/auth/gmail.readonly", "openid", "email"),
+        scopes=("https://www.googleapis.com/auth/chat.spaces.readonly", "openid", "email"),
         use_pkce=True,
         extra_authorize_params=(("access_type", "offline"), ("prompt", "consent")),
     ),
-    "google_drive": ProviderSpec(
-        key="google_drive",
-        label="Google Drive",
+    "google_workspace": ProviderSpec(
+        key="google_workspace",
+        label="Google Workspace",
         authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
         token_url="https://oauth2.googleapis.com/token",
         userinfo_url="https://www.googleapis.com/oauth2/v2/userinfo",
-        scopes=("https://www.googleapis.com/auth/drive.readonly", "openid", "email"),
+        scopes=(
+            "https://www.googleapis.com/auth/gmail.readonly",
+            "https://www.googleapis.com/auth/drive.readonly",
+            "openid",
+            "email",
+        ),
         use_pkce=True,
         extra_authorize_params=(("access_type", "offline"), ("prompt", "consent")),
     ),
@@ -91,15 +96,6 @@ PROVIDER_SPECS: dict[str, ProviderSpec] = {
         token_url="https://login.microsoftonline.com/common/oauth2/v2.0/token",
         userinfo_url="https://graph.microsoft.com/v1.0/me",
         scopes=("offline_access", "User.Read", "Mail.Read"),
-        use_pkce=True,
-    ),
-    "sharepoint": ProviderSpec(
-        key="sharepoint",
-        label="SharePoint",
-        authorize_url="https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-        token_url="https://login.microsoftonline.com/common/oauth2/v2.0/token",
-        userinfo_url="https://graph.microsoft.com/v1.0/me",
-        scopes=("offline_access", "User.Read", "Sites.Read.All"),
         use_pkce=True,
     ),
 }
@@ -116,10 +112,9 @@ def _get_credentials(provider: str) -> tuple[str, str, str]:
     mapping: dict[str, tuple[str, str, str]] = {
         "notion": (settings.notion_client_id, settings.notion_client_secret, settings.notion_redirect_uri),
         "slack": (settings.slack_client_id, settings.slack_client_secret, settings.slack_redirect_uri),
-        "gmail": (settings.google_client_id, settings.google_client_secret, settings.gmail_redirect_uri),
-        "google_drive": (settings.google_client_id, settings.google_client_secret, settings.google_drive_redirect_uri),
+        "google_chat": (settings.google_client_id, settings.google_client_secret, settings.google_chat_redirect_uri),
+        "google_workspace": (settings.google_client_id, settings.google_client_secret, settings.google_workspace_redirect_uri),
         "outlook": (settings.microsoft_client_id, settings.microsoft_client_secret, settings.outlook_redirect_uri),
-        "sharepoint": (settings.microsoft_client_id, settings.microsoft_client_secret, settings.sharepoint_redirect_uri),
     }
     client_id, client_secret, redirect_uri = mapping[provider]
     if not client_id or not client_secret:

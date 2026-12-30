@@ -3,11 +3,16 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
+  Check,
   CheckCircle2,
   ChevronRight,
-  Clock,
+  Copy,
   ExternalLink,
   Loader2,
+  MoreHorizontal,
+  RotateCw,
+  ShieldCheck,
   Unplug,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -20,40 +25,94 @@ import {
   type IntegrationSummary,
 } from '@/lib/authApi';
 import { ProviderIcon } from './ProviderIcons';
+import SyncRingLoader from './SyncRingLoader';
 import styles from './integrations-setup.module.css';
 
-type ProviderId = 'notion' | 'slack' | 'gmail' | 'outlook' | 'google_drive' | 'sharepoint';
-type UiState =
-  | 'not_connected'
-  | 'connecting'
-  | 'connected'
-  | 'failed'
-  | 'expired'
-  | 'connection_required';
+type ProviderId =
+  | 'notion'
+  | 'slack'
+  | 'outlook'
+  | 'clickup'
+  | 'google_chat'
+  | 'google_workspace'
+  | 'discord';
+
+type UiState = 'not_connected' | 'connecting' | 'connected' | 'failed' | 'expired';
 
 interface PlatformItem {
   id: ProviderId;
   name: string;
-  defaultState: UiState;
+  permission: 'Read & Post' | 'Read & Write';
+  description: string;
 }
 
-const PLATFORMS: PlatformItem[] = [
-  { id: 'notion', name: 'Notion', defaultState: 'not_connected' },
-  { id: 'slack', name: 'Slack', defaultState: 'connection_required' },
-  { id: 'gmail', name: 'Gmail', defaultState: 'not_connected' },
-  { id: 'outlook', name: 'Outlook', defaultState: 'connection_required' },
-  { id: 'google_drive', name: 'Google Drive', defaultState: 'connection_required' },
-  { id: 'sharepoint', name: 'SharePoint', defaultState: 'connection_required' },
+interface PlatformGroup {
+  category: string;
+  items: PlatformItem[];
+}
+
+const PLATFORM_GROUPS: PlatformGroup[] = [
+  {
+    category: 'Communication',
+    items: [
+      {
+        id: 'slack',
+        name: 'Slack',
+        permission: 'Read & Post',
+        description: 'Reads channels & threads · Posts AI replies and workflow updates',
+      },
+      {
+        id: 'google_chat',
+        name: 'Google Chat',
+        permission: 'Read & Post',
+        description: 'Reads spaces & messages · Sends summaries and task alerts',
+      },
+      {
+        id: 'discord',
+        name: 'Discord',
+        permission: 'Read & Post',
+        description: 'Reads server channels & threads · Posts AI responses and announcements',
+      },
+    ],
+  },
+  {
+    category: 'Email & Calendar',
+    items: [
+      {
+        id: 'google_workspace',
+        name: 'Google Workspace',
+        permission: 'Read & Post',
+        description: 'Reads Gmail, Drive & Calendar · Drafts emails and creates events',
+      },
+      {
+        id: 'outlook',
+        name: 'Outlook',
+        permission: 'Read & Post',
+        description: 'Reads mail & calendar events · Sends replies and schedules invites',
+      },
+    ],
+  },
+  {
+    category: 'Docs & Tasks',
+    items: [
+      {
+        id: 'notion',
+        name: 'Notion',
+        permission: 'Read & Write',
+        description: 'Reads pages & databases · Creates and updates docs with AI output',
+      },
+      {
+        id: 'clickup',
+        name: 'ClickUp',
+        permission: 'Read & Write',
+        description: 'Reads tasks, lists & comments · Creates tasks and posts status updates',
+      },
+    ],
+  },
 ];
 
-const STATE_LABEL: Record<UiState, string> = {
-  not_connected: 'Not connected',
-  connecting: 'Connecting…',
-  connected: 'Connected',
-  failed: 'Connection failed',
-  expired: 'Connection expired',
-  connection_required: 'Connection required',
-};
+const ALL_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
+const TOTAL_PLATFORMS = ALL_PLATFORMS.length;
 
 function IntegrationsSetupInner() {
   const router = useRouter();
@@ -61,16 +120,19 @@ function IntegrationsSetupInner() {
   const providerParam = searchParams.get('provider');
   const statusParam = searchParams.get('status');
   const reasonParam = searchParams.get('reason');
+
   const [records, setRecords] = useState<IntegrationSummary[]>([]);
   const [connectingId, setConnectingId] = useState<ProviderId | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<ProviderId | null>(null);
   const [failedProviders, setFailedProviders] = useState<Record<string, string>>(() =>
     providerParam && statusParam === 'error'
       ? { [providerParam]: reasonParam || 'Authorization failed. Please try again.' }
       : {}
   );
-  const [skippedIds, setSkippedIds] = useState<ProviderId[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [requestSent, setRequestSent] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(() =>
     statusParam === 'error' ? reasonParam || 'Authorization failed. Please try again.' : null
   );
@@ -96,35 +158,37 @@ function IntegrationsSetupInner() {
       .finally(() => setLoading(false));
   }, [router, providerParam, statusParam]);
 
-  const resolveState = (item: PlatformItem): { state: UiState; subtitle: string } => {
+  useEffect(() => {
+    if (!openMenuId) return;
+    const closeMenu = () => setOpenMenuId(null);
+    window.addEventListener('click', closeMenu);
+    return () => window.removeEventListener('click', closeMenu);
+  }, [openMenuId]);
+
+  const resolveState = (item: PlatformItem): { state: UiState; accountLabel: string | null } => {
     if (connectingId === item.id) {
-      return { state: 'connecting', subtitle: STATE_LABEL.connecting };
+      return { state: 'connecting', accountLabel: null };
     }
     if (failedProviders[item.id]) {
-      return { state: 'failed', subtitle: STATE_LABEL.failed };
+      return { state: 'failed', accountLabel: null };
     }
     const found = records.find((r) => r.provider === item.id);
     if (found) {
       if (found.status === 'expired') {
-        return { state: 'expired', subtitle: STATE_LABEL.expired };
+        return { state: 'expired', accountLabel: null };
       }
       if (found.status === 'error') {
-        return { state: 'failed', subtitle: STATE_LABEL.failed };
+        return { state: 'failed', accountLabel: null };
       }
       if (found.status === 'connected') {
-        return {
-          state: 'connected',
-          subtitle: found.provider_username ? `Connected · ${found.provider_username}` : STATE_LABEL.connected,
-        };
+        return { state: 'connected', accountLabel: found.provider_username || null };
       }
     }
-    if (skippedIds.includes(item.id)) {
-      return { state: 'not_connected', subtitle: 'Skipped for now' };
-    }
-    return { state: item.defaultState, subtitle: STATE_LABEL[item.defaultState] };
+    return { state: 'not_connected', accountLabel: null };
   };
 
   const handleConnect = async (id: ProviderId) => {
+    setOpenMenuId(null);
     setConnectingId(id);
     setBannerError(null);
     setBannerSuccess(null);
@@ -145,6 +209,7 @@ function IntegrationsSetupInner() {
   };
 
   const handleDisconnect = async (id: ProviderId) => {
+    setOpenMenuId(null);
     setConnectingId(id);
     setBannerError(null);
     setBannerSuccess(null);
@@ -159,8 +224,14 @@ function IntegrationsSetupInner() {
     }
   };
 
-  const handleSkipItem = (id: ProviderId) => {
-    setSkippedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  const handleCopySetupLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setBannerError('Could not copy setup link.');
+    }
   };
 
   const handleFinish = async (skipped: boolean) => {
@@ -177,27 +248,31 @@ function IntegrationsSetupInner() {
   };
 
   if (loading) {
-    return (
-      <main className={styles.loading}>
-        <Loader2 size={22} className={styles.spin} />
-        <span>Loading integrations…</span>
-      </main>
-    );
+    return <SyncRingLoader />;
   }
 
   const connectedCount = records.filter((r) => r.status === 'connected').length;
+  const activePlatform = connectingId ? ALL_PLATFORMS.find((p) => p.id === connectingId) : null;
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-ui-font="sans">
       <section className={styles.shell} aria-labelledby="integrations-heading">
         <header className={styles.header}>
-          <div className={styles.brandRow}>
-            <img src="/logo.png" alt="Sank" className={styles.brandLogo} />
-            <span className={styles.brandName}>Sank</span>
+          <div className={styles.topRow}>
+            <div className={styles.brandRow}>
+              <img src="/logo.png" alt="Sank" className={styles.brandLogo} />
+              <span className={styles.brandName} data-ui-font="serif">
+                Sank
+              </span>
+            </div>
+            <span className={styles.stepPill}>Step 2 of 2 · Integrations</span>
           </div>
-          <h1 id="integrations-heading">Connect your workspace tools</h1>
+
+          <h1 id="integrations-heading" data-ui-font="serif">
+            Connect your workspace tools
+          </h1>
           <p className={styles.subtitle}>
-            Bring your team&apos;s knowledge into Sank. You can connect these now or skip and set them up later in Settings.
+            Sank reads context from your apps so its AI can answer questions, run workflows, and draft or post updates back where your team works. Connect your primary tools now, or add them later in Settings.
           </p>
         </header>
 
@@ -217,114 +292,215 @@ function IntegrationsSetupInner() {
 
         <div className={styles.panel}>
           <div className={styles.statusHeader}>
-            <span className={styles.waitingStatus}>
-              <Clock size={14} aria-hidden="true" />
-              <span>
-                {connectedCount > 0
-                  ? `${connectedCount} of ${PLATFORMS.length} connected`
-                  : 'Waiting for connection'}
-              </span>
+            <span className={styles.statusSummary}>
+              {activePlatform ? (
+                <>
+                  <Loader2 size={14} className={styles.spin} aria-hidden="true" />
+                  <span>Waiting for {activePlatform.name} authorization…</span>
+                </>
+              ) : connectedCount > 0 ? (
+                <>
+                  <CheckCircle2 size={14} className={styles.statusOkIcon} aria-hidden="true" />
+                  <span>
+                    {connectedCount} of {TOTAL_PLATFORMS} connected · Indexing context in the background
+                  </span>
+                </>
+              ) : (
+                <>
+                  <ShieldCheck size={14} aria-hidden="true" />
+                  <span>
+                    0 of {TOTAL_PLATFORMS} connected · Encrypted OAuth · Permission-aware
+                  </span>
+                </>
+              )}
             </span>
           </div>
 
-          <ul className={styles.list}>
-            {PLATFORMS.map((item) => {
-              const { state, subtitle } = resolveState(item);
-              const isConnected = state === 'connected';
-              const isConnecting = state === 'connecting';
-              const isSkipped = skippedIds.includes(item.id);
+          <div className={styles.groups}>
+            {PLATFORM_GROUPS.map((group) => (
+              <div key={group.category} className={styles.group}>
+                <h2 className={styles.groupTitle}>{group.category}</h2>
+                <ul className={styles.list}>
+                  {group.items.map((item) => {
+                    const { state, accountLabel } = resolveState(item);
+                    const isConnected = state === 'connected';
+                    const isConnecting = state === 'connecting';
+                    const isFailedOrExpired = state === 'failed' || state === 'expired';
+                    const menuOpen = openMenuId === item.id;
 
-              return (
-                <li key={item.id} className={styles.row}>
-                  <span className={styles.iconBox}>
-                    <ProviderIcon provider={item.id} />
-                  </span>
-
-                  <div className={styles.meta}>
-                    <strong>{item.name}</strong>
-                    <span
-                      className={`${styles.stateText}${
-                        isConnected
-                          ? ` ${styles.stateConnected}`
-                          : state === 'failed' || state === 'expired'
-                            ? ` ${styles.stateError}`
-                            : ''
-                      }`}
-                    >
-                      {subtitle}
-                    </span>
-                  </div>
-
-                  <div className={styles.actions}>
-                    {isConnected ? (
-                      <>
-                        <span className={styles.connectedPill}>
-                          <CheckCircle2 size={13} aria-hidden="true" /> Connected
+                    return (
+                      <li key={item.id} className={styles.row}>
+                        <span className={styles.iconBox}>
+                          <ProviderIcon provider={item.id} />
                         </span>
-                        <button
-                          type="button"
-                          className={styles.disconnectBtn}
-                          disabled={isConnecting || submitting}
-                          onClick={() => handleDisconnect(item.id)}
-                        >
-                          <Unplug size={13} aria-hidden="true" />
-                          <span>Disconnect</span>
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        {!isSkipped && (
-                          <button
-                            type="button"
-                            className={styles.skipItemBtn}
-                            disabled={isConnecting || submitting}
-                            onClick={() => handleSkipItem(item.id)}
-                          >
-                            Skip
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className={styles.connectBtn}
-                          disabled={isConnecting || submitting}
-                          onClick={() => handleConnect(item.id)}
-                        >
-                          {isConnecting ? (
-                            <Loader2 size={14} className={styles.spin} aria-hidden="true" />
+
+                        <div className={styles.meta}>
+                          <div className={styles.titleLine}>
+                            <strong>{item.name}</strong>
+                            <span
+                              className={styles.permissionPill}
+                              title="AI drafts stay private until you confirm or enable a workflow"
+                            >
+                              {item.permission}
+                            </span>
+                            {isConnected && accountLabel && (
+                              <span className={styles.accountTag}>{accountLabel}</span>
+                            )}
+                            {state === 'expired' && (
+                              <span className={styles.errorTag}>Connection expired</span>
+                            )}
+                            {state === 'failed' && (
+                              <span className={styles.errorTag}>Connection failed</span>
+                            )}
+                          </div>
+                          <p className={styles.scopeText}>{item.description}</p>
+                        </div>
+
+                        <div className={styles.actions}>
+                          {isConnected ? (
+                            <div className={styles.connectedWrap}>
+                              <span className={styles.connectedBadge}>
+                                <span className={styles.greenDot} aria-hidden="true" />
+                                Connected
+                              </span>
+                              <div className={styles.menuContainer}>
+                                <button
+                                  type="button"
+                                  className={styles.overflowBtn}
+                                  aria-label={`Manage ${item.name} connection`}
+                                  aria-expanded={menuOpen}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenMenuId(menuOpen ? null : item.id);
+                                  }}
+                                >
+                                  <MoreHorizontal size={15} aria-hidden="true" />
+                                </button>
+                                {menuOpen && (
+                                  <div
+                                    className={styles.dropdownMenu}
+                                    role="menu"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className={styles.menuItem}
+                                      onClick={() => handleConnect(item.id)}
+                                    >
+                                      <ExternalLink size={13} aria-hidden="true" />
+                                      <span>Manage permissions</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className={`${styles.menuItem} ${styles.menuItemDanger}`}
+                                      onClick={() => handleDisconnect(item.id)}
+                                    >
+                                      <Unplug size={13} aria-hidden="true" />
+                                      <span>Disconnect</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ) : isFailedOrExpired ? (
+                            <div className={styles.failedActions}>
+                              <button
+                                type="button"
+                                className={styles.connectBtn}
+                                disabled={isConnecting || submitting}
+                                onClick={() => handleConnect(item.id)}
+                              >
+                                <RotateCw size={13} aria-hidden="true" />
+                                <span>Retry</span>
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.approvalBtn}
+                                onClick={handleCopySetupLink}
+                              >
+                                <span>Request admin approval</span>
+                              </button>
+                            </div>
                           ) : (
-                            <ExternalLink size={14} aria-hidden="true" />
+                            <button
+                              type="button"
+                              className={styles.connectBtn}
+                              disabled={isConnecting || submitting}
+                              onClick={() => handleConnect(item.id)}
+                            >
+                              <span>{isConnecting ? 'Connecting…' : 'Connect'}</span>
+                              {isConnecting ? (
+                                <Loader2 size={14} className={styles.spin} aria-hidden="true" />
+                              ) : (
+                                <ExternalLink size={14} aria-hidden="true" />
+                              )}
+                            </button>
                           )}
-                          <span>{isConnecting ? 'Connecting…' : 'Connect'}</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
 
         <footer className={styles.footer}>
           <button
             type="button"
-            className={styles.skipAllBtn}
+            className={styles.backBtn}
             disabled={submitting}
-            onClick={() => handleFinish(true)}
+            onClick={() => router.push('/member-setup')}
           >
-            Skip for now
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>Back</span>
           </button>
-          <button
-            type="button"
-            className={styles.continueBtn}
-            disabled={submitting}
-            onClick={() => handleFinish(false)}
-          >
-            {submitting ? <Loader2 size={15} className={styles.spin} aria-hidden="true" /> : null}
-            <span>Continue to Sank</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
+
+          {connectedCount > 0 ? (
+            <button
+              type="button"
+              className={styles.continueBtn}
+              disabled={submitting}
+              onClick={() => handleFinish(false)}
+            >
+              {submitting ? <Loader2 size={15} className={styles.spin} aria-hidden="true" /> : null}
+              <span>Continue to Sank</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.continueBtn}
+              disabled={submitting}
+              onClick={() => handleFinish(true)}
+            >
+              {submitting ? <Loader2 size={15} className={styles.spin} aria-hidden="true" /> : null}
+              <span>Skip for now</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          )}
         </footer>
+
+        <div className={styles.microTrust}>
+          <p>
+            Sank respects your existing app permissions, uses encrypted OAuth tokens, and only posts when you confirm or enable a workflow.
+          </p>
+          <p className={styles.microLinks}>
+            <span>Need IT or workspace admin approval?</span>{' '}
+            <button type="button" className={styles.inlineLink} onClick={handleCopySetupLink}>
+              {copiedLink ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+              <span>{copiedLink ? 'Setup link copied' : 'Copy setup link'}</span>
+            </button>
+            <span aria-hidden="true">·</span>
+            <span>Don&apos;t see your tool?</span>{' '}
+            <button type="button" className={styles.inlineLink} onClick={() => setRequestSent(true)}>
+              <span>{requestSent ? 'Integration request noted' : 'Request an integration'}</span>
+            </button>
+          </p>
+        </div>
       </section>
     </main>
   );

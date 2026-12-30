@@ -48,6 +48,8 @@ def get_workspace_for_admin(db: Session, user: User) -> Workspace:
 
 def create_invitation(db: Session, workspace: Workspace, inviter: User, email: str) -> tuple[WorkspaceInvitation, str]:
     normalized_email = email.strip().lower()
+    if normalized_email == inviter.email.strip().lower():
+        raise AuthServiceError("You cannot invite your own admin email address.", 400)
     already_member = db.scalar(
         select(User).join(WorkspaceMember, WorkspaceMember.user_id == User.id).where(
             WorkspaceMember.workspace_id == workspace.id, User.email == normalized_email
@@ -131,8 +133,11 @@ def invite_members_with_credentials(
 
     default_role = get_or_create_role(db, DEFAULT_SIGNUP_ROLE_NAME)
     issued_at = datetime.now(UTC)
+    inviter_email = inviter.email.strip().lower()
     pending_deliveries: list[tuple[str, str, str]] = []
     for normalized_email in unique_emails:
+        if normalized_email == inviter_email:
+            raise AuthServiceError("You cannot invite your own admin email address.", 400)
         already_member = db.scalar(
             select(User).join(WorkspaceMember, WorkspaceMember.user_id == User.id).where(
                 WorkspaceMember.workspace_id == workspace.id,

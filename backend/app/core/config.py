@@ -41,12 +41,11 @@ class Settings(BaseSettings):
     slack_redirect_uri: str = ""
     google_client_id: str = ""
     google_client_secret: str = ""
-    gmail_redirect_uri: str = ""
-    google_drive_redirect_uri: str = ""
+    google_chat_redirect_uri: str = ""
+    google_workspace_redirect_uri: str = ""
     microsoft_client_id: str = ""
     microsoft_client_secret: str = ""
     outlook_redirect_uri: str = ""
-    sharepoint_redirect_uri: str = ""
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",

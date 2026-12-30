@@ -25,6 +25,7 @@ export default function Footer() {
   // Skip footer on standalone pages - they have their own shell
   if (
     pathname === '/auth' ||
+    pathname?.startsWith('/magic-login') ||
     pathname?.startsWith('/dashboard') ||
     pathname?.startsWith('/onboarding') ||
     pathname?.startsWith('/member-setup') ||

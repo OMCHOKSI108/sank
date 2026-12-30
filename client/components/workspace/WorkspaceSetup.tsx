@@ -24,6 +24,7 @@ import {
   type WorkspaceMemberSummaryCounts,
   type WorkspaceSummary,
 } from '@/lib/authApi';
+import SyncRingLoader from './SyncRingLoader';
 import styles from './workspace.module.css';
 
 interface PendingDraft {
@@ -103,6 +104,10 @@ export default function WorkspaceSetup() {
     }
     if (!EMAIL_PATTERN.test(normalized)) {
       setError('Enter a valid email address (for example, alex@company.com).');
+      return;
+    }
+    if (workspace?.admin_email && normalized === workspace.admin_email.trim().toLowerCase()) {
+      setError('You cannot invite your own admin email address.');
       return;
     }
     if (
@@ -188,12 +193,7 @@ export default function WorkspaceSetup() {
   };
 
   if (loading) {
-    return (
-      <main className={styles.loading}>
-        <Loader2 size={22} className={styles.spin} />
-        <span>Loading workspace…</span>
-      </main>
-    );
+    return <SyncRingLoader />;
   }
 
   return (
