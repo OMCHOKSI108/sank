@@ -38,19 +38,7 @@ from tests.rag_eval.v2.build_dataset_v2 import (
     load_v2_dataset,
 )
 from tests.rag_eval.v2.judge_v2 import DEFAULT_JUDGE_MODEL, judge_batch_ollama
-from tests.rag_eval.v2.schemas_v2 import HardQAItem
-
-# Exact requested ablation order (one change at a time, cumulative keep-if-helps).
-ABLATION_STEPS: list[tuple[str, str, str]] = [
-    ("v1_nomic_prefixes", "use_nomic_prefixes", "nomic-v2-pfx"),
-    ("v2_numeric_citations", "use_numeric_citations", "nomic-v2-pfx"),
-    ("v3_hybrid_rrf", "use_hybrid_rrf", "nomic-v2-pfx"),
-    ("v4_reranker", "use_reranker", "nomic-v2-pfx"),
-    ("v5_chunk_context", "use_chunk_context", "nomic-v2-ctx"),
-    ("v6_query_decomp", "use_query_decomposition", "nomic-v2-ctx"),
-    ("v7_injection_defenses", "use_injection_defense", "nomic-v2-ctx"),
-]
-
+from tests.rag_eval.v2.schemas_v2 import ABLATION_STEPS, HardQAItem
 
 async def _load_or_embed_queries(items: list[HardQAItem], *, tag: str, nomic: bool) -> dict[str, list[float]]:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -140,6 +128,8 @@ async def main() -> None:
     msgs, _ = load_v2_corpus()
     dev_items = load_v2_dataset(DEV_V2_PATH)
     test_items = load_v2_dataset(TEST_V2_PATH)
+    if {i.question.casefold() for i in dev_items} & {i.question.casefold() for i in test_items}:
+        raise ValueError("Regenerate stale v2 corpus and splits before benchmarking")
     dev_e2e = stratified_v2(dev_items, args.dev_e2e_sample, seed=42)
     test_e2e = stratified_v2(test_items, args.test_e2e_sample, seed=123)
     db, ws_id, user_id = open_pg_eval_session()
@@ -162,17 +152,16 @@ async def main() -> None:
             ledger.append({k: v for k, v in prev.items() if k != "e2e_rows"})
             print("  ->", json.dumps({"ret": prev["retrieval"], "e2e": prev["e2e"]}), flush=True)
 
-            for step_name, flag_name, base_tag in ABLATION_STEPS:
+            for step_name, flag_name, _ in ABLATION_STEPS:
                 cand_flags = RAGFeatureFlags(**{**asdict(kept_flags), flag_name: True})
-                tag = base_tag if cand_flags.use_nomic_prefixes else ("raw-v2-ctx" if cand_flags.use_chunk_context else "raw-v2")
+                tag = "nomic-v2-pfx" if cand_flags.use_nomic_prefixes else "raw-v2"
                 if cand_flags.use_chunk_context:
                     tag = "nomic-v2-ctx" if cand_flags.use_nomic_prefixes else "raw-v2-ctx"
                 cand_cfg = VariantConfig(step_name, tag, cand_flags)
                 tag_uid = await ensure_pg_index(db, ws_id, user_id, msgs, cand_cfg)
                 q_use = q_nomic if cand_flags.use_nomic_prefixes else q_raw
-                run_e2e = True
                 print(f"\n=== Running {step_name} (+{flag_name}) ===", flush=True)
-                curr = await _eval_variant(db, ws_id, tag_uid, dev_items, cand_cfg, q_use, e2e_items=dev_e2e, run_e2e=run_e2e, run_judge=False)
+                curr = await _eval_variant(db, ws_id, tag_uid, dev_items, cand_cfg, q_use, e2e_items=dev_e2e, run_e2e=True, run_judge=False)
                 keep, reason = _should_keep(prev, curr, flag_name)
                 curr["kept"], curr["decision"] = keep, reason
                 ledger.append({k: v for k, v in curr.items() if k != "e2e_rows"})

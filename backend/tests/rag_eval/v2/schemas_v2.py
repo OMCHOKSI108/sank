@@ -58,3 +58,14 @@ class HardQAItem:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+ABLATION_STEPS: list[tuple[str, str, str]] = [
+    ("v1_nomic_prefixes", "use_nomic_prefixes", "nomic-v2-pfx"),
+    ("v2_numeric_citations", "use_numeric_citations", "nomic-v2-pfx"),
+    ("v3_hybrid_rrf", "use_hybrid_rrf", "nomic-v2-pfx"),
+    ("v4_reranker", "use_reranker", "nomic-v2-pfx"),
+    ("v5_chunk_context", "use_chunk_context", "nomic-v2-ctx"),
+    ("v6_query_decomp", "use_query_decomposition", "nomic-v2-ctx"),
+    ("v7_injection_defenses", "use_injection_defense", "nomic-v2-ctx"),
+]
