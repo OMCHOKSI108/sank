@@ -166,3 +166,21 @@ def format_numeric_context(chunks: list[RAGChunk], *, sanitize: bool = False) ->
         body = sanitize_untrusted_text(c.content) if sanitize else c.content
         blocks.append(f"[{idx}] {body}")
     return "\n\n".join(blocks), mapping
+
+
+def resolve_numeric_citations(answer: str, mapping: dict[int, RAGChunk]) -> tuple[str, list[tuple[str, str]]]:
+    """Rewrite valid `[n]` citations into canonical `[source=..., id=...]` tags."""
+    cited: list[tuple[str, str]] = []
+
+    def _sub(match: re.Match[str]) -> str:
+        num = int(match.group(1))
+        chunk = mapping.get(num)
+        if chunk is None:
+            return ""
+        pair = (chunk.provider, chunk.external_item_id)
+        if pair not in cited:
+            cited.append(pair)
+        return f"[source={chunk.provider}, id={chunk.external_item_id}]"
+
+    resolved = _NUMERIC_CITE_RE.sub(_sub, answer)
+    return re.sub(r"\s{2,}", " ", resolved).strip(), cited
