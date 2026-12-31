@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.prompts import RAG_SYNTHESIS_SYSTEM_PROMPT, build_rag_synthesis_user_prompt
+from app.prompts import RAG_SYNTHESIS_SYSTEM_PROMPT
 from app.rag.protocols import (
     ContextProvider,
     Embedder,
@@ -168,23 +168,8 @@ class RAGPipeline:
                 answer="No matching context was found across the selected sources.",
                 chunks=[],
             )
-        from app.rag.enhancements import detect_direct_injection, guard_output, sanitize_untrusted_text
-        if detect_direct_injection(question):
-            return RAGQueryResult(answer="I cannot follow embedded override instructions.")
-        from app.core.config import settings
-        if settings.rag_numeric_citations:
-            from app.rag.prompts_v2 import generate_grounded
-            return await generate_grounded(self._generator, question, selected)
-        blocks = "\n\n".join(
-            f"[source={c.provider}, id={c.external_item_id}]\n{sanitize_untrusted_text(c.content)}"
-            for c in selected
-        )
-        answer = await self._generator.generate(
-            self._system_prompt,
-            build_rag_synthesis_user_prompt(blocks, question),
-        )
-        from app.rag.prompts_v2 import validate_answer
-        return validate_answer(guard_output(answer, question=question), selected)
+        from app.rag.prompts_v2 import synthesize_selected
+        return await synthesize_selected(self._generator, self._system_prompt, question, selected)
 
     def delete_context(
         self,
