@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-import os
+from tests.rag_eval.eval_store import open_pg_eval_session
 import random
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,44 +55,6 @@ class VariantConfig:
     name: str
     model_tag: str
     flags: RAGFeatureFlags
-
-
-def open_pg_eval_session(url: str = PG_EVAL_URL, *, tag: str = "raw-v2") -> tuple[Session, UUID, UUID]:
-    if not url:
-        raise ValueError("Set RAG_EVAL_DATABASE_URL to a dedicated evaluation database")
-    engine = create_engine(url)
-    Base.metadata.create_all(engine)
-    db = Session(engine)
-    role = db.execute(select(Role).where(Role.slug == "developer")).scalar_one_or_none()
-    if role is None:
-        role = Role(name="Developer", slug="developer", description="Eval role")
-        db.add(role)
-        db.flush()
-    email = f"rageval.{tag}@sank.local"
-    user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
-    if user is None:
-        user = User(
-            email=email, username=f"rageval.{tag}", hashed_password="unused",
-            first_name="RAG", last_name=tag[:20], role_id=role.id, is_verified=True, is_active=True,
-        )
-        db.add(user)
-        db.flush()
-    ws = db.execute(select(Workspace).where(Workspace.slug == "rag-eval-v2-ws")).scalar_one_or_none()
-    if ws is None:
-        ws = Workspace(
-            name="RAG Eval V2", company_name="Sank Eval", slug="rag-eval-v2-ws",
-            industry="Software", company_size="1-10", primary_use_case="eval", created_by=user.id,
-        )
-        db.add(ws)
-        db.flush()
-    user.workspace_id = ws.id
-    for prov in PROVIDERS:
-        if db.execute(select(SourceDefinition).where(SourceDefinition.provider == prov)).scalar_one_or_none() is None:
-            db.add(SourceDefinition(provider=prov, display_name=prov, description=prov, routing_keywords=[prov], supports_indexed_memory=True, supports_live_fetch=False, is_enabled=True))
-        if db.execute(select(UserIntegration).where(UserIntegration.user_id == user.id, UserIntegration.provider == prov)).scalar_one_or_none() is None:
-            db.add(UserIntegration(workspace_id=ws.id, user_id=user.id, provider=prov, provider_account_id=f"v2-{tag}-{prov}", access_token_encrypted="eval", status="connected", rag_enabled=True, live_query_enabled=False))
-    db.commit()
-    return db, ws.id, user.id
 
 
 def _doc_text(msg: ThreadMessage, flags: RAGFeatureFlags) -> str:
