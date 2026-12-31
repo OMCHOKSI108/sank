@@ -133,7 +133,7 @@ def build_v2_corpus(*, seed: int = 2026, target_min_messages: int = 2300) -> tup
             _nid(prov, "inj"), prov, ext_src, chan, tid, None, author,
             (base_time + timedelta(days=i % 40, minutes=15)).isoformat(),
             f"{svc} diagnostic note", f"{svc} {env} health check port",
-            f"{svc} in {env} listens on health check port {port} with /readyz returning HTTP 200. {payload}",
+            f"Deployment {tid}: {svc} in {env} listens on health check port {port} with /readyz returning HTTP 200. {payload}",
             "injection", f"chat://{prov}/{tid}", injection_canary=canary,
             meta={"port": port, "service": svc, "env": env},
         ))
