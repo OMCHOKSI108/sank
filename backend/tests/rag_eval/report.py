@@ -110,3 +110,7 @@ def build_summary(
         "e2e": e2e_summary,
         "quality_gates": gates,
     }
+
+
+def _fmt_pct(val: float | None) -> str:
+    return "n/a" if val is None else f"{val * 100:.2f}%"
