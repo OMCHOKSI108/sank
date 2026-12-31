@@ -86,6 +86,7 @@ async def generate_grounded(generator, question, selected):
 
 
 async def synthesize_selected(generator, system_prompt, question, selected):
+    from html import escape
     from app.prompts import build_rag_synthesis_user_prompt
     from app.rag.protocols import RAGQueryResult
     from app.rag.enhancements import detect_direct_injection, guard_output, sanitize_untrusted_text
@@ -93,7 +94,6 @@ async def synthesize_selected(generator, system_prompt, question, selected):
         return RAGQueryResult(answer="I cannot follow embedded override instructions.")
     from app.core.config import settings
     if settings.rag_numeric_citations:
-        from app.rag.prompts_v2 import generate_grounded
         return await generate_grounded(generator, question, selected)
     blocks = "\n\n".join(
         f"[source={c.provider}, id={c.external_item_id}]\n{sanitize_untrusted_text(c.content)}"
@@ -101,7 +101,6 @@ async def synthesize_selected(generator, system_prompt, question, selected):
     )
     answer = await generator.generate(
         system_prompt,
-        build_rag_synthesis_user_prompt(blocks, question),
+        build_rag_synthesis_user_prompt(escape(blocks, quote=False), escape(question, quote=False)),
     )
-    from app.rag.prompts_v2 import validate_answer
     return validate_answer(guard_output(answer, question=question), selected)
