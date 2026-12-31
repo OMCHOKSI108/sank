@@ -144,3 +144,14 @@ def test_new_provider_wires_into_central_rag_pipeline_per_user(db: Session) -> N
     )
     db.commit()
     assert deleted == 2
+
+
+def test_validate_authorized_citations_only():
+    from app.rag import RAGChunk
+    from app.rag.prompts_v2 import validate_answer
+
+    chunks = [RAGChunk("discord", key, "notes") for key in ["one", "two"]]
+    result = validate_answer("notes [source=discord, id=two]", chunks)
+    assert result.chunks == chunks[1:]
+    assert not validate_answer("notes [source=clickup, id=two]", chunks).chunks
+    assert not validate_answer("unsupported", chunks).chunks
