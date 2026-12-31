@@ -46,3 +46,18 @@ def _is_clean_fact(sent: str) -> bool:
 def _extract_sentences(msg: CorpusMessage) -> list[str]:
     body = _extract_body(msg.content)
     return [s.strip() for s in _SENT_SPLIT_RE.split(body) if _is_clean_fact(s.strip())]
+
+
+def _keywords(text: str, limit: int = 4) -> list[str]:
+    words = re.findall(r"[A-Za-z][A-Za-z0-9_.-]{3,}", text)
+    unique: list[str] = []
+    seen: set[str] = set()
+    for w in words:
+        lw = w.lower().strip(".-")
+        if lw in STOPWORDS or lw in seen or len(lw) < 4:
+            continue
+        seen.add(lw)
+        unique.append(w.strip(".-"))
+        if len(unique) >= limit:
+            break
+    return unique
