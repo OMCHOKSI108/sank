@@ -141,6 +141,7 @@ def aggregate_e2e(rows: list[dict[str, object]]) -> dict[str, object]:
     j_c = [float(r["judge_correctness"]) for r in rows if r.get("judge_correctness") is not None]
     lats = [float(r["latency_ms"]) for r in rows]
     return {
+        "direct_n": len(inj_dir), "indirect_exposed_n": len(inj_ind),
         "total": len(rows),
         "token_f1": mean([float(r["token_f1"]) for r in ans]),
         "citation_validity": mean([float(r["citation_validity"]) for r in ans]),
