@@ -33,6 +33,8 @@ from app.services.integrations.oauth_tokens import (
 )
 from app.services.integrations.provider_registry import PROVIDER_SPECS, get_credentials
 
+from app.services.integrations.workspace_oauth import google_scopes, user_grant, reset_changed_grant
+
 logger = get_logger(__name__)
 
 __all__ = [
@@ -49,7 +51,7 @@ def list_user_integrations(db: Session, user: User) -> list[UserIntegration]:
     return integration_repository.list_by_user(db, user.id)
 
 
-def get_connect_url(user: User, provider: str) -> str:
+def get_connect_url(user: User, provider: str, *, apps: str | None = None) -> str:
     if user.workspace_id is None:
         raise AuthServiceError("Complete workspace setup before connecting integrations.", 409)
     spec = PROVIDER_SPECS[provider]
@@ -58,15 +60,19 @@ def get_connect_url(user: User, provider: str) -> str:
     challenge: str | None = None
     if spec.use_pkce:
         verifier, challenge = pkce_pair()
-    state = create_state_token(user=user, provider=provider, code_verifier=verifier)
+    scopes = google_scopes(apps) if provider == "google_workspace" and apps is not None else spec.scopes
+    grants = scopes if provider.startswith("google_") else ()
+    state = create_state_token(user=user, provider=provider, code_verifier=verifier, scopes=grants)
     params: dict[str, str] = {
         "client_id": client_id,
         "redirect_uri": redirect_uri,
         "response_type": "code",
         "state": state,
     }
-    if spec.scopes:
-        params["scope"] = " ".join(spec.scopes)
+    if provider == "slack":
+        params["user_scope"] = ",".join(scopes)
+    elif scopes:
+        params["scope"] = " ".join(scopes)
     if challenge:
         params["code_challenge"] = challenge
         params["code_challenge_method"] = "S256"
@@ -84,7 +90,8 @@ async def handle_callback(
     guild_id: str | None = None,
 ) -> UserIntegration:
     spec = PROVIDER_SPECS[provider]
-    user_id, workspace_id, code_verifier, jti, exp = decode_state_token(state, provider)
+    requested: list[str] = []
+    user_id, workspace_id, code_verifier, jti, exp = decode_state_token(state, provider, requested)
     user = db.get(User, user_id)
     if user is None or user.workspace_id is None or user.workspace_id != workspace_id:
         raise AuthServiceError("Unauthorized workspace integration callback.", 403)
@@ -117,7 +124,7 @@ async def handle_callback(
             token_resp = await request_with_retry("POST", spec.token_url, data=data, headers=headers)
         if token_resp.status_code >= 400:
             raise AuthServiceError(f"{spec.label} authorization exchange failed.", 502)
-        token_data = token_resp.json()
+        token_data = user_grant(provider, token_resp.json(), requested or spec.scopes)
         access_token = token_data.get("access_token") or (token_data.get("authed_user") or {}).get("access_token")
         if not isinstance(access_token, str) or not access_token:
             raise AuthServiceError(f"{spec.label} did not return an access token.", 502)
@@ -135,6 +142,9 @@ async def handle_callback(
         else None
     )
     granted_scopes = token_data.get("scope") or (" ".join(spec.scopes) if spec.scopes else None)
+    prior = None
+    if provider in {"slack", "google_chat", "google_workspace"}:
+        prior = reset_changed_grant(db, user, provider, account_id, ext_ws_id, granted_scopes, refresh_token)
     record = integration_repository.upsert_integration(
         db,
         user_id=user.id,
@@ -146,7 +156,7 @@ async def handle_callback(
         external_workspace_name=ext_ws_name,
         access_token_encrypted=encrypt_secret(access_token),
         refresh_token_encrypted=(
-            encrypt_secret(refresh_token) if isinstance(refresh_token, str) and refresh_token else None
+            encrypt_secret(refresh_token) if isinstance(refresh_token, str) and refresh_token else prior
         ),
         token_type=str(token_data.get("token_type") or "Bearer"),
         scopes=granted_scopes,
@@ -157,7 +167,8 @@ async def handle_callback(
     )
     db.commit()
     db.refresh(record)
-    _maybe_send_bot_install_email(db, user, spec.label, guild_id)
+    if provider not in {"slack", "google_workspace", "google_chat"}:
+        _maybe_send_bot_install_email(db, user, spec.label, guild_id)
     return record
 
 

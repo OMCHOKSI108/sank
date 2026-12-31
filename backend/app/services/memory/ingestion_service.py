@@ -40,6 +40,7 @@ async def sync_source(
     mark_source_indexed(db, integration, now_dt, sync_cursor=result.next_cursor)
     db.commit()
     return SourceSyncResponse(
+        failed_apps=(result.next_cursor or {}).get("failed_apps", []),
         provider=result.provider,
         owner_user_id=result.owner_user_id,
         items_fetched=result.documents_received,

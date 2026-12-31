@@ -52,6 +52,7 @@ def create_state_token(
     user: User,
     provider: str,
     code_verifier: str | None = None,
+    scopes: tuple[str, ...] = (),
     issued_at: datetime | None = None,
 ) -> str:
     issued = issued_at or now()
@@ -64,6 +65,8 @@ def create_state_token(
         "iat": issued,
         "exp": issued + OAUTH_STATE_WINDOW,
     }
+    if scopes:
+        payload["grants"] = list(scopes)
     if code_verifier:
         payload["cv"] = code_verifier
     return encode(payload)
@@ -72,6 +75,7 @@ def create_state_token(
 def decode_state_token(
     state: str,
     expected_provider: str,
+    requested: list[str] | None = None,
 ) -> tuple[UUID, UUID | None, str | None, str | None, object]:
     payload = decode(
         state,
@@ -87,6 +91,8 @@ def decode_state_token(
         workspace_id = UUID(str(ws_raw)) if ws_raw else None
     except ValueError as exc:
         raise AuthServiceError("Invalid or expired OAuth state.", 400) from exc
+    if requested is not None:
+        requested.extend(payload.get("grants", []))
     cv = payload.get("cv")
     jti = payload.get("jti")
     return (

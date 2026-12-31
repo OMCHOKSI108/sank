@@ -67,7 +67,9 @@ async def fetch_profile(
             None,
         )
     if spec.key == "slack":
-        team = token_data.get("team", {})
+        team = token_data.get("team") or {}
+        if not profile.get("ok") or not profile.get("user_id") or profile["user_id"] != token_data["authed_user"]["id"]:
+            raise AuthServiceError("Could not verify Slack user.", 403)
         return (
             str(
                 profile.get("user_id")
@@ -79,6 +81,8 @@ async def fetch_profile(
             team.get("name") or profile.get("team"),
             None,
         )
+    if spec.key.startswith("google_") and not profile.get("id"):
+        raise AuthServiceError("Google did not verify the connected account.", 403)
     return (
         str(profile.get("id") or profile.get("mail") or profile.get("email") or spec.key),
         profile.get("email")
