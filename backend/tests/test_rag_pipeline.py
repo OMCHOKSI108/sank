@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+import pytest
 from sqlalchemy.orm import Session
 
 from app.db.models.source_definition import SourceDefinition
@@ -88,7 +89,11 @@ def test_rag_and_memory_imports_are_order_independent() -> None:
         assert proc.returncode == 0, f"Import sequence failed: {code}\n{proc.stderr}"
 
 
-def test_new_provider_wires_into_central_rag_pipeline_per_user(db: Session) -> None:
+@pytest.mark.parametrize("enabled", [False, True])
+def test_new_provider_wires_into_central_rag_pipeline_per_user(db, monkeypatch, enabled):
+    from app.core.config import settings
+    for flag in ("rag_hybrid_search", "rag_rerank", "rag_decompose"):
+        monkeypatch.setattr(settings, flag, enabled)
     user_a = create_user(db, email="rag_a@example.com", username="rag_a")
     ws = create_workspace_for_user(db, user_a, role="admin", slug="rag-pipe-ws")
     user_b = create_user(db, email="rag_b@example.com", username="rag_b")
@@ -102,7 +107,6 @@ def test_new_provider_wires_into_central_rag_pipeline_per_user(db: Session) -> N
         chunker=chunk_text,
     )
     pipeline.register_provider(_StubNotionProvider())
-
     ingested = asyncio.run(
         pipeline.sync_provider(
             db, workspace_id=ws.id, owner_user_id=user_a.id, provider="notion_stub"
@@ -139,9 +143,7 @@ def test_new_provider_wires_into_central_rag_pipeline_per_user(db: Session) -> N
     res = asyncio.run(pipeline.synthesize("When does roadmap ship?", hits_a))
     assert "August" in res.answer
 
-    deleted = pipeline.delete_context(
-        db, workspace_id=ws.id, owner_user_id=user_a.id, provider="notion_stub"
-    )
+    deleted = pipeline.delete_context(db, workspace_id=ws.id, owner_user_id=user_a.id, provider="notion_stub")
     db.commit()
     assert deleted == 2
 
