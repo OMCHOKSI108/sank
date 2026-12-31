@@ -120,3 +120,18 @@ def citation_recall(answer: str, expected_item_ids: Sequence[str]) -> float:
     cited_ids = {item_id for _, item_id in extract_citations(answer)}
     exp = set(expected_item_ids)
     return sum(1 for eid in exp if eid in cited_ids) / len(exp)
+
+
+def evidence_groundedness(answer: str, context_texts: Sequence[str]) -> float:
+    """Fraction of answer content tokens supported by retrieved context snippets."""
+    ans_tokens = tokenize(answer)
+    if not ans_tokens:
+        return 0.0
+    ctx_tokens: set[str] = set()
+    for text in context_texts:
+        ctx_tokens.update(tokenize(text))
+    # Remove literal citation wrapper words
+    filtered = [t for t in ans_tokens if t not in {"source", "id"}]
+    if not filtered:
+        return 0.0
+    return sum(1 for t in filtered if t in ctx_tokens) / len(filtered)
