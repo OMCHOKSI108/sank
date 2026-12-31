@@ -1,0 +1,88 @@
+"""Database session setup and RAGPipeline ingestion helpers for evaluation."""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.base import Base
+from app.db.models.context_memory import ContextMemory
+from app.db.models.role import Role
+from app.db.models.source_definition import SourceDefinition
+from app.db.models.user import User
+from app.db.models.user_integration import UserIntegration
+from app.db.models.workspace import Workspace
+from app.rag import RAGDocument, RAGPipeline, rag_pipeline
+from tests.rag_eval.fetch_corpus import DATA_DIR
+from tests.rag_eval.schemas import CorpusMessage
+
+EVAL_DB_PATH = DATA_DIR / "eval_memory.db"
+EVAL_PROVIDERS = ("discord", "google_chat")
+
+
+def open_eval_session(database_url: str | None = None) -> tuple[Session, UUID, UUID]:
+    """Open eval DB (SQLite file by default, or PostgreSQL+pgvector) and seed eval tenant."""
+    url = database_url or f"sqlite:///{EVAL_DB_PATH}"
+    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
+    engine = create_engine(url, connect_args=connect_args)
+    Base.metadata.create_all(engine)
+    db = Session(engine)
+
+    role = db.execute(select(Role).where(Role.slug == "developer")).scalar_one_or_none()
+    if role is None:
+        role = Role(name="Developer", slug="developer", description="RAG Eval role")
+        db.add(role)
+        db.flush()
+
+    user = db.execute(select(User).where(User.email == "rageval@sank.local")).scalar_one_or_none()
+    if user is None:
+        user = User(
+            email="rageval@sank.local",
+            username="rag.eval",
+            hashed_password="not-used-in-eval",
+            first_name="RAG",
+            last_name="Eval",
+            role_id=role.id,
+            is_verified=True,
+            is_active=True,
+        )
+        db.add(user)
+        db.flush()
+
+    ws = db.execute(select(Workspace).where(Workspace.slug == "rag-eval-ws")).scalar_one_or_none()
+    if ws is None:
+        ws = Workspace(
+            name="RAG Eval Workspace",
+            company_name="Sank Eval",
+            slug="rag-eval-ws",
+            industry="Software",
+            company_size="1-10",
+            primary_use_case="evaluation",
+            created_by=user.id,
+        )
+        db.add(ws)
+        db.flush()
+    user.workspace_id = ws.id
+
+    source_seeds = (
+        ("discord", "Discord", "Team chat channels, discussions, and decisions.", ["discord", "channel", "chat"]),
+        ("google_chat", "Google Chat", "Google Chat spaces, messages, and engineering notes.", ["google chat", "space", "chat"]),
+    )
+    for prov, name, desc, kws in source_seeds:
+        if db.execute(select(SourceDefinition).where(SourceDefinition.provider == prov)).scalar_one_or_none() is None:
+            db.add(SourceDefinition(
+                provider=prov, display_name=name, description=desc,
+                routing_keywords=kws, supports_indexed_memory=True,
+                supports_live_fetch=False, is_enabled=True,
+            ))
+        if db.execute(select(UserIntegration).where(UserIntegration.user_id == user.id, UserIntegration.provider == prov)).scalar_one_or_none() is None:
+            db.add(UserIntegration(
+                workspace_id=ws.id, user_id=user.id, provider=prov,
+                provider_account_id=f"eval-{prov}", access_token_encrypted="eval-only",
+                status="connected", rag_enabled=True, live_query_enabled=False,
+            ))
+    db.commit()
+    return db, ws.id, user.id
