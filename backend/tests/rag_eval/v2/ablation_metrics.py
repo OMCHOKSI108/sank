@@ -41,3 +41,12 @@ def check_math_accuracy(answer: str, expected: float | None, tolerance: float) -
         if abs(val - expected) <= max(tolerance, abs(expected) * 0.015):
             return 1.0
     return 0.0
+
+
+def check_reasoning_accuracy(answer: str, expected_keywords: list[str]) -> float | None:
+    """Return 1.0 if answer contains the core reasoning verdict keyword(s)."""
+    if not expected_keywords:
+        return None
+    low = answer.lower()
+    verdict_tok = expected_keywords[0].lower()
+    return 1.0 if verdict_tok in low else 0.0
