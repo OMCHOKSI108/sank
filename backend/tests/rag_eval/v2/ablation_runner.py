@@ -153,3 +153,40 @@ async def ensure_pg_index(db: Session, ws_id: UUID, user_id: UUID, msgs: list[Th
     db.commit()
     print(f"  [index:{cfg.model_tag}] committed {len(msgs)} rows.", flush=True)
     return tag_user_id
+
+
+def retrieve_sync(
+    db: Session, ws_id: UUID, user_id: UUID, question: str, q_vec: list[float], cfg: VariantConfig,
+    *, top_k: int = 6, subq_vecs: list[tuple[str, list[float]]] | None = None,
+) -> list[RAGChunk]:
+    flags = cfg.flags
+    pool = 30 if (flags.use_hybrid_rrf or flags.use_reranker or flags.use_query_decomposition) else top_k
+
+    def _search_one(q_text: str, vec: list[float]) -> list[RAGChunk]:
+        if flags.use_hybrid_rrf:
+            return hybrid_search_memories(
+                db, workspace_id=ws_id, owner_user_id=user_id, providers=PROVIDERS,
+                embedding_model=cfg.model_tag, query=q_text, query_embedding=vec,
+                top_k=pool, candidate_pool=pool,
+            )
+        dtos = search_indexed_memories(
+            db, workspace_id=ws_id, owner_user_id=user_id, source_providers=PROVIDERS,
+            embedding_model=cfg.model_tag, query_embedding=vec, top_k=pool, min_similarity=0.0,
+        )
+        return [
+            RAGChunk(
+                provider=d.source_provider, external_item_id=d.external_item_id, chunk_index=d.chunk_index,
+                content=d.content, metadata=d.metadata_json, score=d.score,
+            )
+            for d in dtos
+        ]
+
+    if flags.use_query_decomposition and subq_vecs and len(subq_vecs) > 1:
+        lists = [_search_one(sq, sv) for sq, sv in subq_vecs]
+        candidates = rrf_merge_chunk_lists(lists, top_k=pool)
+    else:
+        candidates = _search_one(question, q_vec)
+
+    if flags.use_reranker:
+        return rerank_chunks(question, candidates, top_k=top_k)
+    return candidates[:top_k]
