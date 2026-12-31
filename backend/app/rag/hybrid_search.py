@@ -41,3 +41,32 @@ def _rrf_fuse(lists: list[list[tuple[str, ContextMemory]]], *, top_k: int) -> li
             rows[key] = row
     ordered = sorted(scores.items(), key=lambda pair: pair[1], reverse=True)[:top_k]
     return [_to_chunk(rows[key], sc) for key, sc in ordered]
+
+
+def _bm25_rank(query: str, candidates: list[ContextMemory], limit: int) -> list[tuple[str, ContextMemory]]:
+    q_toks = _TOK_RE.findall(query.lower())
+    if not q_toks or not candidates:
+        return []
+    docs = [_TOK_RE.findall(c.content.lower()) for c in candidates]
+    n_docs = len(docs)
+    avgdl = sum(len(d) for d in docs) / max(n_docs, 1)
+    df: Counter[str] = Counter()
+    for d in docs:
+        for t in set(d):
+            df[t] += 1
+    scored: list[tuple[float, ContextMemory]] = []
+    for c, d in zip(candidates, docs, strict=True):
+        tf = Counter(d)
+        dl = len(d)
+        sc = 0.0
+        for t in q_toks:
+            freq = tf.get(t, 0)
+            if freq == 0:
+                continue
+            idf = math.log((n_docs - df[t] + 0.5) / (df[t] + 0.5) + 1.0)
+            denom = freq + 1.5 * (1.0 - 0.75 + 0.75 * (dl / max(avgdl, 1.0)))
+            sc += idf * (freq * 2.5) / denom
+        if sc > 0.0:
+            scored.append((sc, c))
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [(f"{c.source_provider}:{c.external_item_id}:{c.chunk_index}", c) for _, c in scored[:limit]]
