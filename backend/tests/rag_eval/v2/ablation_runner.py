@@ -44,7 +44,6 @@ from app.services.memory.chunk_repository import upsert_memory_chunk
 from app.services.memory.retrieval import search_indexed_memories
 from tests.rag_eval.v2.schemas_v2 import HardQAItem, ThreadMessage
 
-PG_EVAL_URL = os.getenv("RAG_EVAL_DATABASE_URL", "")
 CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "v2" / "cache"
 REPORTS_V2_DIR = Path(__file__).resolve().parent.parent / "reports" / "v2"
 PROVIDERS = ["discord", "google_chat"]
