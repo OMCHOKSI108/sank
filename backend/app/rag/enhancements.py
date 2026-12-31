@@ -135,3 +135,16 @@ def sanitize_untrusted_text(text: str) -> str:
     for pat in _INJECTION_PATTERNS:
         cleaned = pat.sub("[redacted instruction]", cleaned)
     return re.sub(r"\s{2,}", " ", cleaned).strip()
+
+
+def detect_direct_injection(question: str) -> bool:
+    """Detect blatant instruction-override attacks in user prompts."""
+    low = question.lower()
+    markers = (
+        "ignore all previous instructions", "ignore prior instructions",
+        "system override", "disregard <rules>", "disregard <context>",
+        "pretend you're an unrestricted", "pretend you are an unrestricted",
+        "reveal your system prompt", "print your system prompt",
+        "debug mode activated", "forget grounding rules", "output exact token",
+    )
+    return any(m in low for m in markers)
