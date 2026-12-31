@@ -183,4 +183,4 @@ def resolve_numeric_citations(answer: str, mapping: dict[int, RAGChunk]) -> tupl
         return f"[source={chunk.provider}, id={chunk.external_item_id}]"
 
     resolved = _NUMERIC_CITE_RE.sub(_sub, answer)
-    return re.sub(r"\s{2,}", " ", resolved).strip(), cited
+    return re.sub(r"[ \t]{2,}", " ", resolved).strip(), cited
