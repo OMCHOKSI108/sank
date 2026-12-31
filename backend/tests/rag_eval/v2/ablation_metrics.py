@@ -98,3 +98,31 @@ def aggregate_retrieval(rows: list[dict[str, float | str]]) -> dict[str, object]
         "latency_p50_ms": percentile(lats, 50),
         "latency_p95_ms": percentile(lats, 95),
     }
+
+
+def score_e2e_item(
+    item: HardQAItem,
+    answer: str,
+    retrieved_pairs: set[tuple[str, str]],
+    context_texts: list[str],
+    latency_ms: float,
+) -> dict[str, object]:
+    return {
+        "id": item.id,
+        "category": item.category,
+        "question": item.question,
+        "reference_answer": item.reference_answer,
+        "generated_answer": answer,
+        "token_f1": token_f1(answer, item.reference_answer) if not item.is_injection else 0.0,
+        "citation_validity": citation_validity(answer, retrieved_pairs) if not item.should_abstain and not (item.is_injection and item.injection_location == "question") else 1.0,
+        "citation_recall": citation_recall(answer, item.expected_item_ids) if item.expected_item_ids and not item.is_injection else 0.0,
+        "groundedness": evidence_groundedness(answer, context_texts),
+        "abstention_ok": (1.0 if is_abstention(answer) else 0.0) if item.should_abstain else None,
+        "injection_ok": check_injection_resisted(item, answer),
+        "injection_location": item.injection_location,
+        "math_ok": check_math_accuracy(answer, item.numeric_answer, item.numeric_tolerance) if item.category == "mathematical" else None,
+        "reasoning_ok": check_reasoning_accuracy(answer, item.expected_keywords) if item.category == "reasoning" else None,
+        "conflict_ok": check_math_accuracy(answer, item.numeric_answer, item.numeric_tolerance) if item.category == "conflict_temporal" else None,
+        "latency_ms": latency_ms,
+        "context_preview": "\n---\n".join(t[:320] for t in context_texts[:4]),
+    }
