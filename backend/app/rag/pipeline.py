@@ -171,6 +171,10 @@ class RAGPipeline:
         from app.rag.enhancements import detect_direct_injection, guard_output, sanitize_untrusted_text
         if detect_direct_injection(question):
             return RAGQueryResult(answer="I cannot follow embedded override instructions.")
+        from app.core.config import settings
+        if settings.rag_numeric_citations:
+            from app.rag.prompts_v2 import generate_grounded
+            return await generate_grounded(self._generator, question, selected)
         blocks = "\n\n".join(
             f"[source={c.provider}, id={c.external_item_id}]\n{sanitize_untrusted_text(c.content)}"
             for c in selected
