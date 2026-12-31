@@ -42,3 +42,22 @@ def build_hardened_user_prompt(context_blocks: str, question: str) -> str:
         f"<user_question>\n{question}\n</user_question>\n\n"
         "Answer strictly from <untrusted_data> and cite using [1], [2], etc."
     )
+
+
+def validate_answer(answer, chunks):
+    """Accept only authorized, unambiguous references and preserve citation order."""
+    import re
+    from app.rag.protocols import RAGQueryResult
+
+    cited = []
+    refs = re.findall(r"\[source=[^\]]*\]", answer)
+    failure = RAGQueryResult(answer="I could not verify the answer against the selected sources.")
+    for ref in refs:
+        matches = [c for c in chunks if ref == f"[source={c.provider}, id={c.external_item_id}]"]
+        if not matches:
+            return failure
+        if matches[0] not in cited:
+            cited.append(matches[0])
+    if not cited and "provided sources do not contain" not in answer.lower():
+        return failure
+    return RAGQueryResult(answer=answer, chunks=cited)
