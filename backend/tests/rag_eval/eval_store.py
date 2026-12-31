@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 import os
-PG_EVAL_URL = os.getenv("RAG_EVAL_DATABASE_URL", "")
-PROVIDERS = ("discord", "google_chat")
 
 from uuid import UUID
 
@@ -22,12 +20,15 @@ from app.rag import RAGDocument, RAGPipeline, rag_pipeline
 from tests.rag_eval.fetch_corpus import DATA_DIR
 from tests.rag_eval.schemas import CorpusMessage
 
+PG_EVAL_URL = os.getenv("RAG_EVAL_DATABASE_URL", "")
 EVAL_DB_PATH = DATA_DIR / "eval_memory.db"
 EVAL_PROVIDERS = ("discord", "google_chat")
 
 
 def open_eval_session(database_url: str | None = None) -> tuple[Session, UUID, UUID]:
     """Open eval DB (SQLite file by default, or PostgreSQL+pgvector) and seed eval tenant."""
+    if not database_url:
+        EVAL_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     url = database_url or f"sqlite:///{EVAL_DB_PATH}"
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
     engine = create_engine(url, connect_args=connect_args)
@@ -162,7 +163,7 @@ def open_pg_eval_session(url: str = PG_EVAL_URL, *, tag: str = "raw-v2") -> tupl
         db.add(ws)
         db.flush()
     user.workspace_id = ws.id
-    for prov in PROVIDERS:
+    for prov in EVAL_PROVIDERS:
         if db.execute(select(SourceDefinition).where(SourceDefinition.provider == prov)).scalar_one_or_none() is None:
             db.add(SourceDefinition(provider=prov, display_name=prov, description=prov, routing_keywords=[prov], supports_indexed_memory=True, supports_live_fetch=False, is_enabled=True))
         if db.execute(select(UserIntegration).where(UserIntegration.user_id == user.id, UserIntegration.provider == prov)).scalar_one_or_none() is None:
