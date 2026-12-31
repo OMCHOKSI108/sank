@@ -80,7 +80,7 @@ def ndcg_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: int)
 
 
 def token_f1(prediction: str, reference: str) -> float:
-    pred_tokens = tokenize(prediction)
+    pred_tokens = tokenize(_CITATION_RE.sub(" ", prediction))
     ref_tokens = tokenize(reference)
     if not pred_tokens or not ref_tokens:
         return 1.0 if not pred_tokens and not ref_tokens else 0.0
@@ -97,7 +97,7 @@ def exact_contains_ratio(prediction: str, reference: str) -> float:
     ref_tokens = set(tokenize(reference))
     if not ref_tokens:
         return 0.0
-    pred_tokens = set(tokenize(prediction))
+    pred_tokens = set(tokenize(_CITATION_RE.sub(" ", prediction)))
     return sum(1 for t in ref_tokens if t in pred_tokens) / len(ref_tokens)
 
 
