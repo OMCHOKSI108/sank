@@ -59,9 +59,8 @@ async def evaluate_retrieval(
             fallback = None
             if eval_router and sources:
                 decision = await route_sources(item.question, sources)
-                if decision.selected:
-                    selected_provs = [s.provider for s in decision.selected]
-                    fallback = any("Fallback" in s.reason for s in decision.selected)
+                selected_provs = [s.provider for s in decision.selected] if decision.needs_sources else []
+                fallback = any("Fallback" in s.reason for s in decision.selected)
             chunks = await pipeline.retrieve_indexed(
                 db, workspace_id=workspace_id, owner_user_id=owner_user_id,
                 providers=selected_provs, query=item.question, top_k=top_k,
