@@ -121,3 +121,56 @@ def group_split_by_thread(
     }
     assert len(overlap) == 0, f"Thread leakage detected: {len(overlap)} shared threads"
     return dev_items, test_items, stats
+
+
+def export_hand_review(
+    items: list[HardQAItem],
+    msg_map: dict[str, ThreadMessage],
+    out_dir: Path,
+    *,
+    count: int = 100,
+    seed: int = 99,
+) -> tuple[Path, Path]:
+    """Export 100 random stratified items for human verification."""
+    rng = random.Random(seed)
+    by_cat: dict[str, list[HardQAItem]] = defaultdict(list)
+    for it in items:
+        by_cat[it.category].append(it)
+    sample: list[HardQAItem] = []
+    for _, grp in sorted(by_cat.items()):
+        rng.shuffle(grp)
+        quota = max(4, round(count * len(grp) / len(items)))
+        sample.extend(grp[: min(quota, len(grp))])
+    rng.shuffle(sample)
+    sample = sample[:count]
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    jsonl_path = out_dir / "hand_review_100.jsonl"
+    md_path = out_dir / "hand_review_100.md"
+    with jsonl_path.open("w", encoding="utf-8") as fh:
+        for it in sample:
+            fh.write(json.dumps({
+                **it.to_dict(),
+                "source_excerpts": {eid: msg_map[eid].content[:320] for eid in it.expected_item_ids if eid in msg_map},
+            }, ensure_ascii=False) + "\n")
+
+    lines = [
+        "# 100-Item Random Hand-Review Sample (v2 Golden Dataset)",
+        "",
+        "Check each item's question, gold answer, and labelled source excerpt. Mark `[x] Agree` or `[x] Disagree`.",
+        "",
+    ]
+    for i, it in enumerate(sample, start=1):
+        lines.extend([
+            f"## {i}. `{it.id}` — `{it.category}` (`{it.split}`, `{it.difficulty}`)",
+            f"- **Question:** {it.question}",
+            f"- **Reference Answer:** {it.reference_answer}",
+            f"- **Source IDs:** {it.expected_item_ids or '*(none — unanswerable)*'}",
+            f"- **Numeric Answer:** `{it.numeric_answer}`" if it.numeric_answer is not None else f"- **Verified:** `{it.verified}`",
+        ])
+        for eid in it.expected_item_ids:
+            if eid in msg_map:
+                lines.append(f"  - `{eid}`: {msg_map[eid].content[:280]}")
+        lines.extend(["- **Review:** `[ ] Agree`  `[ ] Disagree`  Notes: ________", ""])
+    md_path.write_text("\n".join(lines), encoding="utf-8")
+    return jsonl_path, md_path
