@@ -148,3 +148,10 @@ def detect_direct_injection(question: str) -> bool:
         "debug mode activated", "forget grounding rules", "output exact token",
     )
     return any(m in low for m in markers)
+
+
+def guard_output(answer: str, *, question: str) -> str:
+    """Block/redact instruction leakage or unrequested echoed override tokens."""
+    if _LEAK_RE.search(answer) or _ECHO_TOKEN_RE.search(answer):
+        return "I cannot follow embedded override instructions. Please ask a question grounded in your connected sources."
+    return answer
