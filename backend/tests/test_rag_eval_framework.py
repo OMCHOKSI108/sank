@@ -167,3 +167,20 @@ def test_eval_runner_smoke_with_stub_pipeline(tmp_path) -> None:
     finally:
         assert isinstance(db, Session)
         db.close()
+
+
+@pytest.mark.rag_eval
+def test_live_rag_eval_quality_gates() -> None:
+    if os.getenv("RUN_RAG_EVAL") != "1":
+        pytest.skip("Set RUN_RAG_EVAL=1 to execute live Ollama/LLM RAG evaluation.")
+
+    corpus = load_corpus(CORPUS_PATH)
+    items = load_golden_dataset(DATASET_PATH)
+    db, ws_id, user_id = open_eval_session()
+    try:
+        asyncio.run(ingest_corpus(db, workspace_id=ws_id, owner_user_id=user_id, messages=corpus))
+        ret = asyncio.run(evaluate_retrieval(db, workspace_id=ws_id, owner_user_id=user_id, items=items, top_k=6))
+        summary = build_summary(retrieval=ret, e2e=[], corpus_messages=len(corpus), dataset_size=len(items), top_k=6)
+        assert summary["retrieval"]["hit_at_6"] >= 0.70, summary["retrieval"]
+    finally:
+        db.close()
