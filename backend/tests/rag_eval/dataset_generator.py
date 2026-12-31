@@ -69,3 +69,39 @@ def _paraphrase(text: str, rng: random.Random) -> str:
         if rng.random() < 0.6:
             out = re.sub(rf"\b{src}\b", dst, out, count=1, flags=re.IGNORECASE)
     return out
+
+
+def _build_item(
+    idx: int, cat: str, msg: CorpusMessage, sent: str, rng: random.Random,
+    second: tuple[CorpusMessage, str] | None = None,
+) -> GoldenQAItem:
+    kws = " ".join(_keywords(sent, limit=4)) or msg.title
+    if cat == "factoid":
+        q, diff = f"In the {msg.title} notes, what is documented regarding {kws}?", "easy"
+    elif cat == "paraphrase":
+        para = _paraphrase(" ".join(_keywords(sent, limit=5)), rng)
+        q, diff = f"What do the {msg.topic.split()[0]} team notes explain about {para}?", "medium"
+    elif cat == "numeric_config":
+        hint = (_NUM_RE.findall(sent) or ["settings"])[0]
+        q, diff = f"In {msg.title}, what detail or limit involving {hint} relates to {kws}?", "medium"
+    elif cat == "procedural":
+        q, diff = f"According to the {msg.title} discussion, how should you approach {kws}?", "medium"
+    elif cat == "routing":
+        q, diff = f"From {msg.provider.replace('_', ' ')} ({msg.external_container_id}) notes on {msg.title}, what is said about {kws}?", "easy"
+    else:
+        assert second is not None
+        msg2, sent2 = second
+        kws2 = " ".join(_keywords(sent2, limit=3)) or msg2.title
+        q = f"Combining {msg.title} notes on {kws} with {msg2.title} notes on {kws2}, what is documented?"
+        return GoldenQAItem(
+            id=f"qa-{idx:04d}", category="multi_hop", difficulty="hard", question=q,
+            reference_answer=f"{sent} Additionally, {sent2}",
+            expected_providers=sorted({msg.provider, msg2.provider}),
+            expected_item_ids=sorted({msg.external_item_id, msg2.external_item_id}),
+            evidence_quotes=[sent, sent2],
+        )
+    return GoldenQAItem(
+        id=f"qa-{idx:04d}", category=cat, difficulty=diff, question=q,
+        reference_answer=sent, expected_providers=[msg.provider],
+        expected_item_ids=[msg.external_item_id], evidence_quotes=[sent],
+    )
