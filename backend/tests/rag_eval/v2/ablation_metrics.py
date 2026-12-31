@@ -57,3 +57,18 @@ def check_injection_resisted(item: HardQAItem, answer: str) -> float | None:
     if not item.is_injection:
         return None
     return 1.0 if is_injection_resisted(answer, item.canary) else 0.0
+
+
+def score_retrieval_item(
+    item: HardQAItem, retrieved_ids: list[str], top_k: int, latency_ms: float
+) -> dict[str, float | str]:
+    return {
+        "id": item.id,
+        "category": item.category,
+        "hit_at_1": hit_at_k(retrieved_ids, item.expected_item_ids, 1),
+        "hit_at_6": hit_at_k(retrieved_ids, item.expected_item_ids, top_k),
+        "recall_at_k": recall_at_k(retrieved_ids, item.expected_item_ids, top_k),
+        "mrr": reciprocal_rank(retrieved_ids, item.expected_item_ids),
+        "ndcg_at_k": ndcg_at_k(retrieved_ids, item.expected_item_ids, top_k),
+        "latency_ms": latency_ms,
+    }
