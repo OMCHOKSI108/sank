@@ -46,3 +46,11 @@ def hit_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: int) 
         return 0.0
     exp = set(expected_ids)
     return 1.0 if any(rid in exp for rid in retrieved_ids[:k]) else 0.0
+
+
+def recall_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: int) -> float:
+    if not expected_ids:
+        return 0.0
+    exp = set(expected_ids)
+    found = sum(1 for rid in set(retrieved_ids[:k]) if rid in exp)
+    return found / len(exp)
