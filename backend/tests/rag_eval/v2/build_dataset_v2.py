@@ -149,6 +149,8 @@ def build_and_save_v2_dataset(*, seed: int = 2026) -> dict[str, object]:
 
     dev_items = [x for x in items if x.split == "dev"]
     test_items = [x for x in items if x.split == "test"]
+    if {x.question.casefold() for x in dev_items} & {x.question.casefold() for x in test_items}:
+        raise ValueError("Repeated question across development and test")
     dev_t = {t for x in dev_items for t in x.thread_ids}
     test_t = {t for x in test_items for t in x.thread_ids}
     assert len(dev_t & test_t) == 0, f"Thread leak: {len(dev_t & test_t)}"
