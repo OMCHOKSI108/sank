@@ -176,7 +176,8 @@ class RAGPipeline:
             self._system_prompt,
             build_rag_synthesis_user_prompt(blocks, question),
         )
-        return RAGQueryResult(answer=answer, chunks=selected)
+        from app.rag.prompts_v2 import validate_answer
+        return validate_answer(answer, selected)
 
     def delete_context(
         self,
