@@ -70,7 +70,9 @@ def decompose_query(question: str, *, max_parts: int = 3) -> list[str]:
     # Keep informative sub-clauses (drop generic lead-ins like "we're auditing")
     kept = [p for p in parts if len(p) >= 12 and len(_TOKEN_RE.findall(p)) >= 2]
     # Also extract explicit service-name + env entities (e.g., `auth-gateway (prod-us-east)`)
-    entity_matches = re.findall(r"[a-z]+-[a-z0-9]+(?:\s*\([^)]+\))?", cleaned, flags=re.IGNORECASE)
+    entity_matches = re.findall(r"\b[a-z][\w-]*-[\w-]+(?:\s*\([^)]+\)| in [\w-]+)", cleaned, flags=re.IGNORECASE)
+    if len(entity_matches) >= 2:
+        kept = []
     uniq: list[str] = [cleaned]
     for cand in (*kept, *entity_matches):
         low = cand.lower()
