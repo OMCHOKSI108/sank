@@ -86,3 +86,45 @@ def open_eval_session(database_url: str | None = None) -> tuple[Session, UUID, U
             ))
     db.commit()
     return db, ws.id, user.id
+
+
+async def ingest_corpus(
+    db: Session,
+    *,
+    workspace_id: UUID,
+    owner_user_id: UUID,
+    messages: list[CorpusMessage],
+    pipeline: RAGPipeline = rag_pipeline,
+    force: bool = False,
+) -> dict[str, int]:
+    """Ingest Discord & Google Chat corpus through Sank's real RAGPipeline."""
+    existing = db.query(ContextMemory).filter(
+        ContextMemory.workspace_id == workspace_id,
+        ContextMemory.owner_user_id == owner_user_id,
+        ContextMemory.embedding_model == settings.embedding_model.strip(),
+    ).count()
+    if existing > 0 and not force:
+        return {"skipped_existing_chunks": existing, "chunks_stored": existing}
+
+    by_provider: dict[str, list[RAGDocument]] = {}
+    for msg in messages:
+        by_provider.setdefault(msg.provider, []).append(
+            RAGDocument(
+                provider=msg.provider,
+                external_item_id=msg.external_item_id,
+                content=msg.content,
+                external_source_id=msg.external_source_id,
+                external_container_id=msg.external_container_id,
+                metadata={"author": msg.author, "timestamp": msg.timestamp, "title": msg.title, "source_url": msg.source_url},
+            )
+        )
+    stored_total = 0
+    for prov, docs in by_provider.items():
+        if force:
+            pipeline.delete_context(db, workspace_id=workspace_id, owner_user_id=owner_user_id, provider=prov)
+        res = await pipeline.ingest_documents(
+            db, workspace_id=workspace_id, owner_user_id=owner_user_id, provider=prov, documents=docs,
+        )
+        db.commit()
+        stored_total += res.chunks_stored
+    return {"documents": len(messages), "chunks_stored": stored_total}
