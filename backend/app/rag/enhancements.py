@@ -108,7 +108,7 @@ def rerank_chunks(question: str, chunks: list[RAGChunk], *, top_k: int = 6) -> l
         num_bonus = (len(q_nums & set(_NUM_RE.findall(low))) / len(q_nums)) if q_nums else 0.0
         base = float(c.score or 0.0) / max_base
         # Recency / update signal for conflict-resolution queries
-        is_update = "update (" in low or "supersedes earlier" in low or c.metadata.get("msg_kind") == "current"
+        is_update = "update (" in low or "supersedes earlier" in low
         rec_bonus = 0.25 if (asks_current and not asks_old and is_update) else 0.0
         # Penalize distractor mismatch when query asks for a specific env that isn't present
         if "not " in low and any(e in low for e in q_hyphen):
