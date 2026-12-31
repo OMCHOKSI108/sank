@@ -92,3 +92,18 @@ async def evaluate_retrieval(
         if writer:
             writer.close()
     return results
+
+
+def stratified_sample(items: list[GoldenQAItem], sample_size: int, seed: int = 42) -> list[GoldenQAItem]:
+    if sample_size <= 0 or sample_size >= len(items):
+        return list(items)
+    rng = random.Random(seed)
+    by_cat: dict[str, list[GoldenQAItem]] = {}
+    for item in items:
+        by_cat.setdefault(item.category, []).append(item)
+    out: list[GoldenQAItem] = []
+    for _, group in sorted(by_cat.items()):
+        quota = max(2, round(sample_size * len(group) / len(items)))
+        rng.shuffle(group)
+        out.extend(group[: min(quota, len(group))])
+    return out[:sample_size]
