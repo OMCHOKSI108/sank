@@ -72,6 +72,11 @@ class Settings(BaseSettings):
     llm_router_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     llm_chat_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     llm_router_disable_thinking: bool = True
+    rag_numeric_citations: bool = False
+    rag_hybrid_search: bool = False
+    rag_rerank: bool = False
+    rag_decompose: bool = False
+    rag_nomic_prefixes: bool = False
     embedding_base_url: str = ""
     embedding_api_key: str = ""
     embedding_model: str = "nvidia/nemotron-3.5-embed-1b"
