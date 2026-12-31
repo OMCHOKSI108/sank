@@ -162,7 +162,7 @@ async def main() -> None:
                 cand_cfg = VariantConfig(step_name, tag, cand_flags)
                 tag_uid = await ensure_pg_index(db, ws_id, user_id, msgs, cand_cfg)
                 q_use = q_nomic if cand_flags.use_nomic_prefixes else q_raw
-                run_e2e = flag_name in {"use_numeric_citations", "use_injection_defense"}
+                run_e2e = True
                 print(f"\n=== Running {step_name} (+{flag_name}) ===", flush=True)
                 curr = await _eval_variant(db, ws_id, tag_uid, dev_items, cand_cfg, q_use, e2e_items=dev_e2e, run_e2e=run_e2e, run_judge=False)
                 prev_for_cmp = {**prev, "e2e": prev["e2e"] or last_e2e}
