@@ -60,3 +60,27 @@ class GoldenQAItem:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+@dataclass
+class RetrievalResult:
+    """Per-question retrieval evaluation metrics."""
+
+    item_id: str
+    category: str
+    retrieved_ids: list[str]
+    retrieved_providers: list[str]
+    top_scores: list[float]
+    hit_at_1: float
+    hit_at_3: float
+    hit_at_k: float
+    recall_at_k: float
+    mrr: float
+    ndcg_at_k: float
+    provider_match: float
+    latency_ms: float
+    router_selected: list[str] = field(default_factory=list)
+    router_fallback: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
