@@ -148,3 +148,22 @@ def build_v2_corpus(*, seed: int = 2026, target_min_messages: int = 2300) -> tup
         txt, had_typo = inject_typos(f"Deploy checklist #{extra_idx} for {svc} ({env}): verify migration status, check dashboard alerts, confirm rollback tag v1.{extra_idx % 20}.{extra_idx % 9}.", rng, 0.35)
         msgs.append(ThreadMessage(_nid(prov, "ops"), prov, ext_src, chan, f"th-chk-{extra_idx % 80:02d}", None, author, (base_time + timedelta(days=extra_idx % 60, minutes=extra_idx % 55)).isoformat(), f"{svc} release checklist", f"{svc} deploy {env}", txt, "ops", f"chat://{prov}/th-chk-{extra_idx % 80:02d}", is_corrupted_typo=had_typo))
     return msgs, facts
+
+
+def save_v2_corpus(msgs: list[ThreadMessage], facts: list[dict[str, object]]) -> dict[str, object]:
+    V2_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with CORPUS_V2_PATH.open("w", encoding="utf-8") as fh:
+        for m in msgs:
+            fh.write(json.dumps(m.to_dict(), ensure_ascii=False) + "\n")
+    FACTS_V2_PATH.write_text(json.dumps(facts, indent=2), encoding="utf-8")
+    kinds: dict[str, int] = {}
+    for m in msgs:
+        kinds[m.msg_kind] = kinds.get(m.msg_kind, 0) + 1
+    manifest = {
+        "total_messages": len(msgs), "total_threads": len({m.thread_id for m in msgs}),
+        "providers": {p: sum(1 for m in msgs if m.provider == p) for p in ("discord", "google_chat")},
+        "msg_kinds": kinds, "typo_messages": sum(1 for m in msgs if m.is_corrupted_typo),
+        "facts_count": len(facts),
+    }
+    MANIFEST_V2_PATH.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
