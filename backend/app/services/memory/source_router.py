@@ -64,7 +64,8 @@ async def route_sources(question: str, sources: list[ActiveSource]) -> RouterDec
         return RouterDecision(needs_sources=False, selected=[])
     if len(eligible) == 1:
         only = eligible[0]
-        if only.live_query_enabled and only.supports_live_fetch and only.rag_enabled and only.supports_indexed_memory:
+        if (only.live_query_enabled and only.supports_live_fetch and only.rag_enabled
+                and only.supports_indexed_memory and only.has_indexed_chunks):
             mode = "both"
         elif only.live_query_enabled and only.supports_live_fetch:
             mode = "live"
@@ -115,6 +116,8 @@ async def route_sources(question: str, sources: list[ActiveSource]) -> RouterDec
         if src is None or sel.provider in seen:
             continue
         seen.add(sel.provider)
+        if src.live_query_enabled and src.supports_live_fetch and not src.has_indexed_chunks:
+            sel = sel.model_copy(update={"mode": "live"})
         sanitized.append(sel)
 
     if decision.needs_sources and not sanitized:

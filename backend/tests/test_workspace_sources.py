@@ -121,3 +121,14 @@ def test_slack_search():
             assert (await slack_messages(http, "roadmap", 1))[0].external_item_id == "C1:123.4"
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("indexed,expected", [(False, "live"), (True, "both")])
+def test_new_source_skips_empty_index(indexed, expected):
+    from app.services.memory.schemas import ActiveSource
+    from app.services.memory.source_router import route_sources
+
+    source = ActiveSource(provider="slack", display_name="Slack", description="Messages",
+                          has_indexed_chunks=indexed, supports_live_fetch=True, live_query_enabled=True)
+    decision = asyncio.run(route_sources("Find roadmap notes", [source]))
+    assert decision.selected[0].mode == expected
