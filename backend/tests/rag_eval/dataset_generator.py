@@ -184,3 +184,8 @@ def save_golden_dataset(items: list[GoldenQAItem], path: Path = DATASET_PATH) ->
     with path.open("w", encoding="utf-8") as fh:
         for item in items:
             fh.write(json.dumps(item.to_dict(), ensure_ascii=False) + "\n")
+
+
+def load_golden_dataset(path: Path = DATASET_PATH) -> list[GoldenQAItem]:
+    with path.open("r", encoding="utf-8") as fh:
+        return [GoldenQAItem(**json.loads(line)) for line in fh if line.strip()]
