@@ -41,3 +41,8 @@ def _is_clean_fact(sent: str) -> bool:
     if sum(c.isalpha() for c in sent) < 40 or sent.count("(") != sent.count(")"):
         return False
     return True
+
+
+def _extract_sentences(msg: CorpusMessage) -> list[str]:
+    body = _extract_body(msg.content)
+    return [s.strip() for s in _SENT_SPLIT_RE.split(body) if _is_clean_fact(s.strip())]
