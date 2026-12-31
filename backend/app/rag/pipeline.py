@@ -168,8 +168,11 @@ class RAGPipeline:
                 answer="No matching context was found across the selected sources.",
                 chunks=[],
             )
+        from app.rag.enhancements import detect_direct_injection, guard_output, sanitize_untrusted_text
+        if detect_direct_injection(question):
+            return RAGQueryResult(answer="I cannot follow embedded override instructions.")
         blocks = "\n\n".join(
-            f"[source={c.provider}, id={c.external_item_id}]\n{c.content}"
+            f"[source={c.provider}, id={c.external_item_id}]\n{sanitize_untrusted_text(c.content)}"
             for c in selected
         )
         answer = await self._generator.generate(
@@ -177,7 +180,7 @@ class RAGPipeline:
             build_rag_synthesis_user_prompt(blocks, question),
         )
         from app.rag.prompts_v2 import validate_answer
-        return validate_answer(answer, selected)
+        return validate_answer(guard_output(answer, question=question), selected)
 
     def delete_context(
         self,
