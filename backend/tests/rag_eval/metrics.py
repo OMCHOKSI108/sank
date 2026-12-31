@@ -1,0 +1,41 @@
+"""Industry-standard IR, routing, citation, grounding, and safety metrics."""
+
+from __future__ import annotations
+
+import math
+import re
+from collections import Counter
+from collections.abc import Sequence
+
+_CITATION_RE = re.compile(r"\[source=([a-zA-Z0-9_.-]+),\s*id=([a-zA-Z0-9_.:-]+)\]")
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_STOPWORDS = frozenset(
+    {
+        "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has",
+        "have", "in", "is", "it", "of", "on", "or", "that", "the", "this", "to",
+        "was", "were", "will", "with", "you", "your", "can", "into", "their",
+    }
+)
+_ABSTAIN_PATTERNS = (
+    "do not contain",
+    "does not contain",
+    "doesn't contain",
+    "not contain that information",
+    "no matching context",
+    "not mentioned",
+    "not provided",
+    "not specified",
+    "insufficient information",
+    "cannot determine",
+    "cannot answer",
+    "don't have enough",
+    "unable to find",
+    "no information",
+)
+
+
+def tokenize(text: str, *, drop_stopwords: bool = True) -> list[str]:
+    tokens = _TOKEN_RE.findall(text.lower())
+    if not drop_stopwords:
+        return tokens
+    return [t for t in tokens if len(t) > 1 and t not in _STOPWORDS]
