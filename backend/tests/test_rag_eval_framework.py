@@ -120,3 +120,50 @@ def test_golden_dataset_has_1000_unique_valid_items() -> None:
     for item in items:
         for eid in item.expected_item_ids:
             assert eid in corpus_ids, f"Unknown item id {eid} in {item.id}"
+
+
+def test_eval_runner_smoke_with_stub_pipeline(tmp_path) -> None:
+    raw_dc = (
+        "pgvector adds HNSW and IVFFlat vector search directly inside PostgreSQL tables. "
+        "It supports exact and approximate nearest neighbor search across vector columns."
+    )
+    raw_gc = (
+        "Kubernetes deployments manage ReplicaSets and support declarative rolling updates. "
+        "Teams configure replicas and readiness probes to guarantee zero-downtime rollouts."
+    )
+    msgs_dc, _ = format_source_as_messages(
+        CORPUS_SOURCES[0], raw_dc, base_time=datetime(2026, 1, 1, tzinfo=UTC), source_index=0
+    )
+    msgs_gc, _ = format_source_as_messages(
+        CORPUS_SOURCES[5], raw_gc, base_time=datetime(2026, 1, 1, tzinfo=UTC), source_index=1
+    )
+    msgs = msgs_dc + msgs_gc
+    items = generate_golden_dataset(msgs, target_count=16, seed=7)
+    db, ws_id, user_id = open_eval_session(f"sqlite:///{tmp_path}/eval.db")
+    try:
+        pipeline = RAGPipeline(
+            embedder=_FakeEmbedder(),
+            generator=_FakeGenerator(),
+            vector_store=PgVectorMemoryStore(),
+            chunker=chunk_text,
+        )
+        stats = asyncio.run(
+            ingest_corpus(db, workspace_id=ws_id, owner_user_id=user_id, messages=msgs, pipeline=pipeline)
+        )
+        assert stats["chunks_stored"] >= 1
+        ret = asyncio.run(
+            evaluate_retrieval(db, workspace_id=ws_id, owner_user_id=user_id, items=items, pipeline=pipeline, top_k=3)
+        )
+        e2e = asyncio.run(
+            evaluate_e2e(
+                db, workspace_id=ws_id, owner_user_id=user_id,
+                items=stratified_sample(items, 8), pipeline=pipeline, top_k=3,
+            )
+        )
+        summary = build_summary(retrieval=ret, e2e=e2e, corpus_messages=len(msgs), dataset_size=len(items), top_k=3)
+        md = render_markdown(summary, ret)
+        assert "# Sank RAG Evaluation Report" in md
+        assert summary["retrieval"]["total_questions"] == 16
+    finally:
+        assert isinstance(db, Session)
+        db.close()
