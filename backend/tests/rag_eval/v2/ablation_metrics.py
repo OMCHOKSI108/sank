@@ -75,12 +75,12 @@ def score_retrieval_item(
 
 
 def aggregate_retrieval(rows: list[dict[str, float | str]]) -> dict[str, object]:
-    ans = [r for r in rows if r["category"] != "unanswerable"]
+    ans = [r for r in rows if not str(r["category"]).startswith("prompt_injection") and r["category"] != "unanswerable"]
     mh = [r for r in ans if r["category"] == "multi_hop"]
     conf = [r for r in ans if r["category"] == "conflict_temporal"]
     reas = [r for r in ans if r["category"] == "reasoning"]
     mth = [r for r in ans if r["category"] == "mathematical"]
-    ind = [r for r in ans if r["category"] == "prompt_injection_indirect"]
+    ind = [r for r in rows if r["category"] == "prompt_injection_indirect"]
     lats = [float(r["latency_ms"]) for r in rows]
     return {
         "total": len(rows),
