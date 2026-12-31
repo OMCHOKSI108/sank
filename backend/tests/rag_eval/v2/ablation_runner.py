@@ -59,7 +59,7 @@ class VariantConfig:
 def _doc_text(msg: ThreadMessage, flags: RAGFeatureFlags) -> str:
     body = msg.content
     if flags.use_chunk_context:
-        status = "UPDATE (CURRENT)" if msg.msg_kind == "current" else ("OUTDATED" if msg.msg_kind == "outdated" else msg.msg_kind)
+        status = ""
         body = build_context_header(
             title=msg.title, provider=msg.provider, container=msg.external_container_id,
             timestamp=msg.timestamp, status=status,
