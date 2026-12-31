@@ -186,3 +186,13 @@ def render_markdown(summary: dict[str, Any], retrieval: list[RetrievalResult]) -
         for m in misses:
             lines.append(f"- `{m.item_id}` (`{m.category}`) retrieved={m.retrieved_ids[:3]} scores={m.top_scores[:3]}")
     return "\n".join(lines) + "\n"
+
+
+def save_reports(
+    summary: dict[str, Any], retrieval: list[RetrievalResult], out_dir: Path,
+) -> tuple[Path, Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path, md_path = out_dir / "latest_summary.json", out_dir / "latest_report.md"
+    json_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    md_path.write_text(render_markdown(summary, retrieval), encoding="utf-8")
+    return json_path, md_path
