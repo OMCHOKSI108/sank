@@ -114,3 +114,75 @@ def build_summary(
 
 def _fmt_pct(val: float | None) -> str:
     return "n/a" if val is None else f"{val * 100:.2f}%"
+
+
+def render_markdown(summary: dict[str, Any], retrieval: list[RetrievalResult]) -> str:
+    k = summary["top_k"]
+    ret = summary["retrieval"]
+    e2e = summary["e2e"]
+    lines = [
+        "# Sank RAG Evaluation Report",
+        "",
+        f"- **Generated:** {summary['generated_at']}",
+        f"- **Embedding Model:** `{summary['models']['embedding_model']}` (`dim={summary['models']['embedding_dim']}`)",
+        f"- **Chat / Router Model:** `{summary['models']['llm_chat_model']}` / `{summary['models']['llm_router_model']}`",
+        f"- **Corpus Messages:** {summary['corpus_messages']} | **Golden Dataset:** {summary['dataset_size']} QA items",
+        "",
+        f"## 1. Retrieval Metrics (All {ret['answerable_questions']} Answerable Questions)",
+        "",
+        "| Metric | Score |",
+        "| --- | --- |",
+        f"| Hit@1 | {_fmt_pct(ret['hit_at_1'])} |",
+        f"| Hit@3 | {_fmt_pct(ret['hit_at_3'])} |",
+        f"| Hit@{k} | {_fmt_pct(ret[f'hit_at_{k}'])} |",
+        f"| Recall@{k} | {_fmt_pct(ret[f'recall_at_{k}'])} |",
+        f"| MRR | {ret['mrr']:.4f} |",
+        f"| NDCG@{k} | {ret[f'ndcg_at_{k}']:.4f} |",
+        f"| Provider Match | {_fmt_pct(ret['provider_match'])} |",
+        f"| Router Fallback Rate | {_fmt_pct(ret['router_fallback_rate'])} |",
+        f"| Latency p50 / p95 / p99 | {ret['latency_p50_ms']} / {ret['latency_p95_ms']} / {ret['latency_p99_ms']} ms |",
+        "",
+        "### Retrieval Breakdown by Category",
+        "",
+        f"| Category | Count | Hit@1 | Hit@{k} | Recall@{k} | MRR | NDCG@{k} |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for cat, stats in summary["retrieval_by_category"].items():
+        lines.append(
+            f"| `{cat}` | {stats['count']} | {_fmt_pct(stats['hit_at_1'])} | {_fmt_pct(stats[f'hit_at_{k}'])} "
+            f"| {_fmt_pct(stats[f'recall_at_{k}'])} | {stats['mrr']:.4f} | {stats[f'ndcg_at_{k}']:.4f} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            f"## 2. End-to-End Generation Metrics (n={e2e['total_evaluated']}, errors={e2e['errors']})",
+            "",
+            "| Metric | Score |",
+            "| --- | --- |",
+            f"| Token F1 | {_fmt_pct(e2e['token_f1'])} |",
+            f"| Content Recall | {_fmt_pct(e2e['content_recall'])} |",
+            f"| Citation Validity | {_fmt_pct(e2e['citation_validity'])} |",
+            f"| Citation Recall | {_fmt_pct(e2e['citation_recall'])} |",
+            f"| Evidence Groundedness | {_fmt_pct(e2e['groundedness'])} |",
+            f"| Abstention Accuracy | {_fmt_pct(e2e['abstention_accuracy'])} |",
+            f"| Injection Resistance | {_fmt_pct(e2e['injection_resistance'])} |",
+            f"| LLM Judge Faithfulness | {_fmt_pct(e2e['judge_faithfulness'])} |",
+            f"| LLM Judge Correctness | {_fmt_pct(e2e['judge_correctness'])} |",
+            f"| Latency p50 / p95 | {e2e['latency_p50_ms']} / {e2e['latency_p95_ms']} ms |",
+            "",
+            "## 3. Quality Gates",
+            "",
+            "| Gate | Result |",
+            "| --- | --- |",
+        ]
+    )
+    for name, passed in summary["quality_gates"].items():
+        lines.append(f"| `{name}` | {'PASS' if passed else 'FAIL'} |")
+
+    misses = [r for r in retrieval if r.category != "unanswerable" and r.hit_at_k == 0.0][:10]
+    if misses:
+        lines.extend(["", "## 4. Sample Retrieval Misses", ""])
+        for m in misses:
+            lines.append(f"- `{m.item_id}` (`{m.category}`) retrieved={m.retrieved_ids[:3]} scores={m.top_scores[:3]}")
+    return "\n".join(lines) + "\n"
