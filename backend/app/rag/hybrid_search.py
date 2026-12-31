@@ -85,7 +85,7 @@ def hybrid_search_memories(
     candidate_pool: int = 30,
 ) -> list[RAGChunk]:
     """Pre-filtered RBAC hybrid retrieval fusing vector cosine rank + lexical FTS/BM25 via RRF."""
-    if not providers:
+    if not providers or owner_user_id is None:
         return []
     pool = max(top_k, candidate_pool)
     base_where = [
