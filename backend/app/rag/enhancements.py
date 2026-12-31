@@ -83,3 +83,47 @@ def decompose_query(question: str, *, max_parts: int = 3) -> list[str]:
 
 def _terms(text: str) -> list[str]:
     return [t for t in _TOKEN_RE.findall(text.lower()) if len(t) > 1 and t not in _STOP]
+
+
+def rerank_chunks(question: str, chunks: list[RAGChunk], *, top_k: int = 6) -> list[RAGChunk]:
+    """Lightweight CPU reranker fusing semantic score, lexical coverage, numbers, and recency."""
+    if not chunks:
+        return []
+    q_terms = _terms(question)
+    q_set = set(q_terms)
+    q_nums = set(_NUM_RE.findall(question))
+    q_hyphen = set(re.findall(r"\b[a-z]+-[a-z0-9-]+\b", question.lower()))
+    asks_current = any(w in question.lower() for w in ("current", "latest", "updated", "active", "now", "supersed", "right now", "change"))
+    asks_old = any(w in question.lower() for w in ("outdated", "earlier", "old", "previous", "before", "delta", "percentage", "increase", "decrease"))
+
+    max_base = max((float(c.score or 0.0) for c in chunks), default=1.0) or 1.0
+    scored: list[tuple[float, RAGChunk]] = []
+    for c in chunks:
+        low = c.content.lower()
+        c_set = set(_terms(c.content))
+        cov = (len(q_set & c_set) / len(q_set)) if q_set else 0.0
+        # Exact hyphenated service/env identifier match gives high precision separation
+        ent_hits = sum(1 for e in q_hyphen if e in low)
+        ent_bonus = (ent_hits / len(q_hyphen)) if q_hyphen else 0.0
+        num_bonus = (len(q_nums & set(_NUM_RE.findall(low))) / len(q_nums)) if q_nums else 0.0
+        base = float(c.score or 0.0) / max_base
+        # Recency / update signal for conflict-resolution queries
+        is_update = "update (" in low or "supersedes earlier" in low or c.metadata.get("msg_kind") == "current"
+        rec_bonus = 0.25 if (asks_current and not asks_old and is_update) else 0.0
+        # Penalize distractor mismatch when query asks for a specific env that isn't present
+        if "not " in low and any(e in low for e in q_hyphen):
+            ent_bonus -= 0.05
+        # Penalize empty short-replies like "lgtm" / "ack"
+        len_penalty = -0.25 if len(c.content.strip()) < 28 else 0.0
+        final = 0.30 * base + 0.35 * cov + 0.28 * ent_bonus + 0.07 * num_bonus + rec_bonus + len_penalty
+        scored.append((round(final, 5), c))
+
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [
+        RAGChunk(
+            provider=c.provider, external_item_id=c.external_item_id, chunk_index=c.chunk_index,
+            content=c.content, origin=c.origin, external_source_id=c.external_source_id,
+            external_container_id=c.external_container_id, metadata=c.metadata, score=s,
+        )
+        for s, c in scored[:top_k]
+    ]
