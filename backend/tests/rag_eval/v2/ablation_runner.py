@@ -180,7 +180,7 @@ async def generate_for_variant(client: httpx.AsyncClient, question: str, chunks:
 
     resp = await client.post(
         f"{settings.resolved_llm_base_url.rstrip('/')}/chat/completions",
-        json={"model": settings.llm_chat_model, "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": usr_p}], "temperature": 0.1, "max_tokens": 260},
+        json={"model": settings.llm_chat_model, "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": usr_p}], "temperature": 0.1, "max_tokens": 600},
     )
     resp.raise_for_status()
     ans = (resp.json()["choices"][0]["message"]["content"] or "").strip()
