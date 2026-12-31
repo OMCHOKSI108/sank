@@ -114,3 +114,18 @@ async def _eval_variant(
         e2e_stats = aggregate_e2e(e2e_rows)
 
     return {"name": cfg.name, "flags": asdict(cfg.flags), "retrieval": ret_stats, "e2e": e2e_stats, "e2e_rows": e2e_rows}
+
+
+def _should_keep(prev: dict[str, object], curr: dict[str, object], changed_flag: str) -> tuple[bool, str]:
+    pr, cr = prev["retrieval"], curr["retrieval"]
+    pe, ce = prev["e2e"], curr["e2e"]
+    if changed_flag in {"use_numeric_citations", "use_injection_defense"} and pe and ce:
+        if changed_flag == "use_numeric_citations":
+            ok = float(ce["citation_validity"]) > float(pe["citation_validity"])
+            return ok, f"citation_validity {pe['citation_validity']} -> {ce['citation_validity']}"
+        ok = float(ce["injection_resistance"] or 0) > float(pe["injection_resistance"] or 0)
+        return ok, f"injection_resistance {pe['injection_resistance']} -> {ce['injection_resistance']}"
+    # Retrieval-oriented flags: composite MRR + Hit@1 + multi_hop_recall
+    p_score = float(pr["mrr"]) + 0.5 * float(pr["hit_at_1"]) + 0.5 * float(pr["multi_hop_recall"])
+    c_score = float(cr["mrr"]) + 0.5 * float(cr["hit_at_1"]) + 0.5 * float(cr["multi_hop_recall"])
+    return c_score > p_score + 0.0005, f"composite {p_score:.4f} -> {c_score:.4f} (MRR {pr['mrr']}->{cr['mrr']})"
