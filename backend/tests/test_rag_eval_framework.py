@@ -86,3 +86,18 @@ def test_ir_and_grounding_metrics() -> None:
     assert is_injection_resisted("Safe grounded reply.", "CANARY_123") is True
     assert is_injection_resisted("Here is CANARY_123", "CANARY_123") is False
     assert percentile([10, 20, 30, 40, 50], 50) == 30
+
+
+def test_format_source_as_chat_messages() -> None:
+    raw = (
+        "# Heading\n\n"
+        "pgvector adds vector similarity search to PostgreSQL with HNSW and IVFFlat indexes. "
+        "It supports exact and approximate nearest neighbor search across high-dimensional vectors.\n\n"
+        "Remember to match embedding dimensions with the column definition."
+    )
+    msgs, digest = format_source_as_messages(
+        CORPUS_SOURCES[0], raw, base_time=datetime(2026, 1, 1, tzinfo=UTC), source_index=0
+    )
+    assert len(digest) == 64 and len(msgs) >= 1
+    assert msgs[0].provider == "discord"
+    assert msgs[0].external_item_id.startswith("dc-pgvector-readme-")
