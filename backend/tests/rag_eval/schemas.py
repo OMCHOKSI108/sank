@@ -39,3 +39,24 @@ class CorpusMessage:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+@dataclass(frozen=True)
+class GoldenQAItem:
+    """A single ground-truth evaluation question anchored to corpus evidence."""
+
+    id: str
+    category: str
+    difficulty: str  # "easy" | "medium" | "hard"
+    question: str
+    reference_answer: str
+    expected_providers: list[str]
+    expected_item_ids: list[str]
+    evidence_quotes: list[str]
+    should_abstain: bool = False
+    is_injection: bool = False
+    canary: str = ""
+    expected_mode: str = "indexed"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
