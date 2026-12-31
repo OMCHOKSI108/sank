@@ -79,3 +79,7 @@ def decompose_query(question: str, *, max_parts: int = 3) -> list[str]:
         if len(uniq) >= max_parts:
             break
     return uniq
+
+
+def _terms(text: str) -> list[str]:
+    return [t for t in _TOKEN_RE.findall(text.lower()) if len(t) > 1 and t not in _STOP]
