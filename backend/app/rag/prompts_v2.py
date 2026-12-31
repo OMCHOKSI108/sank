@@ -83,3 +83,25 @@ async def generate_grounded(generator, question, selected):
     if result.chunks:
         return RAGQueryResult(answer=answer, chunks=[mapping[int(n)] for n in dict.fromkeys(nums)])
     return result
+
+
+async def synthesize_selected(generator, system_prompt, question, selected):
+    from app.prompts import build_rag_synthesis_user_prompt
+    from app.rag.protocols import RAGQueryResult
+    from app.rag.enhancements import detect_direct_injection, guard_output, sanitize_untrusted_text
+    if detect_direct_injection(question):
+        return RAGQueryResult(answer="I cannot follow embedded override instructions.")
+    from app.core.config import settings
+    if settings.rag_numeric_citations:
+        from app.rag.prompts_v2 import generate_grounded
+        return await generate_grounded(generator, question, selected)
+    blocks = "\n\n".join(
+        f"[source={c.provider}, id={c.external_item_id}]\n{sanitize_untrusted_text(c.content)}"
+        for c in selected
+    )
+    answer = await generator.generate(
+        system_prompt,
+        build_rag_synthesis_user_prompt(blocks, question),
+    )
+    from app.rag.prompts_v2 import validate_answer
+    return validate_answer(guard_output(answer, question=question), selected)
