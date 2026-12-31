@@ -18,3 +18,23 @@ def _shingles(text: str, n: int = 3) -> set[tuple[str, ...]]:
     if len(toks) < n:
         return {tuple(toks)}
     return {tuple(toks[i : i + n]) for i in range(len(toks) - n + 1)}
+
+
+def is_near_duplicate(question: str, buckets: dict[tuple[str, ...], list[set[tuple[str, ...]]]], threshold: float = 0.72) -> bool:
+    """Fast inverted-index 3-gram Jaccard near-duplicate check."""
+    sh = _shingles(question)
+    if not sh:
+        return True
+    seen: set[int] = set()
+    for gram in list(sh)[:12]:
+        for cand in buckets.get(gram, ()):
+            cid = id(cand)
+            if cid in seen:
+                continue
+            seen.add(cid)
+            inter = len(sh & cand)
+            if inter / len(sh | cand) >= threshold:
+                return True
+    for gram in list(sh)[:12]:
+        buckets.setdefault(gram, []).append(sh)
+    return False
