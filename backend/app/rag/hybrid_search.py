@@ -70,3 +70,64 @@ def _bm25_rank(query: str, candidates: list[ContextMemory], limit: int) -> list[
             scored.append((sc, c))
     scored.sort(key=lambda pair: pair[0], reverse=True)
     return [(f"{c.source_provider}:{c.external_item_id}:{c.chunk_index}", c) for _, c in scored[:limit]]
+
+
+def hybrid_search_memories(
+    db: Session,
+    *,
+    workspace_id: UUID,
+    owner_user_id: UUID | None,
+    providers: list[str],
+    embedding_model: str,
+    query: str,
+    query_embedding: list[float],
+    top_k: int = 6,
+    candidate_pool: int = 30,
+) -> list[RAGChunk]:
+    """Pre-filtered RBAC hybrid retrieval fusing vector cosine rank + lexical FTS/BM25 via RRF."""
+    if not providers:
+        return []
+    pool = max(top_k, candidate_pool)
+    base_where = [
+        ContextMemory.workspace_id == workspace_id,
+        ContextMemory.embedding_model == embedding_model,
+        ContextMemory.source_provider.in_(providers),
+    ]
+    if owner_user_id is not None:
+        base_where.append(ContextMemory.owner_user_id == owner_user_id)
+
+    if db.get_bind().dialect.name == "postgresql":
+        # 1. Dense pgvector cosine ranking
+        dist = ContextMemory.embedding.op("<=>", return_type=Float)(
+            bindparam("qvec", value=query_embedding, type_=Vector(len(query_embedding)))
+        ).label("dist")
+        vec_rows = db.execute(select(ContextMemory, dist).where(*base_where).order_by(dist.asc()).limit(pool)).all()
+        vec_list = [(f"{r[0].source_provider}:{r[0].external_item_id}:{r[0].chunk_index}", r[0]) for r in vec_rows]
+
+        # 2. PostgreSQL full-text OR-query ranking (captures exact IDs, ports, services, typos)
+        q_terms = [t for t in _TOK_RE.findall(query.lower()) if len(t) > 1][:16]
+        lex_list: list[tuple[str, ContextMemory]] = []
+        if q_terms:
+            ts_query_str = " | ".join(q_terms)
+            ts_vec = func.to_tsvector("english", ContextMemory.content)
+            ts_q = func.to_tsquery("english", ts_query_str)
+            ts_rank = func.ts_rank_cd(ts_vec, ts_q).label("rank")
+            lex_rows = db.execute(
+                select(ContextMemory, ts_rank).where(*base_where, ts_vec.op("@@")(ts_q)).order_by(ts_rank.desc()).limit(pool)
+            ).all()
+            lex_list = [(f"{r[0].source_provider}:{r[0].external_item_id}:{r[0].chunk_index}", r[0]) for r in lex_rows]
+        return _rrf_fuse([vec_list, lex_list], top_k=top_k)
+
+    # SQLite fallback: pure Python cosine + Okapi BM25 RRF
+    candidates = list(db.scalars(select(ContextMemory).where(*base_where)).all())
+    vec_scored = []
+    for c in candidates:
+        emb = list(c.embedding)
+        dot = sum(x * y for x, y in zip(query_embedding, emb, strict=False))
+        na = math.sqrt(sum(x * x for x in query_embedding)) or 1.0
+        nb = math.sqrt(sum(y * y for y in emb)) or 1.0
+        vec_scored.append((dot / (na * nb), c))
+    vec_scored.sort(key=lambda pair: pair[0], reverse=True)
+    vec_list = [(f"{c.source_provider}:{c.external_item_id}:{c.chunk_index}", c) for _, c in vec_scored[:pool]]
+    lex_list = _bm25_rank(query, candidates, pool)
+    return _rrf_fuse([vec_list, lex_list], top_k=top_k)
