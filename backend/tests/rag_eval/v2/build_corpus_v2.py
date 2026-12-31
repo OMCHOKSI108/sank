@@ -26,3 +26,20 @@ def _pick_meta(provider: str, rng: random.Random) -> tuple[str, str, str]:
     if provider == "discord":
         return "guild-sank-v2", rng.choice(_DC_CH), rng.choice(AUTHORS_DC)
     return "gchat-sank-v2", rng.choice(_GC_SP), rng.choice(AUTHORS_GC)
+
+
+def _fetch_web_passages() -> list[dict[str, str]]:
+    out: list[dict[str, str]] = []
+    for spec in (*CORPUS_SOURCES, *EXTRA_SOURCES):
+        try:
+            raw = _download(spec.url, timeout=12)
+        except Exception:  # noqa: BLE001
+            continue
+        cleaned = clean_document_text(raw, spec.fmt)
+        for p in split_into_passages(cleaned, min_chars=90, max_chars=750, max_passages=40):
+            out.append({
+                "source_id": spec.source_id, "title": spec.title, "provider": spec.provider,
+                "container_id": spec.container_id, "topic": spec.topic, "author": spec.author,
+                "url": spec.url, "passage": p,
+            })
+    return out
