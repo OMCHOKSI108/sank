@@ -146,3 +146,52 @@ def _download(url: str, timeout: int = 20) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "sank-rag-eval/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8", errors="replace")
+
+
+def fetch_and_save_corpus(
+    *,
+    sources: tuple[SourceSpec, ...] = CORPUS_SOURCES,
+    corpus_path: Path = CORPUS_PATH,
+    manifest_path: Path = MANIFEST_PATH,
+) -> dict[str, object]:
+    """Download all configured web documents and write corpus.jsonl + manifest.json."""
+    corpus_path.parent.mkdir(parents=True, exist_ok=True)
+    base_time = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
+    all_messages: list[CorpusMessage] = []
+    manifest_sources: list[dict[str, object]] = []
+    failures: list[dict[str, str]] = []
+
+    for idx, spec in enumerate(sources):
+        try:
+            raw = _download(spec.url)
+        except Exception as exc:  # noqa: BLE001
+            failures.append({"source_id": spec.source_id, "url": spec.url, "error": str(exc)})
+            continue
+        msgs, digest = format_source_as_messages(spec, raw, base_time=base_time, source_index=idx)
+        all_messages.extend(msgs)
+        manifest_sources.append(
+            {
+                "source_id": spec.source_id,
+                "title": spec.title,
+                "url": spec.url,
+                "provider": spec.provider,
+                "container_id": spec.container_id,
+                "bytes": len(raw.encode("utf-8")),
+                "sha256": digest,
+                "messages": len(msgs),
+            }
+        )
+
+    with corpus_path.open("w", encoding="utf-8") as fh:
+        for msg in all_messages:
+            fh.write(json.dumps(msg.to_dict(), ensure_ascii=False) + "\n")
+
+    manifest: dict[str, object] = {
+        "fetched_at": datetime.now(UTC).isoformat(),
+        "total_sources": len(manifest_sources),
+        "total_messages": len(all_messages),
+        "sources": manifest_sources,
+        "failures": failures,
+    }
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
