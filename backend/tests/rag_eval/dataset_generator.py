@@ -26,3 +26,8 @@ _NUM_RE = re.compile(r"\b\d+(?:\.\d+)?%?\b")
 def load_corpus(corpus_path: Path = CORPUS_PATH) -> list[CorpusMessage]:
     with corpus_path.open("r", encoding="utf-8") as fh:
         return [CorpusMessage(**json.loads(line)) for line in fh if line.strip()]
+
+
+def _extract_body(content: str) -> str:
+    idx = content.find("): ")
+    return content[idx + 3 :].strip() if idx != -1 else content.strip()
