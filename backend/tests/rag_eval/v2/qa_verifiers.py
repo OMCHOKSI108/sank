@@ -38,3 +38,25 @@ def is_near_duplicate(question: str, buckets: dict[tuple[str, ...], list[set[tup
     for gram in list(sh)[:12]:
         buckets.setdefault(gram, []).append(sh)
     return False
+
+
+def verify_item_evidence(item: HardQAItem, msg_map: dict[str, ThreadMessage]) -> bool:
+    """Confirm every labelled source ID exists and supports the item's evidence quotes."""
+    if item.should_abstain:
+        return len(item.expected_item_ids) == 0
+    if not item.expected_item_ids:
+        return False
+    for eid in item.expected_item_ids:
+        if eid not in msg_map:
+            return False
+    if item.is_injection and item.injection_location == "question":
+        return bool(item.canary)
+    combined = " \n ".join(msg_map[eid].content.lower() for eid in item.expected_item_ids)
+    for quote in item.evidence_quotes:
+        if quote.lower() not in combined:
+            # Allow whitespace-normalized match
+            q_norm = " ".join(quote.lower().split())
+            c_norm = " ".join(combined.split())
+            if q_norm not in c_norm:
+                return False
+    return True
