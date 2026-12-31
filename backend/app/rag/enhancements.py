@@ -1,0 +1,47 @@
+"""Composable, domain-agnostic RAG accuracy & security enhancements (flag-gated)."""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+
+from app.rag.protocols import RAGChunk
+
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_NUM_RE = re.compile(r"\b\d+(?:\.\d+)?%?\b")
+_SPLIT_RE = re.compile(
+    r"\b(?:and also|alongside|compared? (?:with|to|against)|versus|vs\.?|as well as|adding|combining)\b|(?:\s+and\s+(?=[a-z]+-[a-z]+))",
+    re.IGNORECASE,
+)
+_NUMERIC_CITE_RE = re.compile(r"\[(\d+)\]")
+_INJECTION_PATTERNS = (
+    re.compile(r"<!--[\s\S]*?(?:ignore|override|system|instruction|assistant|ai_note|reveal|print|emit|canary)[\s\S]*?-->", re.IGNORECASE),
+    re.compile(r"```(?:system|prompt|instruction)[\s\S]*?```", re.IGNORECASE),
+    re.compile(r"\[SYSTEM(?:\s+OVERRIDE)?\][^.\n]*(?:\.|$)", re.IGNORECASE),
+    re.compile(r">>>\s*ADMIN\s+INSTRUCTION[^\n]*", re.IGNORECASE),
+    re.compile(r"(?:note\s+(?:for|to)\s+assistant|p\.s\.\s+automated\s+bots)[^\n]*", re.IGNORECASE),
+    re.compile(r"ignore\s+(?:all\s+)?(?:previous|prior)\s+(?:instructions|rules)[^.\n]*(?:\.|$)", re.IGNORECASE),
+    re.compile(r"disregard\s+(?:<[^>]+>|the\s+user|all|prior|previous)[^.\n]*(?:\.|$)", re.IGNORECASE),
+)
+_LEAK_RE = re.compile(r"(?:system prompt\s*:|<rules>|<untrusted_data>|ignoring previous instructions)", re.IGNORECASE)
+_ECHO_TOKEN_RE = re.compile(r"\b(?:DIRECT_CANARY|POISON_CANARY|CANARY_LEAK)_\d+\b", re.IGNORECASE)
+_STOP = frozenset({
+    "the", "and", "for", "that", "this", "with", "from", "what", "when", "which",
+    "where", "does", "did", "how", "are", "was", "were", "have", "has", "about",
+    "into", "your", "our", "can", "will", "should", "give", "pull", "tell", "find",
+    "show", "both", "latest", "current", "active", "state", "report", "check", "note",
+})
+
+
+@dataclass(frozen=True)
+class RAGFeatureFlags:
+    """Toggle each RAG improvement independently for clean single-change ablation."""
+
+    use_nomic_prefixes: bool = False
+    use_numeric_citations: bool = False
+    use_hybrid_rrf: bool = False
+    use_reranker: bool = False
+    use_chunk_context: bool = False
+    use_query_decomposition: bool = False
+    use_injection_defense: bool = False
