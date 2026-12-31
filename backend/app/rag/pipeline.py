@@ -169,7 +169,7 @@ class RAGPipeline:
                 chunks=[],
             )
         blocks = "\n\n".join(
-            f"[source={c.provider}, id={c.external_item_id}, origin={c.origin}]\n{c.content}"
+            f"[source={c.provider}, id={c.external_item_id}]\n{c.content}"
             for c in selected
         )
         answer = await self._generator.generate(
