@@ -100,3 +100,43 @@ def split_into_passages(
     if len(buf) >= min_chars and len(passages) < max_passages:
         passages.append(buf)
     return passages
+
+
+def format_source_as_messages(
+    spec: SourceSpec,
+    raw_text: str,
+    *,
+    base_time: datetime,
+    source_index: int,
+) -> tuple[list[CorpusMessage], str]:
+    """Wrap cleaned web passages as realistic Discord or Google Chat messages."""
+    digest = hashlib.sha256(raw_text.encode("utf-8", errors="ignore")).hexdigest()
+    cleaned = clean_document_text(raw_text, spec.fmt)
+    passages = split_into_passages(cleaned)
+    messages: list[CorpusMessage] = []
+    prefix = "dc" if spec.provider == "discord" else "gc"
+    ext_source = "guild-sank-eval" if spec.provider == "discord" else "gchat-sank-eval"
+
+    for idx, passage in enumerate(passages):
+        ts = (base_time + timedelta(hours=source_index * 6, minutes=idx * 17)).isoformat()
+        header = (
+            f"[{spec.container_id}] {spec.author} sharing notes from {spec.title} "
+            f"(part {idx + 1}/{len(passages)}): "
+        )
+        messages.append(
+            CorpusMessage(
+                external_item_id=f"{prefix}-{spec.source_id}-{idx + 1:03d}",
+                provider=spec.provider,
+                external_source_id=ext_source,
+                external_container_id=spec.container_id,
+                author=spec.author,
+                timestamp=ts,
+                title=spec.title,
+                topic=spec.topic,
+                content=f"{header}{passage}",
+                source_url=spec.url,
+                source_sha256=digest,
+                chunk_hint=idx,
+            )
+        )
+    return messages, digest
