@@ -90,6 +90,7 @@ def aggregate_retrieval(rows: list[dict[str, float | str]]) -> dict[str, object]
         "recall_at_6": mean([float(r["recall_at_k"]) for r in ans]),
         "mrr": mean([float(r["mrr"]) for r in ans]),
         "ndcg_at_6": mean([float(r["ndcg_at_k"]) for r in ans]),
+        "multi_hop_complete": mean([float(r["recall_at_k"] == 1) for r in mh]),
         "multi_hop_recall": mean([float(r["recall_at_k"]) for r in mh]),
         "conflict_hit_at_1": mean([float(r["hit_at_1"]) for r in conf]),
         "reasoning_recall": mean([float(r["recall_at_k"]) for r in reas]),
