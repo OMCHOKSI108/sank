@@ -131,3 +131,26 @@ def hybrid_search_memories(
     vec_list = [(f"{c.source_provider}:{c.external_item_id}:{c.chunk_index}", c) for _, c in vec_scored[:pool]]
     lex_list = _bm25_rank(query, candidates, pool)
     return _rrf_fuse([vec_list, lex_list], top_k=top_k)
+
+
+def rrf_merge_chunk_lists(lists: list[list[RAGChunk]], *, top_k: int = 12) -> list[RAGChunk]:
+    """Fuse multiple sub-query RAGChunk lists via Reciprocal Rank Fusion."""
+    scores: dict[tuple[str, str, int], float] = {}
+    items: dict[tuple[str, str, int], RAGChunk] = {}
+    for ranked in lists:
+        for rank, c in enumerate(ranked, start=1):
+            key = (c.provider, c.external_item_id, c.chunk_index)
+            scores[key] = scores.get(key, 0.0) + (1.0 / (_RRF_K + rank))
+            if key not in items:
+                items[key] = c
+    ordered = sorted(scores.items(), key=lambda pair: pair[1], reverse=True)[:top_k]
+    return [
+        RAGChunk(
+            provider=items[k].provider, external_item_id=items[k].external_item_id,
+            chunk_index=items[k].chunk_index, content=items[k].content, origin=items[k].origin,
+            external_source_id=items[k].external_source_id,
+            external_container_id=items[k].external_container_id,
+            metadata=items[k].metadata, score=round(sc, 5),
+        )
+        for k, sc in ordered
+    ]
