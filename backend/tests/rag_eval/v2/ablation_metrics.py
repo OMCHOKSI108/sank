@@ -37,10 +37,7 @@ def check_math_accuracy(answer: str, expected: float | None, tolerance: float) -
             continue
     if not nums:
         return 0.0
-    for val in nums:
-        if abs(val - expected) <= max(tolerance, abs(expected) * 0.015):
-            return 1.0
-    return 0.0
+    return float(abs(nums[-1] - expected) <= tolerance)
 
 
 def check_reasoning_accuracy(answer: str, expected_keywords: list[str]) -> float | None:
