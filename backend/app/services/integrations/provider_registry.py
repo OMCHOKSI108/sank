@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from app.core.config import settings
 from app.core.exceptions import AuthServiceError
+from app.services.integrations.workspace_oauth import SLACK_SCOPES, google_scopes
 from service_constants import (
     CLICKUP_AUTHORIZE_URL,
     CLICKUP_PROVIDER,
@@ -57,7 +58,8 @@ PROVIDER_SPECS: dict[str, ProviderSpec] = {
         authorize_url="https://slack.com/oauth/v2/authorize",
         token_url="https://slack.com/api/oauth.v2.access",
         userinfo_url="https://slack.com/api/auth.test",
-        scopes=("channels:read", "users:read"),
+        scopes=SLACK_SCOPES,
+        revoke_url="https://slack.com/api/auth.revoke",
         use_pkce=False,
     ),
     "google_chat": ProviderSpec(
@@ -66,7 +68,7 @@ PROVIDER_SPECS: dict[str, ProviderSpec] = {
         authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
         token_url="https://oauth2.googleapis.com/token",
         userinfo_url="https://www.googleapis.com/oauth2/v2/userinfo",
-        scopes=("https://www.googleapis.com/auth/chat.spaces.readonly", "openid", "email"),
+        scopes=google_scopes("chat"),
         extra_authorize_params=(("access_type", "offline"), ("prompt", "consent")),
     ),
     "google_workspace": ProviderSpec(
@@ -75,12 +77,7 @@ PROVIDER_SPECS: dict[str, ProviderSpec] = {
         authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
         token_url="https://oauth2.googleapis.com/token",
         userinfo_url="https://www.googleapis.com/oauth2/v2/userinfo",
-        scopes=(
-            "https://www.googleapis.com/auth/gmail.readonly",
-            "https://www.googleapis.com/auth/drive.readonly",
-            "openid",
-            "email",
-        ),
+        scopes=google_scopes("gmail,drive,calendar"),
         extra_authorize_params=(("access_type", "offline"), ("prompt", "consent")),
     ),
     "outlook": ProviderSpec(

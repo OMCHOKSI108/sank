@@ -48,7 +48,7 @@ Badges marked **planned** above describe the target architecture, not already-sh
 | Area | What's implemented |
 | --- | --- |
 | **Account model** | Role-assigned user accounts (`roles` table, unique name/slug), the foundation an authorization layer builds on |
-| **OAuth credential storage** | Discord and ClickUp OAuth tokens are encrypted at rest with Fernet (`cryptography`) before being written to `user_integrations` |
+| **OAuth credential storage** | Discord, ClickUp, Slack and Google OAuth tokens are encrypted at rest with Fernet (`cryptography`) before being written to `user_integrations` |
 | **Hardened auth flow** | Signup OTP verification, magic login, password reset, SHA-256-hashed refresh tokens, and rotate-on-refresh JWT issuance |
 | **Rate limiting** | Per-IP *and* per-account sliding-window limits enforced in `app/core/rate_limit.py`, applied to auth-sensitive endpoints |
 | **Modular backend** | FastAPI routes → `services/` (business logic) → `repositories/` (data access), split by domain (`auth`, `otp`, `role`, `integrations`, `email`) |
@@ -64,8 +64,8 @@ flowchart LR
     subgraph Apps["Chat & Workspace Apps"]
         Discord[Discord]
         ClickUp[ClickUp]
-        Slack[Slack]:::planned
-        Workspace[Google Workspace]:::planned
+        Slack[Slack]:::done
+        Workspace[Google Workspace]:::done
     end
 
     OAuth[OAuth connect/callback<br/>Fernet-encrypted token storage]
@@ -87,7 +87,7 @@ flowchart LR
     class Discord,ClickUp,OAuth,DB,Client done
 ```
 
-Solid nodes/edges exist in the codebase today; dashed, greyed-out nodes (Slack, Google Workspace, Celery sync, the RAG/MCP layer) are target architecture, tracked in [Roadmap](#roadmap). What's real right now: Discord and ClickUp OAuth connect/callback/disconnect endpoints write encrypted credentials straight into `user_integrations`, read by the Next.js client over the FastAPI auth/integrations API.
+Discord, ClickUp, Slack and Google support OAuth. The integrations screen can verify connections and request a manual sync for Slack and Google.
 
 ## Integrations
 
@@ -99,14 +99,31 @@ Solid nodes/edges exist in the codebase today; dashed, greyed-out nodes (Slack, 
 | --- | --- | --- |
 | Discord | ![implemented][implemented] | OAuth connect/callback/disconnect, bot token support, encrypted tokens |
 | ClickUp | ![implemented][implemented] | OAuth connect/callback/disconnect, encrypted tokens |
-| Slack | ![planned][planned] | No client/service code yet |
-| Google Workspace | ![planned][planned] | No client/service code yet |
+| Slack | ![implemented][implemented] | Read-only message search using the connected user’s permissions |
+| Google Workspace | ![implemented][implemented] | Selectable read-only apps and standalone Google Chat |
 | MCP Tools | ![planned][planned] | No MCP server/client code yet |
+
+### Connect Slack and Google
+
+1. Run `uv run alembic upgrade head` from `backend/` to enable live reads. Set a persistent Fernet `INTEGRATION_ENCRYPTION_KEY` in the backend environment. Keep credentials out of the frontend and Git.
+2. Set `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET`. Request the user scope `search:read` in the [Slack app settings](https://api.slack.com/apps). The connector uses [search.messages](https://docs.slack.dev/reference/methods/search.messages/), which Slack classifies as legacy. Confirm availability for your app.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for a [Google web application OAuth client](https://developers.google.com/identity/protocols/oauth2/web-server). Configure consent and enable the needed APIs for Gmail, Drive, Forms, Calendar, Chat, Meet, People, Tasks and Classroom. Some scopes require verification or administrator approval.
+4. Register the following redirect paths under the public backend URL and match each full URL exactly in the corresponding environment variable. Restart the backend after changing settings.
+
+| Setting | Callback path |
+| --- | --- |
+| `SLACK_REDIRECT_URI` | `/api/v1/integrations/slack/callback` |
+| `GOOGLE_WORKSPACE_REDIRECT_URI` | `/api/v1/integrations/google_workspace/callback` |
+| `GOOGLE_CHAT_REDIRECT_URI` | `/api/v1/integrations/google_chat/callback` |
+
+Open **Dashboard → Workspace integrations**, select apps, and choose **Connect**. Use the account menu to verify access, sync recent items or disconnect. Sync requires a working embedding service. Disconnect removes the local grant and indexed source data. Google authorizations can also be revoked from the Google account.
+
+Reads are bounded snapshots. Gmail returns headers and snippets. Drive returns metadata and limited previews of Docs, Slides, the first sheet of a spreadsheet and Form questions. Calendar reads primary calendar events, Chat reads recent space messages, and Meet reads conference records. Contacts, Tasks and Classroom provide contact details, tasks and course summaries. Other Workspace services and write actions are outside this connector.
 
 ## Security
 
 - **Pre-retrieval authorization is the goal, not yet the reality** — a role-assignment model exists, but there is no document/knowledge store yet for it to scope, so "RBAC" today means role-tagged accounts, not permission-filtered retrieval.
-- OAuth tokens for connected accounts (Discord, ClickUp) are **Fernet-encrypted** before storage and decrypted only server-side.
+- OAuth tokens for connected accounts (Discord, ClickUp, Slack, Google) are **Fernet-encrypted** before storage and decrypted only server-side.
 - Refresh tokens are stored as **SHA-256 hashes**, never in plaintext; each refresh call **rotates** the token and revokes the old one.
 - Auth endpoints enforce **per-IP and per-account rate limits** independently, so one compromised account can't be used to hammer a single IP's budget and vice versa.
 - OTP codes are hashed (bcrypt) in the database, never stored or logged in plaintext.
@@ -211,8 +228,8 @@ sank/
 - [x] ClickUp OAuth integration (Fernet-encrypted tokens)
 - [x] Per-IP / per-account rate limiting
 - [x] Post-login Super Agents dashboard with a mock chat interface
-- [ ] Slack integration
-- [ ] Google Workspace integration
+- [x] Slack integration
+- [x] Google Workspace integration
 - [ ] PostgreSQL + pgvector sync pipeline (Celery background workers)
 - [ ] Pre-retrieval RBAC enforcement over the knowledge store
 - [ ] MCP tool runner

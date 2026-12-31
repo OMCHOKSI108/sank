@@ -95,6 +95,7 @@ class SourceSyncRequest(BaseModel):
 
 
 class SourceSyncResponse(BaseModel):
+    failed_apps: list[str] = Field(default_factory=list)
     provider: str
     owner_user_id: UUID
     items_fetched: int

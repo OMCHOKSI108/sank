@@ -1,4 +1,10 @@
 {
+  "workspace_oauth": {
+    "code": "workspace-test-code",
+    "apps": "gmail,calendar",
+    "slack": {"ok": true, "user_id": "U1", "team_id": "T1", "user": "om"},
+    "google": {"id": "G1", "email": "omchoksi99@gmail.com"}
+  },
   "signup": {
     "first_name": "Om",
     "last_name": "Choksi",

@@ -12,7 +12,7 @@ export type UiState = 'not_connected' | 'connecting' | 'connected' | 'failed' | 
 export interface PlatformItem {
   id: ProviderId;
   name: string;
-  permission: 'Read & Post' | 'Read & Write';
+  permission: 'Read only' | 'Read & Post' | 'Read & Write';
   description: string;
 }
 
@@ -28,14 +28,14 @@ export const PLATFORM_GROUPS: PlatformGroup[] = [
       {
         id: 'slack',
         name: 'Slack',
-        permission: 'Read & Post',
-        description: 'Reads channels & threads · Posts AI replies and workflow updates',
+        permission: 'Read only',
+        description: 'Search messages and threads you can access in Slack.',
       },
       {
         id: 'google_chat',
         name: 'Google Chat',
-        permission: 'Read & Post',
-        description: 'Reads spaces & messages · Sends summaries and task alerts',
+        permission: 'Read only',
+        description: 'Read recent messages from your Google Chat spaces.',
       },
       {
         id: 'discord',
@@ -51,8 +51,8 @@ export const PLATFORM_GROUPS: PlatformGroup[] = [
       {
         id: 'google_workspace',
         name: 'Google Workspace',
-        permission: 'Read & Post',
-        description: 'Reads Gmail, Drive & Calendar · Drafts emails and creates events',
+        permission: 'Read only',
+        description: 'Select the apps Sank can read. Drive includes Docs, Sheets, Slides and Forms.',
       },
       {
         id: 'outlook',
@@ -83,3 +83,14 @@ export const PLATFORM_GROUPS: PlatformGroup[] = [
 
 export const ALL_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
 export const TOTAL_PLATFORMS = ALL_PLATFORMS.length;
+
+export const GOOGLE_APPS = [
+  ['gmail', 'Gmail', 'gmail.readonly'],
+  ['drive', 'Drive', 'drive.readonly'],
+  ['calendar', 'Calendar', 'calendar.events.readonly'],
+  ['chat', 'Chat', 'chat.messages.readonly'],
+  ['meet', 'Meet', 'meetings.space.readonly'],
+  ['contacts', 'Contacts', 'contacts.readonly'],
+  ['tasks', 'Tasks', 'tasks.readonly'],
+  ['classroom', 'Classroom', 'classroom.courses.readonly'],
+] as const;

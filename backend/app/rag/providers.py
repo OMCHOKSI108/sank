@@ -11,8 +11,7 @@ from app.rag.adapter_bridge import SourceAdapterBridge
 from app.rag.enhancements import apply_embed_prefix
 from app.rag.pipeline import RAGPipeline
 from app.rag.protocols import RAGChunk
-from app.services.memory.adapters.clickup_adapter import ClickUpSourceAdapter
-from app.services.memory.adapters.discord_adapter import DiscordSourceAdapter
+from app.services.memory.adapters.registry import registered_adapters
 from app.services.memory.chunk_repository import (
     delete_memories_for_integration,
     upsert_memory_chunk,
@@ -133,9 +132,8 @@ def build_default_pipeline() -> RAGPipeline:
         vector_store=PgVectorMemoryStore(),
         chunker=chunk_text,
     )
-    # Wire any new provider in one line via `register_provider(...)`.
-    pipeline.register_provider(SourceAdapterBridge(DiscordSourceAdapter()))
-    pipeline.register_provider(SourceAdapterBridge(ClickUpSourceAdapter()))
+    for adapter in registered_adapters():
+        pipeline.register_provider(SourceAdapterBridge(adapter))
     return pipeline
 
 

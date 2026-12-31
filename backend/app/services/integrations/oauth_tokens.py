@@ -71,7 +71,7 @@ async def _refresh_record(db: Session, record: UserIntegration, now_dt: datetime
     record.access_token_encrypted = encrypt_secret(new_access)
     if isinstance(data.get("refresh_token"), str) and data["refresh_token"]:
         record.refresh_token_encrypted = encrypt_secret(data["refresh_token"])
-    if isinstance(data.get("scope"), str) and data["scope"]:
+    if not spec.key.startswith("google_") and isinstance(data.get("scope"), str) and data["scope"]:
         record.scopes = data["scope"]
     if isinstance(data.get("token_type"), str) and data["token_type"]:
         record.token_type = data["token_type"]
@@ -125,6 +125,11 @@ async def verify_connection(db: Session, user: User, provider: str) -> tuple[boo
                 db.commit()
                 return False, "expired", f"{spec.label} connection expired or revoked."
             ok = resp.status_code < 400
+            if ok and provider == "slack":
+                body = resp.json()
+                ok = body.get("ok") and body.get("user_id") == record.provider_account_id
+            if ok and provider.startswith("google_"):
+                ok = resp.json().get("id") == record.provider_account_id
     except httpx.HTTPStatusError as exc:
         status = "expired" if exc.response.status_code in (401, 403) else "error"
         record.status = status
@@ -155,6 +160,8 @@ async def disconnect_provider(db: Session, user: User, provider: str) -> None:
         try:
             if spec.key == DISCORD_PROVIDER:
                 await discord_oauth_client.revoke_token(token_plain)
+            elif provider == "slack":
+                await request_with_retry("POST", spec.revoke_url, headers={"Authorization": f"Bearer {token_plain}"})
             else:
                 client_id, client_secret, _ = get_credentials(provider)
                 await request_with_retry(

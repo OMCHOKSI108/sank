@@ -17,6 +17,7 @@ export interface WorkspaceSummary {
 export interface IntegrationSummary {
   provider: string;
   status: string;
+  scopes?: string | null;
   provider_username?: string | null;
 }
 
@@ -122,8 +123,9 @@ export function listIntegrations(): Promise<IntegrationSummary[]> {
   );
 }
 
-export function connectIntegration(provider: string): Promise<{ authorize_url: string }> {
-  return authFetch(`/api/v1/integrations/${provider}/connect`).then((r) =>
+export function connectIntegration(provider: string, apps?: string[]): Promise<{ authorize_url: string }> {
+  const params = apps ? `?apps=${encodeURIComponent(apps.join(","))}` : "";
+  return authFetch(`/api/v1/integrations/${provider}/connect${params}`).then((r) =>
     parseJson(r, `Could not connect ${provider}.`)
   );
 }
@@ -146,4 +148,12 @@ export function finishMemberIntegrations(skipped: boolean): Promise<{ message: s
   return authFetch(`/auth/member-setup/integrations?skipped=${skipped ? 'true' : 'false'}`, {
     method: 'POST',
   }).then((r) => parseJson(r, 'Could not complete integrations step.'));
+}
+
+export function syncIntegration(provider: string) {
+  return authFetch(`/api/v1/memory/sources/${provider}/sync`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ limit: 30 }),
+  }).then((r) => parseJson<{ items_fetched: number; failed_apps: string[] }>(r, 'Could not sync this source.'));
 }

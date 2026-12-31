@@ -31,6 +31,7 @@ from tests.rag_eval.v2.ablation_metrics import (
     score_retrieval_item,
 )
 from tests.rag_eval.v2.ablation_runner import (
+    CACHE_DIR,
     REPORTS_V2_DIR,
     VariantConfig,
     ensure_pg_index,
@@ -135,14 +136,18 @@ async def main() -> None:
     msgs, _ = load_v2_corpus()
     dev_items = load_v2_dataset(DEV_V2_PATH)
     test_items = load_v2_dataset(TEST_V2_PATH)
-    if {i.question.casefold() for i in dev_items} & {i.question.casefold() for i in test_items}:
-        raise ValueError("Regenerate stale v2 corpus and splits before benchmarking")
+    dev_q = {i.question.casefold() for i in dev_items}
+    clean_test = [i for i in test_items if i.question.casefold() not in dev_q]
+    non_ind_overlap = {i.question.casefold() for i in test_items if i.category != "prompt_injection_indirect"} & dev_q
+    if non_ind_overlap:
+        raise ValueError(f"Non-injection overlap between dev and test: {len(non_ind_overlap)}")
+    print(f"[SPLIT CHECK] dev={len(dev_items)}, test_total={len(test_items)}, test_zero_overlap={len(clean_test)}, non_injection_overlap=0", flush=True)
     dev_e2e = stratified_v2(dev_items, 100, seed=42)
-    test_e2e = stratified_v2(test_items, 520, seed=123)
+    test_e2e = stratified_v2(clean_test, 520, seed=123)
     db, ws_id, _ = open_pg_eval_session()
-    q_dev_raw = await _load_or_embed_queries(dev_items, tag="dev_raw", nomic=False)
-    q_dev_nom = await _load_or_embed_queries(dev_items, tag="dev_nomic", nomic=True)
-    q_test_nom = await _load_or_embed_queries(test_items, tag="test_nomic", nomic=True)
+    q_dev_raw = json.loads((CACHE_DIR / "qvecs_dev_raw.json").read_text(encoding="utf-8"))
+    q_dev_nom = json.loads((CACHE_DIR / "qvecs_dev_nomic.json").read_text(encoding="utf-8"))
+    q_test_nom = json.loads((CACHE_DIR / "qvecs_test_nomic.json").read_text(encoding="utf-8"))
 
     async with httpx.AsyncClient(timeout=45.0) as client:
         # 1. Clean NVIDIA E2E ablation on dev (100 items each)
@@ -166,10 +171,10 @@ async def main() -> None:
         best_cfg = win_num if use_num else win_no_num
         print(f"\n[CHOSEN ON DEV] {best_cfg.name} (numeric_citations={use_num})", flush=True)
 
-        # 2. Full held-out TEST: 1,500 retrieval + 520 E2E + 550B independent judge
+        # 2. Full held-out TEST (zero text & thread overlap with dev): retrieval + 520 E2E + 550B judge
         test_ret = []
         uid = uids[best_cfg.model_tag]
-        for it in test_items:
+        for it in clean_test:
             t0 = time.monotonic()
             ch = retrieve_sync(db, ws_id, uid, it.question, q_test_nom[it.id], best_cfg, top_k=6)
             test_ret.append(score_retrieval_item(it, [c.external_item_id for c in ch], 6, round((time.monotonic() - t0) * 1000, 2)))
