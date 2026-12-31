@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 from hashlib import sha256
-from tests.rag_eval.eval_store import open_pg_eval_session
-from tests.rag_eval.v2.build_dataset_v2 import stratified_v2
+from tests.rag_eval.eval_store import open_pg_eval_session as open_pg_eval_session
+from tests.rag_eval.v2.build_dataset_v2 import stratified_v2 as stratified_v2
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
@@ -191,5 +191,3 @@ async def generate_for_variant(client: httpx.AsyncClient, question: str, chunks:
     if flags.use_injection_defense:
         ans = guard_output(ans, question=question)
     return ans
-
-
