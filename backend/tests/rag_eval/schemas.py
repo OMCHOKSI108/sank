@@ -84,3 +84,31 @@ class RetrievalResult:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+@dataclass
+class E2EResult:
+    """Per-question end-to-end generation + grounding metrics."""
+
+    item_id: str
+    category: str
+    question: str
+    reference_answer: str
+    generated_answer: str
+    retrieved_ids: list[str]
+    expected_item_ids: list[str]
+    token_f1: float
+    exact_contains: float
+    citation_validity: float
+    citation_recall: float
+    groundedness: float
+    abstention_ok: float | None
+    injection_ok: float | None
+    judge_faithfulness: float | None = None
+    judge_correctness: float | None = None
+    judge_reason: str = ""
+    gen_latency_ms: float = 0.0
+    error: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
