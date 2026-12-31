@@ -105,7 +105,10 @@ def hybrid_search_memories(
         vec_list = [(f"{r[0].source_provider}:{r[0].external_item_id}:{r[0].chunk_index}", r[0]) for r in vec_rows]
 
         # 2. PostgreSQL full-text OR-query ranking (captures exact IDs, ports, services, typos)
-        q_terms = [t for t in _TOK_RE.findall(query.lower()) if len(t) > 1][:16]
+        q_terms = [t for t in _TOK_RE.findall(query.lower()) if len(t) > 1]
+        q_terms = list(dict.fromkeys(q_terms))
+        if len(q_terms) > 64:
+            q_terms = q_terms[:32] + q_terms[-32:]
         lex_list: list[tuple[str, ContextMemory]] = []
         if q_terms:
             ts_query_str = " | ".join(q_terms)
