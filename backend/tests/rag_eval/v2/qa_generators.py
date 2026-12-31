@@ -83,3 +83,14 @@ def _kw(text: str, k: int = 3) -> list[str]:
         if len(out) >= k:
             break
     return out
+
+
+def extract_clean_sentences(msg: ThreadMessage) -> list[str]:
+    if msg.msg_kind != "doc":
+        return []
+    out = []
+    for s in _SENT_RE.split(msg.content):
+        s = s.strip()
+        if 50 <= len(s) <= 240 and not s.endswith("?") and " = " not in s and sum(c.isalpha() for c in s) >= 35:
+            out.append(s)
+    return out
