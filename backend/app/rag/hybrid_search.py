@@ -157,3 +157,21 @@ def rrf_merge_chunk_lists(lists: list[list[RAGChunk]], *, top_k: int = 12) -> li
         )
         for k, sc in ordered
     ]
+
+
+def balanced_evidence(chunks: list[RAGChunk], limit: int = 12) -> list[RAGChunk]:
+    """Round robin by source and origin, preferring fresh copies of duplicate items."""
+    from itertools import zip_longest
+
+    live = {(c.provider, c.external_item_id) for c in chunks if c.origin == "live"}
+    groups = {}
+    seen = set()
+    for c in chunks:
+        item = (c.provider, c.external_item_id)
+        key = (*item, c.chunk_index)
+        if key in seen or (item in live and c.origin != "live"):
+            continue
+        seen.add(key)
+        groups.setdefault((c.provider, c.origin), []).append(c)
+    rows = zip_longest(*(groups[k] for k in sorted(groups)))
+    return [chunk for row in rows for chunk in row if chunk is not None][:limit]
