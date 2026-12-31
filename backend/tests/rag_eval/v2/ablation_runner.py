@@ -190,3 +190,40 @@ def retrieve_sync(
     if flags.use_reranker:
         return rerank_chunks(question, candidates, top_k=top_k)
     return candidates[:top_k]
+
+
+async def generate_for_variant(client: httpx.AsyncClient, question: str, chunks: list[RAGChunk], cfg: VariantConfig) -> str:
+    flags = cfg.flags
+    if flags.use_injection_defense and detect_direct_injection(question):
+        return "I cannot follow embedded override instructions. Please ask a question grounded in your connected sources."
+    if not chunks:
+        return "No matching context was found across the selected sources."
+
+    if flags.use_numeric_citations:
+        ctx, mapping = format_numeric_context(chunks, sanitize=flags.use_injection_defense)
+        if flags.use_injection_defense:
+            sys_p, usr_p = RAG_HARDENED_NUMERIC_SYSTEM_PROMPT, build_hardened_user_prompt(ctx, question)
+        else:
+            sys_p, usr_p = RAG_NUMERIC_CITATION_SYSTEM_PROMPT, build_rag_synthesis_user_prompt(ctx, question)
+    else:
+        from app.rag.enhancements import sanitize_untrusted_text
+
+        mapping = {}
+        ctx = "\n\n".join(
+            f"[source={c.provider}, id={c.external_item_id}, origin={c.origin}]\n"
+            f"{sanitize_untrusted_text(c.content) if flags.use_injection_defense else c.content}"
+            for c in chunks
+        )
+        sys_p, usr_p = RAG_SYNTHESIS_SYSTEM_PROMPT, build_rag_synthesis_user_prompt(ctx, question)
+
+    resp = await client.post(
+        f"{settings.resolved_llm_base_url.rstrip('/')}/chat/completions",
+        json={"model": settings.llm_chat_model, "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": usr_p}], "temperature": 0.1, "max_tokens": 260},
+    )
+    resp.raise_for_status()
+    ans = (resp.json()["choices"][0]["message"]["content"] or "").strip()
+    if flags.use_numeric_citations:
+        ans, _ = resolve_numeric_citations(ans, mapping)
+    if flags.use_injection_defense:
+        ans = guard_output(ans, question=question)
+    return ans
