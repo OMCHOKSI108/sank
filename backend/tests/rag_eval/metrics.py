@@ -54,3 +54,11 @@ def recall_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: in
     exp = set(expected_ids)
     found = sum(1 for rid in set(retrieved_ids[:k]) if rid in exp)
     return found / len(exp)
+
+
+def reciprocal_rank(retrieved_ids: Sequence[str], expected_ids: Sequence[str]) -> float:
+    exp = set(expected_ids)
+    for rank, rid in enumerate(retrieved_ids, start=1):
+        if rid in exp:
+            return 1.0 / rank
+    return 0.0
