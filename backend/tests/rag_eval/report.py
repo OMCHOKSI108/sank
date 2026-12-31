@@ -32,6 +32,7 @@ def build_summary(
     latencies = [r.latency_ms for r in retrieval]
     ret_summary: dict[str, Any] = {
         "total_questions": len(retrieval),
+        "complete_evidence": mean([float(r.recall_at_k == 1) for r in answerable]),
         "answerable_questions": len(answerable),
         "hit_at_1": mean([r.hit_at_1 for r in answerable]),
         "hit_at_3": mean([r.hit_at_3 for r in answerable]),
@@ -138,6 +139,7 @@ def render_markdown(summary: dict[str, Any], retrieval: list[RetrievalResult]) -
         f"| Recall@{k} | {_fmt_pct(ret[f'recall_at_{k}'])} |",
         f"| MRR | {ret['mrr']:.4f} |",
         f"| NDCG@{k} | {ret[f'ndcg_at_{k}']:.4f} |",
+        f"| Complete evidence | {_fmt_pct(ret['complete_evidence'])} |",
         f"| Provider Match | {_fmt_pct(ret['provider_match'])} |",
         f"| Router Fallback Rate | {_fmt_pct(ret['router_fallback_rate'])} |",
         f"| Latency p50 / p95 / p99 | {ret['latency_p50_ms']} / {ret['latency_p95_ms']} / {ret['latency_p99_ms']} ms |",
