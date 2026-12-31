@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from tests.rag_eval.eval_store import open_pg_eval_session
 from tests.rag_eval.v2.build_dataset_v2 import stratified_v2
 from dataclasses import dataclass
@@ -82,19 +83,20 @@ async def embed_texts_ollama(texts: list[str], *, batch_size: int = 32) -> list[
 async def ensure_pg_index(db: Session, ws_id: UUID, user_id: UUID, msgs: list[ThreadMessage], cfg: VariantConfig) -> UUID:
     owner_session, _, tag_user_id = open_pg_eval_session(tag=cfg.model_tag)
     owner_session.close()
+    raw_texts = [_doc_text(m, cfg.flags) for m in msgs]
+    signature = sha256(json.dumps([settings.embedding_model, cfg.flags.use_nomic_prefixes, [(m.external_item_id, t) for m,t in zip(msgs, raw_texts)]]).encode()).hexdigest()
     cnt = db.query(ContextMemory).filter(
         ContextMemory.workspace_id == ws_id, ContextMemory.owner_user_id == tag_user_id,
         ContextMemory.embedding_model == cfg.model_tag,
     ).count()
-    if cnt == len(msgs):
+    if cnt == len(msgs) and cnt and db.query(ContextMemory).filter_by(workspace_id=ws_id, owner_user_id=tag_user_id, embedding_model=cfg.model_tag).first().metadata_json.get("signature") == signature:
         print(f"  [index:{cfg.model_tag}] cached in pgvector ({cnt} rows)", flush=True)
         return tag_user_id
     if cnt:
         db.execute(delete(ContextMemory).where(ContextMemory.workspace_id == ws_id, ContextMemory.owner_user_id == tag_user_id, ContextMemory.embedding_model == cfg.model_tag))
         db.commit()
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    dcache = CACHE_DIR / f"dvecs_{cfg.model_tag}.json"
-    raw_texts = [_doc_text(m, cfg.flags) for m in msgs]
+    dcache = CACHE_DIR / f"dvecs_{cfg.model_tag}_{signature}.json"
     if dcache.exists():
         print(f"  [index:{cfg.model_tag}] loading cached doc vectors...", flush=True)
         vecs = json.loads(dcache.read_text(encoding="utf-8"))
@@ -110,7 +112,7 @@ async def ensure_pg_index(db: Session, ws_id: UUID, user_id: UUID, msgs: list[Th
             external_item_id=m.external_item_id, chunk_index=0, content=stored,
             embedding_model=cfg.model_tag, embedding=vec,
             external_source_id=m.external_source_id, external_container_id=m.external_container_id,
-            metadata_json={"thread_id": m.thread_id, "timestamp": m.timestamp, "msg_kind": m.msg_kind, "title": m.title},
+            metadata_json={"signature": signature, "thread_id": m.thread_id, "timestamp": m.timestamp, "msg_kind": m.msg_kind, "title": m.title},
         )
     db.commit()
     print(f"  [index:{cfg.model_tag}] committed {len(msgs)} rows.", flush=True)
