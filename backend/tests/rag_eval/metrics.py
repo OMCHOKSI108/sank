@@ -62,3 +62,18 @@ def reciprocal_rank(retrieved_ids: Sequence[str], expected_ids: Sequence[str]) -
         if rid in exp:
             return 1.0 / rank
     return 0.0
+
+
+def ndcg_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: int) -> float:
+    exp = set(expected_ids)
+    if not exp:
+        return 0.0
+    dcg = 0.0
+    seen: set[str] = set()
+    for rank, rid in enumerate(retrieved_ids[:k], start=1):
+        if rid in exp and rid not in seen:
+            seen.add(rid)
+            dcg += 1.0 / math.log2(rank + 1)
+    ideal_hits = min(len(exp), k)
+    idcg = sum(1.0 / math.log2(rank + 1) for rank in range(1, ideal_hits + 1))
+    return dcg / idcg if idcg > 0 else 0.0
