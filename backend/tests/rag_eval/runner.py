@@ -56,7 +56,7 @@ async def evaluate_retrieval(
         for idx, item in enumerate(items, start=1):
             t0 = time.monotonic()
             selected_provs = list(EVAL_PROVIDERS)
-            fallback = False
+            fallback = None
             if eval_router and sources:
                 decision = await route_sources(item.question, sources)
                 if decision.selected:
@@ -68,7 +68,7 @@ async def evaluate_retrieval(
             )
             ms = round((time.monotonic() - t0) * 1000, 2)
             r_ids = [c.external_item_id for c in chunks]
-            prov_match = (1.0 if set(item.expected_providers).issubset(set(selected_provs)) else 0.0) if item.expected_providers else 1.0
+            prov_match = float(set(item.expected_providers) == set(selected_provs)) if fallback is not None else None
             res = RetrievalResult(
                 item_id=item.id, category=item.category, retrieved_ids=r_ids,
                 retrieved_providers=[c.provider for c in chunks],
@@ -80,7 +80,7 @@ async def evaluate_retrieval(
                 mrr=reciprocal_rank(r_ids, item.expected_item_ids),
                 ndcg_at_k=ndcg_at_k(r_ids, item.expected_item_ids, top_k),
                 provider_match=prov_match, latency_ms=ms,
-                router_selected=selected_provs, router_fallback=fallback,
+                router_selected=selected_provs if fallback is not None else [], router_fallback=fallback,
             )
             results.append(res)
             if writer:
