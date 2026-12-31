@@ -40,6 +40,7 @@ from tests.rag_eval.v2.build_dataset_v2 import (
 from tests.rag_eval.v2.judge_v2 import DEFAULT_JUDGE_MODEL, judge_batch_ollama
 from tests.rag_eval.v2.schemas_v2 import ABLATION_STEPS, HardQAItem
 
+
 async def _load_or_embed_queries(items: list[HardQAItem], *, tag: str, nomic: bool) -> dict[str, list[float]]:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     digest = sha256(json.dumps([settings.embedding_model, nomic, [(i.id,i.question) for i in items]]).encode()).hexdigest()
