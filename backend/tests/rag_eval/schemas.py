@@ -18,3 +18,24 @@ class SourceSpec:
     topic: str
     author: str
     fmt: str = "markdown"  # "markdown" | "rst" | "wiki_json"
+
+
+@dataclass(frozen=True)
+class CorpusMessage:
+    """A single chat-formatted message/thread derived from a fetched web document."""
+
+    external_item_id: str
+    provider: str
+    external_source_id: str
+    external_container_id: str
+    author: str
+    timestamp: str
+    title: str
+    topic: str
+    content: str
+    source_url: str
+    source_sha256: str
+    chunk_hint: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
