@@ -60,3 +60,64 @@ def verify_item_evidence(item: HardQAItem, msg_map: dict[str, ThreadMessage]) ->
             if q_norm not in c_norm:
                 return False
     return True
+
+
+def group_split_by_thread(
+    items: list[HardQAItem],
+    *,
+    dev_ratio: float = 0.70,
+    seed: int = 2026,
+) -> tuple[list[HardQAItem], list[HardQAItem], dict[str, object]]:
+    """Split items into dev (70%) and test (30%) keeping shared threads strictly together."""
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: str, b: str) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+
+    for it in items:
+        tids = it.thread_ids or [it.id]
+        for other in tids[1:]:
+            union(tids[0], other)
+
+    groups: dict[str, list[HardQAItem]] = defaultdict(list)
+    for it in items:
+        root = find((it.thread_ids or [it.id])[0])
+        groups[root].append(it)
+
+    rng = random.Random(seed)
+    group_keys = list(groups.keys())
+    rng.shuffle(group_keys)
+    # Sort largest components first only? Shuffled random order gives balanced ratios across categories.
+    target_dev = int(len(items) * dev_ratio)
+    dev_items: list[HardQAItem] = []
+    test_items: list[HardQAItem] = []
+    for key in group_keys:
+        bucket = groups[key]
+        if len(dev_items) + len(bucket) <= target_dev or not test_items:
+            dev_items.extend(HardQAItem(**{**x.to_dict(), "split": "dev"}) for x in bucket)
+        else:
+            test_items.extend(HardQAItem(**{**x.to_dict(), "split": "test"}) for x in bucket)
+
+    dev_threads = {t for x in dev_items for t in x.thread_ids}
+    test_threads = {t for x in test_items for t in x.thread_ids}
+    overlap = dev_threads & test_threads
+    stats = {
+        "total": len(items),
+        "dev_count": len(dev_items),
+        "test_count": len(test_items),
+        "dev_ratio": round(len(dev_items) / len(items), 4),
+        "dev_threads": len(dev_threads),
+        "test_threads": len(test_threads),
+        "thread_overlap": len(overlap),
+    }
+    assert len(overlap) == 0, f"Thread leakage detected: {len(overlap)} shared threads"
+    return dev_items, test_items, stats
