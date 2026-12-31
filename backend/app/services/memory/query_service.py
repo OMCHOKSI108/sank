@@ -169,7 +169,8 @@ async def answer_query(
         traces.append(trace)
         evidence.extend(items)
 
-    synthesized = await rag_pipeline.synthesize(question, evidence)
+    from app.rag.hybrid_search import balanced_evidence
+    synthesized = await rag_pipeline.synthesize(question, balanced_evidence(evidence))
     citations = [
         CitationDTO(
             source_provider=c.provider,

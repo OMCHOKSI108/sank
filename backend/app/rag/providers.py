@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.rag.adapter_bridge import SourceAdapterBridge
+from app.rag.enhancements import apply_embed_prefix
 from app.rag.pipeline import RAGPipeline
 from app.rag.protocols import RAGChunk
 from app.services.memory.adapters.clickup_adapter import ClickUpSourceAdapter
@@ -27,13 +28,13 @@ class OpenAICompatEmbedder:
 
     @property
     def model_name(self) -> str:
-        return settings.embedding_model.strip()
+        return settings.embedding_model.strip() + (":prefixed" if settings.rag_nomic_prefixes else "")
 
     async def embed_passages(self, texts: list[str]) -> list[list[float]]:
-        return await embed_passages(texts)
+        return await embed_passages([apply_embed_prefix(t, kind="passage", enabled=settings.rag_nomic_prefixes) for t in texts])
 
     async def embed_query(self, text: str) -> list[float]:
-        return await embed_query(text)
+        return await embed_query(apply_embed_prefix(text, kind="query", enabled=settings.rag_nomic_prefixes))
 
 
 class OpenAICompatGenerator:
@@ -139,3 +140,26 @@ def build_default_pipeline() -> RAGPipeline:
 
 
 rag_pipeline = build_default_pipeline()
+
+
+async def retrieve_candidates(db, embedder, store, query, top_k, **scope):
+    """Use the same authorization scope for each retrieval branch."""
+    from app.rag.enhancements import decompose_query, rerank_chunks
+    from app.rag.hybrid_search import hybrid_search_memories, rrf_merge_chunk_lists
+
+    queries = decompose_query(query) if settings.rag_decompose else [query]
+    limit = min(25, max(1, top_k))
+    pool = 25 if settings.rag_rerank or len(queries) > 1 else limit
+    ranked = []
+    for part in queries:
+        vector = await embedder.embed_query(part)
+        args = dict(scope, query_embedding=vector, embedding_model=embedder.model_name, top_k=pool)
+        if settings.rag_hybrid_search and isinstance(store, PgVectorMemoryStore):
+            hits = hybrid_search_memories(db, query=part, candidate_pool=25, **args)
+        else:
+            hits = store.search(db, **args)
+        ranked.append(hits)
+    candidates = rrf_merge_chunk_lists(ranked, top_k=pool) if len(ranked) > 1 else ranked[0]
+    if settings.rag_rerank:
+        return rerank_chunks(query, candidates, top_k=limit)
+    return candidates[:limit]

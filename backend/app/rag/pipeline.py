@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.prompts import RAG_SYNTHESIS_SYSTEM_PROMPT, build_rag_synthesis_user_prompt
+from app.prompts import RAG_SYNTHESIS_SYSTEM_PROMPT
 from app.rag.protocols import (
     ContextProvider,
     Embedder,
@@ -143,15 +143,10 @@ class RAGPipeline:
         top_k: int = 6,
     ) -> list[RAGChunk]:
         """Embed query and run RBAC-filtered similarity search across `providers`."""
-        q_vec = await self._embedder.embed_query(query)
-        return self._store.search(
-            db,
-            workspace_id=workspace_id,
-            owner_user_id=owner_user_id,
-            providers=providers,
-            embedding_model=self._embedder.model_name,
-            query_embedding=q_vec,
-            top_k=top_k,
+        from app.rag.providers import retrieve_candidates
+        return await retrieve_candidates(
+            db, self._embedder, self._store, query, top_k,
+            workspace_id=workspace_id, owner_user_id=owner_user_id, providers=providers,
         )
 
     async def synthesize(
@@ -168,15 +163,8 @@ class RAGPipeline:
                 answer="No matching context was found across the selected sources.",
                 chunks=[],
             )
-        blocks = "\n\n".join(
-            f"[source={c.provider}, id={c.external_item_id}, origin={c.origin}]\n{c.content}"
-            for c in selected
-        )
-        answer = await self._generator.generate(
-            self._system_prompt,
-            build_rag_synthesis_user_prompt(blocks, question),
-        )
-        return RAGQueryResult(answer=answer, chunks=selected)
+        from app.rag.prompts_v2 import synthesize_selected
+        return await synthesize_selected(self._generator, self._system_prompt, question, selected)
 
     def delete_context(
         self,

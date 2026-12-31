@@ -87,3 +87,6 @@ out/
 *.sqlite
 *.db
 .git-worktree/
+
+/backend/tests/rag_eval/data/
+/backend/tests/rag_eval/reports/
