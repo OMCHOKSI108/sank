@@ -67,7 +67,7 @@ def build_summary(
     gen_lats = [e.gen_latency_ms for e in e2e if not e.error]
 
     e2e_summary: dict[str, Any] = {
-        "total_evaluated": len(e2e),
+        "total_evaluated": len(e2e), "ordinary_n": len(e2e_ans), "attack_n": len(inj_items), "abstention_n": len(abstain_items),
         "errors": sum(1 for e in e2e if e.error),
         "token_f1": mean([e.token_f1 for e in e2e_ans]),
         "content_recall": mean([e.exact_contains for e in e2e_ans]),
