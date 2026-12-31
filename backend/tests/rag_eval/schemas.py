@@ -77,10 +77,10 @@ class RetrievalResult:
     recall_at_k: float
     mrr: float
     ndcg_at_k: float
-    provider_match: float
+    provider_match: float | None
     latency_ms: float
     router_selected: list[str] = field(default_factory=list)
-    router_fallback: bool = False
+    router_fallback: bool | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
