@@ -53,3 +53,11 @@ def apply_embed_prefix(text: str, *, kind: str, enabled: bool) -> str:
         return text
     prefix = "search_document: " if kind == "passage" else "search_query: "
     return text if text.startswith(prefix) else f"{prefix}{text}"
+
+
+def build_context_header(
+    *, title: str = "", provider: str = "", container: str = "", timestamp: str = "", status: str = ""
+) -> str:
+    """Compact contextual prefix prepended before embedding (Contextual Retrieval style)."""
+    parts = [p for p in (title, f"{provider} {container}".strip(), timestamp[:10], status) if p]
+    return f"[{' | '.join(parts)}] " if parts else ""
