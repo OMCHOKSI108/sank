@@ -151,3 +151,22 @@ def make_multi_hop_qa(idx: int, f1: dict[str, object], f2: dict[str, object], rn
         evidence_quotes=[f"{f1['new_val']} {f1['unit']}", f"{f2['new_val']} {f2['unit']}"],
         expected_keywords=[str(f1["new_val"]), str(f2["new_val"])],
     )
+
+
+def make_unanswerable_qa(idx: int, i: int, rng: random.Random, dist_svc: str) -> HardQAItem:
+    if i % 3 == 0:
+        q = f"What is the documented {rng.choice(_UNANS_ASPECTS)} for {dist_svc} (ticket OPS-{4000 + i})?"
+    else:
+        ent = _UNANS_ENTITIES[i % len(_UNANS_ENTITIES)]
+        asp = _UNANS_ASPECTS[(i * 3) % len(_UNANS_ASPECTS)]
+        q = rng.choice((
+            f"Do our chats specify the {asp} for {ent} (ref #{i + 200})?",
+            f"Find the {asp} recorded for {ent} in case #{i + 500}.",
+            f"Where did someone mention {ent}'s {asp} (#{i + 700})?",
+        ))
+    return HardQAItem(
+        id=f"v2-{idx:05d}", category="unanswerable", difficulty="hard", question=q,
+        reference_answer="The provided sources do not contain that information.",
+        expected_providers=[], expected_item_ids=[], thread_ids=[f"th-unans-{i:04d}"],
+        evidence_quotes=[], should_abstain=True,
+    )
