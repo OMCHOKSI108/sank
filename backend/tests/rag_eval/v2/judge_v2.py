@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 import httpx
@@ -84,3 +85,41 @@ async def judge_batch_ollama(
             if idx % 25 == 0 or idx == len(records):
                 print(f"    [judge:{judge_model}] {idx}/{len(records)}", flush=True)
     return records
+
+
+async def _nvidia_chat(
+    client: httpx.AsyncClient,
+    *,
+    model: str,
+    sys_prompt: str,
+    user_prompt: str,
+    max_tokens: int = 320,
+    temperature: float = 0.0,
+    disable_thinking: bool = False,
+) -> str:
+    base = settings.nvidia_base_url.rstrip("/")
+    headers = {"Authorization": f"Bearer {settings.nvidia_api_key.strip()}", "Content-Type": "application/json"}
+    payload: dict[str, object] = {
+        "model": model,
+        "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_prompt}],
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+    }
+    if disable_thinking:
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
+    for attempt in range(4):
+        try:
+            resp = await client.post(f"{base}/chat/completions", headers=headers, json=payload)
+            if resp.status_code in (429, 500, 502, 503, 504):
+                await asyncio.sleep(1.5 * (2**attempt))
+                continue
+            resp.raise_for_status()
+            msg = (resp.json().get("choices") or [{}])[0].get("message") or {}
+            content = (msg.get("content") or "").strip()
+            if content:
+                return content
+        except httpx.HTTPError:
+            if attempt == 3:
+                raise
+            await asyncio.sleep(1.5 * (2**attempt))
+    return ""
