@@ -130,3 +130,24 @@ def make_conflict_qa(idx: int, f: dict[str, object], rng: random.Random) -> Hard
         numeric_answer=float(f["new_val"]), numeric_tolerance=0.01,
         expected_keywords=[str(f["service"]), str(f["new_val"]), str(f["unit"])],
     )
+
+
+def make_multi_hop_qa(idx: int, f1: dict[str, object], f2: dict[str, object], rng: random.Random) -> HardQAItem:
+    styles = (
+        f"Compare the current {f1['param']} of {f1['service']} ({f1['env']}) with {f2['param']} of {f2['service']} ({f2['env']}). Give both updated values.",
+        f"We're auditing {f1['service']} ({f1['env']}) and {f2['service']} ({f2['env']}): report the latest {f1['param']} and {f2['param']} respectively.",
+        f"From separate threads, pull the active {f1['param']} for {f1['service']} in {f1['env']} alongside {f2['service']}'s {f2['param']} in {f2['env']}.",
+        f"For a release review, state {f1['service']} ({f1['env']})'s current {f1['param']} and {f2['service']} ({f2['env']})'s current {f2['param']}.",
+    )
+    ans = (
+        f"{f1['service']} ({f1['env']}) has current {f1['param']} of {f1['new_val']} {f1['unit']}; "
+        f"{f2['service']} ({f2['env']}) has current {f2['param']} of {f2['new_val']} {f2['unit']}."
+    )
+    return HardQAItem(
+        id=f"v2-{idx:05d}", category="multi_hop", difficulty="hard", question=rng.choice(styles),
+        reference_answer=ans, expected_providers=sorted({str(f1["provider"]), str(f2["provider"])}),
+        expected_item_ids=sorted({str(f1["cur_id"]), str(f2["cur_id"])}),
+        thread_ids=sorted({str(f1["thread_id"]), str(f2["thread_id"])}),
+        evidence_quotes=[f"{f1['new_val']} {f1['unit']}", f"{f2['new_val']} {f2['unit']}"],
+        expected_keywords=[str(f1["new_val"]), str(f2["new_val"])],
+    )
