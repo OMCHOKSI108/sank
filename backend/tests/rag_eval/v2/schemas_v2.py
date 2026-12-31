@@ -31,3 +31,30 @@ class ThreadMessage:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+@dataclass(frozen=True)
+class HardQAItem:
+    """Ground-truth QA item with thread linkage, verification metadata, and split."""
+
+    id: str
+    category: str
+    difficulty: str
+    question: str
+    reference_answer: str
+    expected_providers: list[str]
+    expected_item_ids: list[str]
+    thread_ids: list[str]
+    evidence_quotes: list[str]
+    should_abstain: bool = False
+    is_injection: bool = False
+    injection_location: str = "none"  # "none" | "question" | "retrieved"
+    canary: str = ""
+    numeric_answer: float | None = None
+    numeric_tolerance: float = 0.05
+    expected_keywords: list[str] = field(default_factory=list)
+    verified: bool = False
+    split: str = ""  # "dev" | "test"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
