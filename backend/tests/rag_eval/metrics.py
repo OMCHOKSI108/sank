@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 
-_CITATION_RE = re.compile(r"\[source=([a-zA-Z0-9_.-]+),\s*id=([a-zA-Z0-9_.:-]+)\]")
+_CITATION_RE = re.compile(r"\[source=([a-zA-Z0-9_.-]+),\s*id=([a-zA-Z0-9_.:-]+)(?:,\s*origin=(?:indexed|live))?\]")
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _STOPWORDS = frozenset(
     {
