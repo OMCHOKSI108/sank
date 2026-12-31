@@ -80,7 +80,8 @@ async def embed_texts_ollama(texts: list[str], *, batch_size: int = 32) -> list[
 
 
 async def ensure_pg_index(db: Session, ws_id: UUID, user_id: UUID, msgs: list[ThreadMessage], cfg: VariantConfig) -> UUID:
-    _, _, tag_user_id = open_pg_eval_session(tag=cfg.model_tag)
+    owner_session, _, tag_user_id = open_pg_eval_session(tag=cfg.model_tag)
+    owner_session.close()
     cnt = db.query(ContextMemory).filter(
         ContextMemory.workspace_id == ws_id, ContextMemory.owner_user_id == tag_user_id,
         ContextMemory.embedding_model == cfg.model_tag,
