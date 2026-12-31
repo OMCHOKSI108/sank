@@ -57,3 +57,18 @@ def _write_jsonl(items: list[HardQAItem], path) -> None:
     with path.open("w", encoding="utf-8") as fh:
         for it in items:
             fh.write(json.dumps(it.to_dict(), ensure_ascii=False) + "\n")
+
+
+def _assign_thread_splits(msgs: list[ThreadMessage], *, dev_ratio: float = 0.70, seed: int = 2026) -> dict[str, str]:
+    rng = random.Random(seed)
+    by_prefix: dict[str, list[str]] = {}
+    for tid in sorted({m.thread_id for m in msgs}):
+        prefix = "-".join(tid.split("-")[:2])
+        by_prefix.setdefault(prefix, []).append(tid)
+    mapping: dict[str, str] = {}
+    for _, tids in sorted(by_prefix.items()):
+        rng.shuffle(tids)
+        cut = max(1, round(len(tids) * dev_ratio))
+        for i, tid in enumerate(tids):
+            mapping[tid] = "dev" if i < cut else "test"
+    return mapping
