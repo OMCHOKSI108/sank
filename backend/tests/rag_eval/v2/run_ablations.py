@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+from hashlib import sha256
+from app.core.config import settings
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -42,7 +44,8 @@ ABLATION_STEPS: list[tuple[str, str, str]] = [
 
 async def _load_or_embed_queries(items: list[HardQAItem], *, tag: str, nomic: bool) -> dict[str, list[float]]:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache_file = CACHE_DIR / f"qvecs_{tag}.json"
+    digest = sha256(json.dumps([settings.embedding_model, nomic, [(i.id,i.question) for i in items]]).encode()).hexdigest()
+    cache_file = CACHE_DIR / f"qvecs_{tag}_{digest}.json"
     cached: dict[str, list[float]] = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else {}
     missing = [it for it in items if it.id not in cached]
     if missing:
