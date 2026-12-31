@@ -31,3 +31,13 @@ def load_corpus(corpus_path: Path = CORPUS_PATH) -> list[CorpusMessage]:
 def _extract_body(content: str) -> str:
     idx = content.find("): ")
     return content[idx + 3 :].strip() if idx != -1 else content.strip()
+
+
+def _is_clean_fact(sent: str) -> bool:
+    if not (55 <= len(sent) <= 260) or sent.endswith("?"):
+        return False
+    if " = " in sent or "%%(" in sent or "```" in sent or sent.startswith(("http", "PART ")):
+        return False
+    if sum(c.isalpha() for c in sent) < 40 or sent.count("(") != sent.count(")"):
+        return False
+    return True
