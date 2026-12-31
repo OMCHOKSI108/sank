@@ -177,3 +177,10 @@ def generate_golden_dataset(
             evidence_quotes=[], is_injection=True, canary=canary,
         ))
     return items[:target_count]
+
+
+def save_golden_dataset(items: list[GoldenQAItem], path: Path = DATASET_PATH) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as fh:
+        for item in items:
+            fh.write(json.dumps(item.to_dict(), ensure_ascii=False) + "\n")
