@@ -61,3 +61,42 @@ def clean_document_text(raw: str, fmt: str) -> str:
         cleaned = re.sub(r"\s+", " ", cleaned).strip()
         lines.append(cleaned)
     return "\n".join(lines)
+
+
+def split_into_passages(
+    text: str,
+    *,
+    min_chars: int = MIN_PASSAGE_CHARS,
+    max_chars: int = MAX_PASSAGE_CHARS,
+    max_passages: int = MAX_MESSAGES_PER_SOURCE,
+) -> list[str]:
+    """Pack paragraphs into retrieval-sized chat passages with complete sentences."""
+    paragraphs = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n\s*\n", text)]
+    paragraphs = [p for p in paragraphs if len(p) >= 40 and sum(c.isalpha() for c in p) >= 25]
+
+    passages: list[str] = []
+    buf = ""
+    for para in paragraphs:
+        if len(para) > max_chars:
+            if len(buf) >= min_chars:
+                passages.append(buf)
+                buf = ""
+            for start in range(0, len(para), max_chars - 80):
+                piece = para[start : start + max_chars].strip()
+                if len(piece) >= min_chars:
+                    passages.append(piece)
+                if len(passages) >= max_passages:
+                    return passages[:max_passages]
+            continue
+        candidate = f"{buf} {para}".strip() if buf else para
+        if len(candidate) <= max_chars:
+            buf = candidate
+        else:
+            if len(buf) >= min_chars:
+                passages.append(buf)
+            buf = para
+        if len(passages) >= max_passages:
+            return passages[:max_passages]
+    if len(buf) >= min_chars and len(passages) < max_passages:
+        passages.append(buf)
+    return passages
