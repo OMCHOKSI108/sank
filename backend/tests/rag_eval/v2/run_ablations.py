@@ -121,7 +121,7 @@ async def _eval_variant(
 
 async def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=("dev-ablations", "test-final", "all"), default="all")
+    ap.add_argument("--mode", choices=("dev-ablations", "test-final", "all"), default="dev-ablations")
     ap.add_argument("--dev-e2e-sample", type=int, default=80)
     ap.add_argument("--test-e2e-sample", type=int, default=520)
     args = ap.parse_args()
