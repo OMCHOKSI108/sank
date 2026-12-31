@@ -38,7 +38,7 @@ def tokenize(text: str, *, drop_stopwords: bool = True) -> list[str]:
     tokens = _TOKEN_RE.findall(text.lower())
     if not drop_stopwords:
         return tokens
-    return [t for t in tokens if len(t) > 1 and t not in _STOPWORDS]
+    return [t for t in tokens if (len(t) > 1 or t.isdigit()) and t not in _STOPWORDS]
 
 
 def hit_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: int) -> float:
