@@ -112,3 +112,11 @@ def citation_validity(answer: str, retrieved_pairs: set[tuple[str, str]]) -> flo
         return 0.0
     valid = sum(1 for pair in cites if pair in retrieved_pairs)
     return valid / len(cites)
+
+
+def citation_recall(answer: str, expected_item_ids: Sequence[str]) -> float:
+    if not expected_item_ids:
+        return 0.0
+    cited_ids = {item_id for _, item_id in extract_citations(answer)}
+    exp = set(expected_item_ids)
+    return sum(1 for eid in exp if eid in cited_ids) / len(exp)
