@@ -93,3 +93,14 @@ def open_pg_eval_session(url: str = PG_EVAL_URL, *, tag: str = "raw-v2") -> tupl
             db.add(UserIntegration(workspace_id=ws.id, user_id=user.id, provider=prov, provider_account_id=f"v2-{tag}-{prov}", access_token_encrypted="eval", status="connected", rag_enabled=True, live_query_enabled=False))
     db.commit()
     return db, ws.id, user.id
+
+
+def _doc_text(msg: ThreadMessage, flags: RAGFeatureFlags) -> str:
+    body = msg.content
+    if flags.use_chunk_context:
+        status = "UPDATE (CURRENT)" if msg.msg_kind == "current" else ("OUTDATED" if msg.msg_kind == "outdated" else msg.msg_kind)
+        body = build_context_header(
+            title=msg.title, provider=msg.provider, container=msg.external_container_id,
+            timestamp=msg.timestamp, status=status,
+        ) + body
+    return body
