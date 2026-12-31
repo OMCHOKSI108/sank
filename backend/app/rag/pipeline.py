@@ -143,15 +143,10 @@ class RAGPipeline:
         top_k: int = 6,
     ) -> list[RAGChunk]:
         """Embed query and run RBAC-filtered similarity search across `providers`."""
-        q_vec = await self._embedder.embed_query(query)
-        return self._store.search(
-            db,
-            workspace_id=workspace_id,
-            owner_user_id=owner_user_id,
-            providers=providers,
-            embedding_model=self._embedder.model_name,
-            query_embedding=q_vec,
-            top_k=top_k,
+        from app.rag.providers import retrieve_candidates
+        return await retrieve_candidates(
+            db, self._embedder, self._store, query, top_k,
+            workspace_id=workspace_id, owner_user_id=owner_user_id, providers=providers,
         )
 
     async def synthesize(
