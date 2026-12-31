@@ -36,10 +36,11 @@ def list_integrations(
 @router.get("/{provider}/connect", response_model=IntegrationConnectResponse)
 def connect_provider(
     provider: ProviderEnum,
+    apps: str | None = Query(None, max_length=160),
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> IntegrationConnectResponse:
     try:
-        authorize_url = oauth_providers.get_connect_url(current_user, provider.value)
+        authorize_url = oauth_providers.get_connect_url(current_user, provider.value, apps=apps)
     except AuthServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return IntegrationConnectResponse(authorize_url=authorize_url)
