@@ -170,3 +170,15 @@ def test_numeric_evidence_indices():
     assert "[source=discord, id=thread]" in result.answer
     gen.generate.return_value = "Invalid [1] [3]"
     assert not asyncio.run(generate_grounded(gen, "Which?", chunks)).chunks
+
+
+def test_balance_duplicate_and_oversized_sources():
+    from app.rag import RAGChunk
+    from app.rag.hybrid_search import balanced_evidence
+
+    rows = [RAGChunk("clickup", str(i), "old") for i in range(15)]
+    rows += [RAGChunk("discord", "chat", "answer"), RAGChunk("clickup", "0", "fresh", origin="live")]
+    selected = balanced_evidence(rows)
+    assert len(selected) == 12
+    assert rows[-1] in selected and rows[-2] in selected and rows[0] not in selected
+    assert balanced_evidence(rows[-2:] + rows[:-2]) == selected
