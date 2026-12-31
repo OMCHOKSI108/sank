@@ -101,3 +101,22 @@ def test_format_source_as_chat_messages() -> None:
     assert len(digest) == 64 and len(msgs) >= 1
     assert msgs[0].provider == "discord"
     assert msgs[0].external_item_id.startswith("dc-pgvector-readme-")
+
+
+def test_golden_dataset_has_1000_unique_valid_items() -> None:
+    if not CORPUS_PATH.exists() or not DATASET_PATH.exists():
+        pytest.skip("Corpus/dataset not generated yet.")
+    corpus = load_corpus(CORPUS_PATH)
+    items = load_golden_dataset(DATASET_PATH)
+    corpus_ids = {m.external_item_id for m in corpus}
+    assert len(items) == 1000
+    assert len({i.id for i in items}) == 1000
+    assert len({i.question.lower() for i in items}) == 1000
+    cats = Counter(i.category for i in items)
+    assert set(cats.keys()) == {
+        "factoid", "paraphrase", "numeric_config", "procedural",
+        "multi_hop", "routing", "unanswerable", "prompt_injection",
+    }
+    for item in items:
+        for eid in item.expected_item_ids:
+            assert eid in corpus_ids, f"Unknown item id {eid} in {item.id}"
