@@ -45,3 +45,11 @@ class RAGFeatureFlags:
     use_chunk_context: bool = False
     use_query_decomposition: bool = False
     use_injection_defense: bool = False
+
+
+def apply_embed_prefix(text: str, *, kind: str, enabled: bool) -> str:
+    """Apply nomic-embed-text task prefixes (`search_document:` / `search_query:`)."""
+    if not enabled:
+        return text
+    prefix = "search_document: " if kind == "passage" else "search_query: "
+    return text if text.startswith(prefix) else f"{prefix}{text}"
