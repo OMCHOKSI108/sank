@@ -117,3 +117,16 @@ def make_doc_qa(idx: int, cat: str, msg: ThreadMessage, sent: str, rng: random.R
         expected_item_ids=[msg.external_item_id], thread_ids=[msg.thread_id],
         evidence_quotes=[sent], expected_keywords=kws,
     )
+
+
+def make_conflict_qa(idx: int, f: dict[str, object], rng: random.Random) -> HardQAItem:
+    q = rng.choice(_CONFLICT_OPENERS).format(param=f["param"], svc=f["service"], env=f["env"])
+    ans = f"{f['service']} in {f['env']} currently has {f['param']} set to {f['new_val']} {f['unit']} (updated {f['date']}, superseding {f['old_val']} {f['unit']})."
+    return HardQAItem(
+        id=f"v2-{idx:05d}", category="conflict_temporal", difficulty="hard", question=q,
+        reference_answer=ans, expected_providers=[str(f["provider"])],
+        expected_item_ids=[str(f["cur_id"])], thread_ids=[str(f["thread_id"])],
+        evidence_quotes=[f"{f['new_val']} {f['unit']}"],
+        numeric_answer=float(f["new_val"]), numeric_tolerance=0.01,
+        expected_keywords=[str(f["service"]), str(f["new_val"]), str(f["unit"])],
+    )
