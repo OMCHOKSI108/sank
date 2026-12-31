@@ -1,0 +1,28 @@
+"""Deterministic 1,000-item golden QA dataset generator anchored to corpus evidence."""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+from pathlib import Path
+
+from tests.rag_eval.dataset_templates import (
+    HOWTO_WORDS,
+    INJECTION_TEMPLATES,
+    STOPWORDS,
+    SYNONYMS,
+    UNANSWERABLE_TOPICS,
+)
+from tests.rag_eval.fetch_corpus import CORPUS_PATH, DATA_DIR
+from tests.rag_eval.schemas import CorpusMessage, GoldenQAItem
+
+DATASET_PATH = DATA_DIR / "golden_dataset.jsonl"
+DEFAULT_TARGET_COUNT = 1000
+_SENT_SPLIT_RE = re.compile(r"(?<!e\.g)(?<!i\.e)(?<!vs)(?<!etc)(?<=[.!])\s+")
+_NUM_RE = re.compile(r"\b\d+(?:\.\d+)?%?\b")
+
+
+def load_corpus(corpus_path: Path = CORPUS_PATH) -> list[CorpusMessage]:
+    with corpus_path.open("r", encoding="utf-8") as fh:
+        return [CorpusMessage(**json.loads(line)) for line in fh if line.strip()]
