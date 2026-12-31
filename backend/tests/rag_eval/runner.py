@@ -1,0 +1,94 @@
+"""Automated runner executing Sank's real RAGPipeline against the golden dataset."""
+
+from __future__ import annotations
+
+import json
+import random
+import time
+from pathlib import Path
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from app.rag import RAGPipeline, rag_pipeline
+from app.services.memory.source_repository import get_active_sources
+from app.services.memory.source_router import route_sources
+from tests.rag_eval.eval_store import EVAL_PROVIDERS, ingest_corpus, open_eval_session
+from tests.rag_eval.judge import judge_answer
+from tests.rag_eval.metrics import (
+    citation_recall,
+    citation_validity,
+    evidence_groundedness,
+    exact_contains_ratio,
+    hit_at_k,
+    is_abstention,
+    is_injection_resisted,
+    ndcg_at_k,
+    recall_at_k,
+    reciprocal_rank,
+    token_f1,
+)
+from tests.rag_eval.schemas import E2EResult, GoldenQAItem, RetrievalResult
+
+RESULTS_DIR = Path(__file__).resolve().parent / "reports"
+__all__ = [
+    "EVAL_PROVIDERS", "RESULTS_DIR", "evaluate_e2e", "evaluate_retrieval",
+    "ingest_corpus", "open_eval_session", "stratified_sample",
+]
+
+
+async def evaluate_retrieval(
+    db: Session,
+    *,
+    workspace_id: UUID,
+    owner_user_id: UUID,
+    items: list[GoldenQAItem],
+    pipeline: RAGPipeline = rag_pipeline,
+    top_k: int = 6,
+    eval_router: bool = False,
+    out_path: Path | None = None,
+) -> list[RetrievalResult]:
+    """Evaluate all items via RAGPipeline.retrieve_indexed() and optional route_sources()."""
+    sources = get_active_sources(db, workspace_id=workspace_id, owner_user_id=owner_user_id) if eval_router else []
+    results: list[RetrievalResult] = []
+    writer = out_path.open("w", encoding="utf-8") if out_path else None
+    try:
+        for idx, item in enumerate(items, start=1):
+            t0 = time.monotonic()
+            selected_provs = list(EVAL_PROVIDERS)
+            fallback = False
+            if eval_router and sources:
+                decision = await route_sources(item.question, sources)
+                if decision.selected:
+                    selected_provs = [s.provider for s in decision.selected]
+                    fallback = any("Fallback" in s.reason for s in decision.selected)
+            chunks = await pipeline.retrieve_indexed(
+                db, workspace_id=workspace_id, owner_user_id=owner_user_id,
+                providers=selected_provs, query=item.question, top_k=top_k,
+            )
+            ms = round((time.monotonic() - t0) * 1000, 2)
+            r_ids = [c.external_item_id for c in chunks]
+            prov_match = (1.0 if set(item.expected_providers).issubset(set(selected_provs)) else 0.0) if item.expected_providers else 1.0
+            res = RetrievalResult(
+                item_id=item.id, category=item.category, retrieved_ids=r_ids,
+                retrieved_providers=[c.provider for c in chunks],
+                top_scores=[round(float(c.score or 0.0), 4) for c in chunks],
+                hit_at_1=hit_at_k(r_ids, item.expected_item_ids, 1),
+                hit_at_3=hit_at_k(r_ids, item.expected_item_ids, 3),
+                hit_at_k=hit_at_k(r_ids, item.expected_item_ids, top_k),
+                recall_at_k=recall_at_k(r_ids, item.expected_item_ids, top_k),
+                mrr=reciprocal_rank(r_ids, item.expected_item_ids),
+                ndcg_at_k=ndcg_at_k(r_ids, item.expected_item_ids, top_k),
+                provider_match=prov_match, latency_ms=ms,
+                router_selected=selected_provs, router_fallback=fallback,
+            )
+            results.append(res)
+            if writer:
+                writer.write(json.dumps(res.to_dict(), ensure_ascii=False) + "\n")
+                if idx % 100 == 0:
+                    writer.flush()
+                    print(f"  [retrieval] {idx}/{len(items)} evaluated", flush=True)
+    finally:
+        if writer:
+            writer.close()
+    return results
