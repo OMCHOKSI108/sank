@@ -159,6 +159,7 @@ def test_validate_authorized_citations_only():
 
 def test_numeric_evidence_indices():
     from unittest.mock import AsyncMock
+
     from app.rag import RAGChunk
     from app.rag.prompts_v2 import generate_grounded
 
@@ -186,6 +187,7 @@ def test_balance_duplicate_and_oversized_sources():
 
 def test_override_skips_generation():
     from unittest.mock import AsyncMock
+
     from app.rag import RAGChunk
     from app.rag.prompts_v2 import synthesize_selected
 

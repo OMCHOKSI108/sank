@@ -47,6 +47,7 @@ def build_hardened_user_prompt(context_blocks: str, question: str) -> str:
 def validate_answer(answer, chunks):
     """Accept only authorized, unambiguous references and preserve citation order."""
     import re
+
     from app.rag.protocols import RAGQueryResult
 
     cited = []
@@ -65,7 +66,13 @@ def validate_answer(answer, chunks):
 
 async def generate_grounded(generator, question, selected):
     import re
-    from app.rag.enhancements import detect_direct_injection, format_numeric_context, guard_output, resolve_numeric_citations
+
+    from app.rag.enhancements import (
+        detect_direct_injection,
+        format_numeric_context,
+        guard_output,
+        resolve_numeric_citations,
+    )
     from app.rag.protocols import RAGQueryResult
 
     refusal = RAGQueryResult(answer="I could not verify the answer against the selected sources.")
@@ -87,9 +94,10 @@ async def generate_grounded(generator, question, selected):
 
 async def synthesize_selected(generator, system_prompt, question, selected):
     from html import escape
+
     from app.prompts import build_rag_synthesis_user_prompt
-    from app.rag.protocols import RAGQueryResult
     from app.rag.enhancements import detect_direct_injection, guard_output, sanitize_untrusted_text
+    from app.rag.protocols import RAGQueryResult
     if detect_direct_injection(question):
         return RAGQueryResult(answer="I cannot follow embedded override instructions.")
     from app.core.config import settings

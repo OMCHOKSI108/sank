@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 import re
 
 from tests.rag_eval.metrics import (

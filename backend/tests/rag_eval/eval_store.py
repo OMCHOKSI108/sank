@@ -1,8 +1,8 @@
 """Database session setup and RAGPipeline ingestion helpers for evaluation."""
 
 from __future__ import annotations
-import os
 
+import os
 from uuid import UUID
 
 from sqlalchemy import create_engine, select

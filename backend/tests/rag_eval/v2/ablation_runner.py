@@ -3,31 +3,22 @@
 from __future__ import annotations
 
 import json
-from hashlib import sha256
-from tests.rag_eval.eval_store import open_pg_eval_session as open_pg_eval_session
-from tests.rag_eval.v2.build_dataset_v2 import stratified_v2 as stratified_v2
 from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
 from uuid import UUID
 
 import httpx
-from sqlalchemy import create_engine, delete, select
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.base import Base
 from app.db.models.context_memory import ContextMemory
-from app.db.models.role import Role
-from app.db.models.source_definition import SourceDefinition
-from app.db.models.user import User
-from app.db.models.user_integration import UserIntegration
-from app.db.models.workspace import Workspace
 from app.prompts import RAG_SYNTHESIS_SYSTEM_PROMPT, build_rag_synthesis_user_prompt
 from app.rag.enhancements import (
     RAGFeatureFlags,
     apply_embed_prefix,
     build_context_header,
-    decompose_query,
     detect_direct_injection,
     format_numeric_context,
     guard_output,
@@ -43,7 +34,9 @@ from app.rag.prompts_v2 import (
 from app.rag.protocols import RAGChunk
 from app.services.memory.chunk_repository import upsert_memory_chunk
 from app.services.memory.retrieval import search_indexed_memories
-from tests.rag_eval.v2.schemas_v2 import HardQAItem, ThreadMessage
+from tests.rag_eval.eval_store import open_pg_eval_session as open_pg_eval_session
+from tests.rag_eval.v2.build_dataset_v2 import stratified_v2 as stratified_v2
+from tests.rag_eval.v2.schemas_v2 import ThreadMessage
 
 CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "v2" / "cache"
 REPORTS_V2_DIR = Path(__file__).resolve().parent.parent / "reports" / "v2"

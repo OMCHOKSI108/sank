@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
+
 import httpx
 
 from app.core.config import settings
-from tests.rag_eval.v2.schemas_v2 import HardQAItem
 
 DEFAULT_JUDGE_MODEL = "qwen3.5:4b"
 

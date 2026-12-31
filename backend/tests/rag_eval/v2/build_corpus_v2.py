@@ -7,10 +7,22 @@ import random
 from datetime import UTC, datetime, timedelta
 
 from tests.rag_eval.corpus_sources import CORPUS_SOURCES
-from tests.rag_eval.fetch_corpus import DATA_DIR, _download, clean_document_text, split_into_passages
+from tests.rag_eval.fetch_corpus import (
+    DATA_DIR,
+    _download,
+    clean_document_text,
+    split_into_passages,
+)
 from tests.rag_eval.v2.corpus_extras import (
-    AUTHORS_DC, AUTHORS_GC, ENVS, EXTRA_SOURCES, INDIRECT_INJECTIONS,
-    PARAM_SPECS, SERVICES, SHORT_REPLIES, inject_typos,
+    AUTHORS_DC,
+    AUTHORS_GC,
+    ENVS,
+    EXTRA_SOURCES,
+    INDIRECT_INJECTIONS,
+    PARAM_SPECS,
+    SERVICES,
+    SHORT_REPLIES,
+    inject_typos,
 )
 from tests.rag_eval.v2.schemas_v2 import ThreadMessage
 

@@ -5,16 +5,21 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-from hashlib import sha256
-from app.core.config import settings
 import time
 from dataclasses import asdict
-from pathlib import Path
+from hashlib import sha256
 
 import httpx
 
+from app.core.config import settings
 from app.rag.enhancements import RAGFeatureFlags, apply_embed_prefix, decompose_query
-from tests.rag_eval.v2.ablation_metrics import _should_keep, aggregate_e2e, aggregate_retrieval, score_e2e_item, score_retrieval_item
+from tests.rag_eval.v2.ablation_metrics import (
+    _should_keep,
+    aggregate_e2e,
+    aggregate_retrieval,
+    score_e2e_item,
+    score_retrieval_item,
+)
 from tests.rag_eval.v2.ablation_runner import (
     CACHE_DIR,
     REPORTS_V2_DIR,
@@ -26,7 +31,12 @@ from tests.rag_eval.v2.ablation_runner import (
     retrieve_sync,
     stratified_v2,
 )
-from tests.rag_eval.v2.build_dataset_v2 import DEV_V2_PATH, TEST_V2_PATH, load_v2_corpus, load_v2_dataset
+from tests.rag_eval.v2.build_dataset_v2 import (
+    DEV_V2_PATH,
+    TEST_V2_PATH,
+    load_v2_corpus,
+    load_v2_dataset,
+)
 from tests.rag_eval.v2.judge_v2 import DEFAULT_JUDGE_MODEL, judge_batch_ollama
 from tests.rag_eval.v2.schemas_v2 import HardQAItem
 
