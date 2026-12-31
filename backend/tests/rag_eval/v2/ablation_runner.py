@@ -104,3 +104,15 @@ def _doc_text(msg: ThreadMessage, flags: RAGFeatureFlags) -> str:
             timestamp=msg.timestamp, status=status,
         ) + body
     return body
+
+
+async def embed_texts_ollama(texts: list[str], *, batch_size: int = 32) -> list[list[float]]:
+    url = f"{settings.resolved_embedding_base_url.rstrip('/')}/embeddings"
+    out: list[list[float]] = []
+    async with httpx.AsyncClient(timeout=90.0) as client:
+        for i in range(0, len(texts), batch_size):
+            resp = await client.post(url, json={"model": settings.embedding_model, "input": texts[i : i + batch_size]})
+            resp.raise_for_status()
+            rows = sorted(resp.json()["data"], key=lambda r: r["index"])
+            out.extend(r["embedding"] for r in rows)
+    return out
