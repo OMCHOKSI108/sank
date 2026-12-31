@@ -112,3 +112,11 @@ async def _run(args: argparse.Namespace) -> None:
         print(json.dumps({"retrieval": summary["retrieval"], "e2e": summary["e2e"], "gates": summary["quality_gates"]}, indent=2))
     finally:
         db.close()
+
+
+def main() -> None:
+    asyncio.run(_run(_parse_args()))
+
+
+if __name__ == "__main__":
+    main()
