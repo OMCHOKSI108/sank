@@ -124,7 +124,7 @@ def citation_recall(answer: str, expected_item_ids: Sequence[str]) -> float:
 
 def evidence_groundedness(answer: str, context_texts: Sequence[str]) -> float:
     """Fraction of answer content tokens supported by retrieved context snippets."""
-    ans_tokens = tokenize(answer)
+    ans_tokens = tokenize(_CITATION_RE.sub(" ", answer))
     if not ans_tokens:
         return 0.0
     ctx_tokens: set[str] = set()
