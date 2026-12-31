@@ -91,7 +91,7 @@ function IntegrationsSetupInner() {
     return { state: 'not_connected', accountLabel: null };
   };
 
-  const handleConnect = async (id: ProviderId) => {
+  const handleConnect = async (id: ProviderId, apps?: string[]) => {
     setOpenMenuId(null);
     setConnectingId(id);
     setBannerError(null);
@@ -102,12 +102,12 @@ function IntegrationsSetupInner() {
       return copy;
     });
     try {
-      const { authorize_url } = await connectIntegration(id);
+      const { authorize_url } = await connectIntegration(id, apps);
       window.location.assign(authorize_url);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to start OAuth connection.';
       setConnectingId(null);
-      setFailedProviders((prev) => ({ ...prev, [id]: message }));
+      if (!records.some((r) => r.provider === id && r.status === "connected")) setFailedProviders((prev) => ({ ...prev, [id]: message }));
       setBannerError(message);
     }
   };
@@ -174,7 +174,7 @@ function IntegrationsSetupInner() {
             Connect your workspace tools
           </h1>
           <p className={styles.subtitle}>
-            Sank reads context from your apps so its AI can answer questions, run workflows, and draft or post updates back where your team works. Connect your primary tools now, or add them later in Settings.
+            Choose where Sank can look for answers. You can change permissions or disconnect an account at any time.
           </p>
         </header>
 
@@ -204,7 +204,7 @@ function IntegrationsSetupInner() {
                 <>
                   <CheckCircle2 size={14} className={styles.statusOkIcon} aria-hidden="true" />
                   <span>
-                    {connectedCount} of {TOTAL_PLATFORMS} connected · Indexing context in the background
+                    {connectedCount} of {TOTAL_PLATFORMS} connected · Manage a connection to sync recent items
                   </span>
                 </>
               ) : (
@@ -225,7 +225,8 @@ function IntegrationsSetupInner() {
                     const { state, accountLabel } = resolveState(item);
                     return (
                       <IntegrationRow
-                        key={item.id}
+                        key={item.id + (records.find((r) => r.provider === item.id)?.scopes ?? '')}
+                        scopes={records.find((r) => r.provider === item.id)?.scopes}
                         item={item}
                         state={state}
                         accountLabel={accountLabel}
@@ -269,7 +270,7 @@ function IntegrationsSetupInner() {
 
         <div className={styles.microTrust}>
           <p>
-            Sank respects your existing app permissions, uses encrypted OAuth tokens, and only posts when you confirm or enable a workflow.
+            Slack and Google access is read-only. Sank encrypts your connection tokens.
           </p>
           <p className={styles.microLinks}>
             <span>Need IT or workspace admin approval?</span>{' '}

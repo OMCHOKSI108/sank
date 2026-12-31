@@ -32,8 +32,7 @@ from app.services.integrations.oauth_tokens import (
     verify_connection,
 )
 from app.services.integrations.provider_registry import PROVIDER_SPECS, get_credentials
-
-from app.services.integrations.workspace_oauth import google_scopes, user_grant, reset_changed_grant
+from app.services.integrations.workspace_oauth import google_scopes, reset_changed_grant, user_grant
 
 logger = get_logger(__name__)
 

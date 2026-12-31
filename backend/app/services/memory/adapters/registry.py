@@ -3,7 +3,6 @@
 from app.services.memory.adapters.base import SourceAdapter
 from app.services.memory.adapters.clickup_adapter import ClickUpSourceAdapter
 from app.services.memory.adapters.discord_adapter import DiscordSourceAdapter
-
 from app.services.memory.adapters.workspace import WorkspaceAdapter
 
 _ADAPTERS: dict[str, SourceAdapter] = {

@@ -236,3 +236,9 @@ uv run alembic downgrade -1
 - Migration `0013_switch_embedding_dim_768`: verifies `context_memories` is empty, drops `idx_context_memories_embedding_hnsw`, alters `embedding` from `vector(1024)` to `vector(768)` for local Ollama `nomic-embed-text:latest`, and recreates the HNSW cosine index. `downgrade()` reverts to `vector(1024)`.
 
 **Last updated:** 2026-12-30
+
+### 0014_workspace_live
+
+Enables live reads for Slack, standalone Google Chat and Google Workspace in
+`source_definitions`. Updates Workspace routing keywords. No new tables.
+Apply with `alembic upgrade head` from the backend directory.

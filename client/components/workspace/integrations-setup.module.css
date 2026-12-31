@@ -496,3 +496,29 @@
     align-items: stretch;
   }
 }
+
+.appChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 6px 0;
+  border: 0;
+  min-width: 0;
+  color: #ceced7;
+  font-size: 12px;
+}
+.appChoices legend { padding: 0 0 7px; }
+.appChoices label {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #303036;
+  border: 1px solid #48484f;
+}
+.appChoices label:has(:checked) { border-color: #8480c7; color: white; background: #35334c; }
+.appChoices input { margin: 0; accent-color: #a29af7; }
+.appChoices span { width: 100%; margin-top: 4px; }
