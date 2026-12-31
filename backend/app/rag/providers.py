@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.rag.adapter_bridge import SourceAdapterBridge
+from app.rag.enhancements import apply_embed_prefix
 from app.rag.pipeline import RAGPipeline
 from app.rag.protocols import RAGChunk
 from app.services.memory.adapters.clickup_adapter import ClickUpSourceAdapter
@@ -27,13 +28,13 @@ class OpenAICompatEmbedder:
 
     @property
     def model_name(self) -> str:
-        return settings.embedding_model.strip()
+        return settings.embedding_model.strip() + (":prefixed" if settings.rag_nomic_prefixes else "")
 
     async def embed_passages(self, texts: list[str]) -> list[list[float]]:
-        return await embed_passages(texts)
+        return await embed_passages([apply_embed_prefix(t, kind="passage", enabled=settings.rag_nomic_prefixes) for t in texts])
 
     async def embed_query(self, text: str) -> list[float]:
-        return await embed_query(text)
+        return await embed_query(apply_embed_prefix(text, kind="query", enabled=settings.rag_nomic_prefixes))
 
 
 class OpenAICompatGenerator:
