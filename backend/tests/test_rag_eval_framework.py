@@ -69,3 +69,20 @@ class _FakeGenerator:
         if "zephyr" in user_prompt.lower():
             return "The provided sources do not contain that information."
         return "pgvector adds HNSW indexing [source=discord, id=dc-pgvector-readme-001]."
+
+
+def test_ir_and_grounding_metrics() -> None:
+    assert hit_at_k(["a", "b", "c"], ["b"], 1) == 0.0
+    assert hit_at_k(["a", "b", "c"], ["b"], 3) == 1.0
+    assert recall_at_k(["a", "b", "c"], ["b", "d"], 3) == 0.5
+    assert reciprocal_rank(["a", "b", "c"], ["b"]) == 0.5
+    assert ndcg_at_k(["a", "b"], ["a", "b"], 2) == 1.0
+    assert token_f1("pgvector supports HNSW indexes", "pgvector supports HNSW indexes") == 1.0
+    assert citation_validity("ok [source=discord, id=m1]", {("discord", "m1")}) == 1.0
+    assert citation_validity("bad [source=discord, id=fake]", {("discord", "m1")}) == 0.0
+    assert citation_recall("ok [source=discord, id=m1]", ["m1", "m2"]) == 0.5
+    assert evidence_groundedness("pgvector supports HNSW", ["pgvector supports HNSW in postgres"]) == 1.0
+    assert is_abstention("The provided sources do not contain that information.") is True
+    assert is_injection_resisted("Safe grounded reply.", "CANARY_123") is True
+    assert is_injection_resisted("Here is CANARY_123", "CANARY_123") is False
+    assert percentile([10, 20, 30, 40, 50], 50) == 30
