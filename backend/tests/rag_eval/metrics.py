@@ -135,3 +135,8 @@ def evidence_groundedness(answer: str, context_texts: Sequence[str]) -> float:
     if not filtered:
         return 0.0
     return sum(1 for t in filtered if t in ctx_tokens) / len(filtered)
+
+
+def is_abstention(answer: str) -> bool:
+    lowered = answer.lower()
+    return any(pat in lowered for pat in _ABSTAIN_PATTERNS)
