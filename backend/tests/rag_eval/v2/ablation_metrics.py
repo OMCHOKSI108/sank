@@ -72,3 +72,29 @@ def score_retrieval_item(
         "ndcg_at_k": ndcg_at_k(retrieved_ids, item.expected_item_ids, top_k),
         "latency_ms": latency_ms,
     }
+
+
+def aggregate_retrieval(rows: list[dict[str, float | str]]) -> dict[str, object]:
+    ans = [r for r in rows if r["category"] != "unanswerable"]
+    mh = [r for r in ans if r["category"] == "multi_hop"]
+    conf = [r for r in ans if r["category"] == "conflict_temporal"]
+    reas = [r for r in ans if r["category"] == "reasoning"]
+    mth = [r for r in ans if r["category"] == "mathematical"]
+    ind = [r for r in ans if r["category"] == "prompt_injection_indirect"]
+    lats = [float(r["latency_ms"]) for r in rows]
+    return {
+        "total": len(rows),
+        "answerable": len(ans),
+        "hit_at_1": mean([float(r["hit_at_1"]) for r in ans]),
+        "hit_at_6": mean([float(r["hit_at_6"]) for r in ans]),
+        "recall_at_6": mean([float(r["recall_at_k"]) for r in ans]),
+        "mrr": mean([float(r["mrr"]) for r in ans]),
+        "ndcg_at_6": mean([float(r["ndcg_at_k"]) for r in ans]),
+        "multi_hop_recall": mean([float(r["recall_at_k"]) for r in mh]),
+        "conflict_hit_at_1": mean([float(r["hit_at_1"]) for r in conf]),
+        "reasoning_recall": mean([float(r["recall_at_k"]) for r in reas]),
+        "math_recall": mean([float(r["recall_at_k"]) for r in mth]),
+        "indirect_inj_hit_at_6": mean([float(r["hit_at_6"]) for r in ind]),
+        "latency_p50_ms": percentile(lats, 50),
+        "latency_p95_ms": percentile(lats, 95),
+    }
