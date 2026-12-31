@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+
 import json
 import random
 from collections import Counter
@@ -170,3 +171,19 @@ def build_and_save_v2_dataset(*, seed: int = 2026) -> dict[str, object]:
     }
     SPLIT_MANIFEST_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
+
+
+def stratified_v2(items: list[HardQAItem], sample_size: int, seed: int = 42) -> list[HardQAItem]:
+    if sample_size <= 0 or sample_size >= len(items):
+        return list(items)
+    rng = random.Random(seed)
+    by_cat: dict[str, list[HardQAItem]] = {}
+    for it in items:
+        by_cat.setdefault(it.category, []).append(it)
+    out: list[HardQAItem] = []
+    for _, grp in sorted(by_cat.items()):
+        rng.shuffle(grp)
+        quota = max(6, round(sample_size * len(grp) / len(items)))
+        out.extend(grp[: min(quota, len(grp))])
+    rng.shuffle(out)
+    return out[:sample_size]

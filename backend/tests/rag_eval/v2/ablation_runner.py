@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from tests.rag_eval.eval_store import open_pg_eval_session
-import random
+from tests.rag_eval.v2.build_dataset_v2 import stratified_v2
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
@@ -190,17 +190,3 @@ async def generate_for_variant(client: httpx.AsyncClient, question: str, chunks:
     return ans
 
 
-def stratified_v2(items: list[HardQAItem], sample_size: int, seed: int = 42) -> list[HardQAItem]:
-    if sample_size <= 0 or sample_size >= len(items):
-        return list(items)
-    rng = random.Random(seed)
-    by_cat: dict[str, list[HardQAItem]] = {}
-    for it in items:
-        by_cat.setdefault(it.category, []).append(it)
-    out: list[HardQAItem] = []
-    for _, grp in sorted(by_cat.items()):
-        rng.shuffle(grp)
-        quota = max(6, round(sample_size * len(grp) / len(items)))
-        out.extend(grp[: min(quota, len(grp))])
-    rng.shuffle(out)
-    return out[:sample_size]
