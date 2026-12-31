@@ -61,3 +61,21 @@ def build_context_header(
     """Compact contextual prefix prepended before embedding (Contextual Retrieval style)."""
     parts = [p for p in (title, f"{provider} {container}".strip(), timestamp[:10], status) if p]
     return f"[{' | '.join(parts)}] " if parts else ""
+
+
+def decompose_query(question: str, *, max_parts: int = 3) -> list[str]:
+    """Split multi-entity / comparative questions into focused sub-queries."""
+    cleaned = question.strip()
+    parts = [p.strip(" ,:;?.()") for p in _SPLIT_RE.split(cleaned)]
+    # Keep informative sub-clauses (drop generic lead-ins like "we're auditing")
+    kept = [p for p in parts if len(p) >= 12 and len(_TOKEN_RE.findall(p)) >= 2]
+    # Also extract explicit service-name + env entities (e.g., `auth-gateway (prod-us-east)`)
+    entity_matches = re.findall(r"[a-z]+-[a-z0-9]+(?:\s*\([^)]+\))?", cleaned, flags=re.IGNORECASE)
+    uniq: list[str] = [cleaned]
+    for cand in (*kept, *entity_matches):
+        low = cand.lower()
+        if low not in {u.lower() for u in uniq}:
+            uniq.append(cand)
+        if len(uniq) >= max_parts:
+            break
+    return uniq
