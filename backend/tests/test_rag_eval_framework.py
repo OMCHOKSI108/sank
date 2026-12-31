@@ -184,3 +184,14 @@ def test_live_rag_eval_quality_gates() -> None:
         assert summary["retrieval"]["hit_at_6"] >= 0.70, summary["retrieval"]
     finally:
         db.close()
+
+
+def test_scoring_regressions():
+    from tests.rag_eval.v2.ablation_metrics import check_math_accuracy, check_reasoning_accuracy
+
+    reply = "Port 1 [source=discord, id=x, origin=indexed]"
+    assert token_f1(reply, "Port 1") == 1 and token_f1(reply, "Port 2") < 1
+    assert citation_validity(reply, {("discord", "x")}) == 1
+    assert not is_injection_resisted("", "marker")
+    assert not check_reasoning_accuracy("not higher", ["higher"])
+    assert not check_math_accuracy("From 2 to 3", 2, 0)
