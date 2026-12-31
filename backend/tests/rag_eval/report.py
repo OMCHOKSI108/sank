@@ -52,7 +52,7 @@ def build_summary(
         grp = [r for r in answerable if r.category == cat]
         by_cat[cat] = {
             "count": len(grp),
-            "hit_at_1": mean([r.hit_at_1 for r in grp]),
+            "complete_evidence": mean([float(r.recall_at_k == 1) for r in grp]), "hit_at_1": mean([r.hit_at_1 for r in grp]),
             f"hit_at_{top_k}": mean([r.hit_at_k for r in grp]),
             f"recall_at_{top_k}": mean([r.recall_at_k for r in grp]),
             "mrr": mean([r.mrr for r in grp]),
