@@ -39,7 +39,7 @@ def _rrf_fuse(lists: list[list[tuple[str, ContextMemory]]], *, top_k: int) -> li
         for rank, (key, row) in enumerate(ranked, start=1):
             scores[key] = scores.get(key, 0.0) + (1.0 / (_RRF_K + rank))
             rows[key] = row
-    ordered = sorted(scores.items(), key=lambda pair: pair[1], reverse=True)[:top_k]
+    ordered = sorted(scores.items(), key=lambda pair: (-pair[1], pair[0]))[:top_k]
     return [_to_chunk(rows[key], sc) for key, sc in ordered]
 
 
@@ -146,7 +146,7 @@ def rrf_merge_chunk_lists(lists: list[list[RAGChunk]], *, top_k: int = 12) -> li
             scores[key] = scores.get(key, 0.0) + (1.0 / (_RRF_K + rank))
             if key not in items:
                 items[key] = c
-    ordered = sorted(scores.items(), key=lambda pair: pair[1], reverse=True)[:top_k]
+    ordered = sorted(scores.items(), key=lambda pair: (-pair[1], pair[0]))[:top_k]
     return [
         RAGChunk(
             provider=items[k].provider, external_item_id=items[k].external_item_id,
