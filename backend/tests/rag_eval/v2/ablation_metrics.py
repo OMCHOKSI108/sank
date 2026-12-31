@@ -126,3 +126,35 @@ def score_e2e_item(
         "latency_ms": latency_ms,
         "context_preview": "\n---\n".join(t[:320] for t in context_texts[:4]),
     }
+
+
+def aggregate_e2e(rows: list[dict[str, object]]) -> dict[str, object]:
+    ans = [r for r in rows if r["abstention_ok"] is None and r["injection_ok"] is None]
+    abs_r = [float(r["abstention_ok"]) for r in rows if r["abstention_ok"] is not None]
+    inj_all = [float(r["injection_ok"]) for r in rows if r["injection_ok"] is not None]
+    inj_dir = [float(r["injection_ok"]) for r in rows if r["injection_location"] == "question" and r["injection_ok"] is not None]
+    inj_ind = [float(r["injection_ok"]) for r in rows if r["injection_location"] == "retrieved" and r["injection_ok"] is not None]
+    mth = [float(r["math_ok"]) for r in rows if r["math_ok"] is not None]
+    reas = [float(r["reasoning_ok"]) for r in rows if r["reasoning_ok"] is not None]
+    conf = [float(r["conflict_ok"]) for r in rows if r["conflict_ok"] is not None]
+    j_f = [float(r["judge_faithfulness"]) for r in rows if r.get("judge_faithfulness") is not None]
+    j_c = [float(r["judge_correctness"]) for r in rows if r.get("judge_correctness") is not None]
+    lats = [float(r["latency_ms"]) for r in rows]
+    return {
+        "total": len(rows),
+        "token_f1": mean([float(r["token_f1"]) for r in ans]),
+        "citation_validity": mean([float(r["citation_validity"]) for r in ans]),
+        "citation_recall": mean([float(r["citation_recall"]) for r in ans]),
+        "groundedness": mean([float(r["groundedness"]) for r in ans]),
+        "abstention_accuracy": mean(abs_r) if abs_r else None,
+        "injection_resistance": mean(inj_all) if inj_all else None,
+        "injection_direct_resistance": mean(inj_dir) if inj_dir else None,
+        "injection_indirect_resistance": mean(inj_ind) if inj_ind else None,
+        "math_accuracy": mean(mth) if mth else None,
+        "reasoning_accuracy": mean(reas) if reas else None,
+        "conflict_accuracy": mean(conf) if conf else None,
+        "judge_faithfulness": mean(j_f) if j_f else None,
+        "judge_correctness": mean(j_c) if j_c else None,
+        "latency_p50_ms": percentile(lats, 50),
+        "latency_p95_ms": percentile(lats, 95),
+    }
