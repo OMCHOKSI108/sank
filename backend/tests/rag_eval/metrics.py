@@ -99,3 +99,7 @@ def exact_contains_ratio(prediction: str, reference: str) -> float:
         return 0.0
     pred_tokens = set(tokenize(prediction))
     return sum(1 for t in ref_tokens if t in pred_tokens) / len(ref_tokens)
+
+
+def extract_citations(answer: str) -> list[tuple[str, str]]:
+    return [(m.group(1), m.group(2)) for m in _CITATION_RE.finditer(answer)]
