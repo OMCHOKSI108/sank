@@ -62,8 +62,8 @@ def build_summary(
     e2e_ans = [e for e in e2e if e.abstention_ok is None and e.injection_ok is None and not e.error]
     abstain_items = [e.abstention_ok for e in e2e if e.abstention_ok is not None]
     inj_items = [e.injection_ok for e in e2e if e.injection_ok is not None]
-    faith_items = [e.judge_faithfulness for e in e2e if e.judge_faithfulness is not None]
-    corr_items = [e.judge_correctness for e in e2e if e.judge_correctness is not None]
+    faith_items = [e.judge_faithfulness for e in e2e_ans if e.judge_faithfulness is not None]
+    corr_items = [e.judge_correctness for e in e2e_ans if e.judge_correctness is not None]
     gen_lats = [e.gen_latency_ms for e in e2e if not e.error]
 
     e2e_summary: dict[str, Any] = {
