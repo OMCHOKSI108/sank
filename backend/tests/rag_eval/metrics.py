@@ -39,3 +39,10 @@ def tokenize(text: str, *, drop_stopwords: bool = True) -> list[str]:
     if not drop_stopwords:
         return tokens
     return [t for t in tokens if len(t) > 1 and t not in _STOPWORDS]
+
+
+def hit_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: int) -> float:
+    if not expected_ids:
+        return 0.0
+    exp = set(expected_ids)
+    return 1.0 if any(rid in exp for rid in retrieved_ids[:k]) else 0.0
