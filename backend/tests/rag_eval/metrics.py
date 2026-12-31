@@ -77,3 +77,16 @@ def ndcg_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: int)
     ideal_hits = min(len(exp), k)
     idcg = sum(1.0 / math.log2(rank + 1) for rank in range(1, ideal_hits + 1))
     return dcg / idcg if idcg > 0 else 0.0
+
+
+def token_f1(prediction: str, reference: str) -> float:
+    pred_tokens = tokenize(prediction)
+    ref_tokens = tokenize(reference)
+    if not pred_tokens or not ref_tokens:
+        return 1.0 if not pred_tokens and not ref_tokens else 0.0
+    overlap = sum((Counter(pred_tokens) & Counter(ref_tokens)).values())
+    if overlap == 0:
+        return 0.0
+    precision = overlap / len(pred_tokens)
+    recall = overlap / len(ref_tokens)
+    return (2 * precision * recall) / (precision + recall)
