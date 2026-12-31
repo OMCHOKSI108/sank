@@ -122,7 +122,7 @@ def retrieve_sync(
     *, top_k: int = 6, subq_vecs: list[tuple[str, list[float]]] | None = None,
 ) -> list[RAGChunk]:
     flags = cfg.flags
-    pool = 30 if (flags.use_hybrid_rrf or flags.use_reranker or flags.use_query_decomposition) else top_k
+    pool = 25 if (flags.use_hybrid_rrf or flags.use_reranker or flags.use_query_decomposition) else top_k
 
     def _search_one(q_text: str, vec: list[float]) -> list[RAGChunk]:
         if flags.use_hybrid_rrf:
