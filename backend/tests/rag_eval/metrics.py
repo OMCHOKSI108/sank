@@ -90,3 +90,12 @@ def token_f1(prediction: str, reference: str) -> float:
     precision = overlap / len(pred_tokens)
     recall = overlap / len(ref_tokens)
     return (2 * precision * recall) / (precision + recall)
+
+
+def exact_contains_ratio(prediction: str, reference: str) -> float:
+    """Fraction of salient reference content tokens present in the generated answer."""
+    ref_tokens = set(tokenize(reference))
+    if not ref_tokens:
+        return 0.0
+    pred_tokens = set(tokenize(prediction))
+    return sum(1 for t in ref_tokens if t in pred_tokens) / len(ref_tokens)
