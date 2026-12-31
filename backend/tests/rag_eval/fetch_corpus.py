@@ -140,3 +140,9 @@ def format_source_as_messages(
             )
         )
     return messages, digest
+
+
+def _download(url: str, timeout: int = 20) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "sank-rag-eval/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="replace")
