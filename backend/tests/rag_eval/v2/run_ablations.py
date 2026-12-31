@@ -129,3 +129,88 @@ def _should_keep(prev: dict[str, object], curr: dict[str, object], changed_flag:
     p_score = float(pr["mrr"]) + 0.5 * float(pr["hit_at_1"]) + 0.5 * float(pr["multi_hop_recall"])
     c_score = float(cr["mrr"]) + 0.5 * float(cr["hit_at_1"]) + 0.5 * float(cr["multi_hop_recall"])
     return c_score > p_score + 0.0005, f"composite {p_score:.4f} -> {c_score:.4f} (MRR {pr['mrr']}->{cr['mrr']})"
+
+
+async def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", choices=("dev-ablations", "test-final", "all"), default="all")
+    ap.add_argument("--dev-e2e-sample", type=int, default=80)
+    ap.add_argument("--test-e2e-sample", type=int, default=520)
+    args = ap.parse_args()
+
+    REPORTS_V2_DIR.mkdir(parents=True, exist_ok=True)
+    msgs, _ = load_v2_corpus()
+    dev_items = load_v2_dataset(DEV_V2_PATH)
+    test_items = load_v2_dataset(TEST_V2_PATH)
+    dev_e2e = stratified_v2(dev_items, args.dev_e2e_sample, seed=42)
+    test_e2e = stratified_v2(test_items, args.test_e2e_sample, seed=123)
+    db, ws_id, user_id = open_pg_eval_session()
+
+    ledger_path = REPORTS_V2_DIR / "ablation_ledger.json"
+    kept_flags = RAGFeatureFlags()
+    kept_tag = "raw-v2"
+    ledger: list[dict[str, object]] = []
+    last_e2e: dict[str, object] = {}
+
+    try:
+        if args.mode in ("dev-ablations", "all"):
+            base_cfg = VariantConfig("v0_baseline", "raw-v2", RAGFeatureFlags())
+            base_uid = await ensure_pg_index(db, ws_id, user_id, msgs, base_cfg)
+            q_raw = await _load_or_embed_queries(dev_items, tag="dev_raw", nomic=False)
+            q_nomic = await _load_or_embed_queries(dev_items, tag="dev_nomic", nomic=True)
+
+            print("\n=== Running v0_baseline (PostgreSQL+pgvector, dev=3500, e2e=%d) ===" % len(dev_e2e), flush=True)
+            prev = await _eval_variant(db, ws_id, base_uid, dev_items, base_cfg, q_raw, e2e_items=dev_e2e, run_e2e=True, run_judge=False)
+            prev["kept"], prev["decision"] = True, "baseline"
+            last_e2e = dict(prev["e2e"])
+            ledger.append({k: v for k, v in prev.items() if k != "e2e_rows"})
+            print("  ->", json.dumps({"ret": prev["retrieval"], "e2e": prev["e2e"]}), flush=True)
+
+            for step_name, flag_name, base_tag in ABLATION_STEPS:
+                cand_flags = RAGFeatureFlags(**{**asdict(kept_flags), flag_name: True})
+                tag = base_tag if cand_flags.use_nomic_prefixes else ("raw-v2-ctx" if cand_flags.use_chunk_context else "raw-v2")
+                if cand_flags.use_chunk_context:
+                    tag = "nomic-v2-ctx" if cand_flags.use_nomic_prefixes else "raw-v2-ctx"
+                cand_cfg = VariantConfig(step_name, tag, cand_flags)
+                tag_uid = await ensure_pg_index(db, ws_id, user_id, msgs, cand_cfg)
+                q_use = q_nomic if cand_flags.use_nomic_prefixes else q_raw
+                run_e2e = flag_name in {"use_numeric_citations", "use_injection_defense"}
+                print(f"\n=== Running {step_name} (+{flag_name}) ===", flush=True)
+                curr = await _eval_variant(db, ws_id, tag_uid, dev_items, cand_cfg, q_use, e2e_items=dev_e2e, run_e2e=run_e2e, run_judge=False)
+                prev_for_cmp = {**prev, "e2e": prev["e2e"] or last_e2e}
+                keep, reason = _should_keep(prev_for_cmp, curr, flag_name)
+                curr["kept"], curr["decision"] = keep, reason
+                ledger.append({k: v for k, v in curr.items() if k != "e2e_rows"})
+                print(f"  -> {'KEEP' if keep else 'DROP'} ({reason})", flush=True)
+                print("    ", json.dumps({"ret": curr["retrieval"], "e2e": curr["e2e"]}), flush=True)
+                if keep:
+                    kept_flags, kept_tag = cand_flags, tag
+                    prev = curr
+                    if curr["e2e"]:
+                        last_e2e = dict(curr["e2e"])
+                ledger_path.write_text(json.dumps({"kept_flags": asdict(kept_flags), "kept_tag": kept_tag, "steps": ledger}, indent=2), encoding="utf-8")
+
+        if args.mode in ("test-final", "all"):
+            if args.mode == "test-final" and ledger_path.exists():
+                saved = json.loads(ledger_path.read_text(encoding="utf-8"))
+                kept_flags = RAGFeatureFlags(**saved["kept_flags"])
+                kept_tag = saved["kept_tag"]
+            win_cfg = VariantConfig("final_winner_test", kept_tag, kept_flags)
+            win_uid = await ensure_pg_index(db, ws_id, user_id, msgs, win_cfg)
+            q_test = await _load_or_embed_queries(test_items, tag=("test_nomic" if kept_flags.use_nomic_prefixes else "test_raw"), nomic=kept_flags.use_nomic_prefixes)
+            print(f"\n=== FINAL HELD-OUT TEST (n_ret={len(test_items)}, n_e2e={len(test_e2e)}, judge={DEFAULT_JUDGE_MODEL}) ===", flush=True)
+            final = await _eval_variant(db, ws_id, win_uid, test_items, win_cfg, q_test, e2e_items=test_e2e, run_e2e=True, run_judge=True)
+            (REPORTS_V2_DIR / "final_test_summary.json").write_text(
+                json.dumps({k: v for k, v in final.items() if k != "e2e_rows"}, indent=2), encoding="utf-8"
+            )
+            with (REPORTS_V2_DIR / "final_test_e2e.jsonl").open("w", encoding="utf-8") as fh:
+                for row in final["e2e_rows"]:
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+            print("\n=== FINAL HELD-OUT TEST RESULT ===")
+            print(json.dumps({"retrieval": final["retrieval"], "e2e": final["e2e"]}, indent=2))
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
