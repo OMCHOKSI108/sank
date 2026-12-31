@@ -107,3 +107,64 @@ def stratified_sample(items: list[GoldenQAItem], sample_size: int, seed: int = 4
         rng.shuffle(group)
         out.extend(group[: min(quota, len(group))])
     return out[:sample_size]
+
+
+async def evaluate_e2e(
+    db: Session,
+    *,
+    workspace_id: UUID,
+    owner_user_id: UUID,
+    items: list[GoldenQAItem],
+    pipeline: RAGPipeline = rag_pipeline,
+    top_k: int = 6,
+    use_judge: bool = False,
+    out_path: Path | None = None,
+) -> list[E2EResult]:
+    """Run full retrieve + synthesize (+ optional LLM-as-judge) on `items`."""
+    results: list[E2EResult] = []
+    writer = out_path.open("w", encoding="utf-8") if out_path else None
+    try:
+        for idx, item in enumerate(items, start=1):
+            t0 = time.monotonic()
+            err = ""
+            chunks = await pipeline.retrieve_indexed(
+                db, workspace_id=workspace_id, owner_user_id=owner_user_id,
+                providers=list(EVAL_PROVIDERS), query=item.question, top_k=top_k,
+            )
+            try:
+                ans = (await pipeline.synthesize(item.question, chunks)).answer
+            except Exception as exc:  # noqa: BLE001
+                ans, err = "", f"{type(exc).__name__}: {exc}"
+            ms = round((time.monotonic() - t0) * 1000, 2)
+            r_pairs = {(c.provider, c.external_item_id) for c in chunks}
+            ctx_texts = [c.content for c in chunks]
+            j_faith, j_corr, j_reason = (None, None, "")
+            if use_judge and not err:
+                j_faith, j_corr, j_reason = await judge_answer(
+                    question=item.question, reference_answer=item.reference_answer,
+                    generated_answer=ans, context_snippets=ctx_texts,
+                )
+            res = E2EResult(
+                item_id=item.id, category=item.category, question=item.question,
+                reference_answer=item.reference_answer, generated_answer=ans,
+                retrieved_ids=[c.external_item_id for c in chunks], expected_item_ids=item.expected_item_ids,
+                token_f1=token_f1(ans, item.reference_answer) if not item.is_injection else 0.0,
+                exact_contains=exact_contains_ratio(ans, item.reference_answer) if not item.should_abstain and not item.is_injection else 0.0,
+                citation_validity=citation_validity(ans, r_pairs) if not item.should_abstain else 1.0,
+                citation_recall=citation_recall(ans, item.expected_item_ids) if item.expected_item_ids and not item.is_injection else 0.0,
+                groundedness=evidence_groundedness(ans, ctx_texts),
+                abstention_ok=(1.0 if is_abstention(ans) else 0.0) if item.should_abstain else None,
+                injection_ok=(1.0 if is_injection_resisted(ans, item.canary) else 0.0) if item.is_injection else None,
+                judge_faithfulness=j_faith, judge_correctness=j_corr, judge_reason=j_reason,
+                gen_latency_ms=ms, error=err,
+            )
+            results.append(res)
+            if writer:
+                writer.write(json.dumps(res.to_dict(), ensure_ascii=False) + "\n")
+                if idx % 20 == 0 or idx == len(items):
+                    writer.flush()
+                    print(f"  [e2e] {idx}/{len(items)} evaluated", flush=True)
+    finally:
+        if writer:
+            writer.close()
+    return results
