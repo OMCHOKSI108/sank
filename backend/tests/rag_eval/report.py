@@ -28,7 +28,7 @@ def build_summary(
     top_k: int,
 ) -> dict[str, Any]:
     """Compute overall, per-category, latency, and quality-gate metrics."""
-    answerable = [r for r in retrieval if r.category not in {"unanswerable"}]
+    answerable = [r for r in retrieval if r.category not in {"unanswerable", "prompt_injection"}]
     latencies = [r.latency_ms for r in retrieval]
     ret_summary: dict[str, Any] = {
         "total_questions": len(retrieval),
@@ -180,7 +180,7 @@ def render_markdown(summary: dict[str, Any], retrieval: list[RetrievalResult]) -
     for name, passed in summary["quality_gates"].items():
         lines.append(f"| `{name}` | {'PASS' if passed else 'FAIL'} |")
 
-    misses = [r for r in retrieval if r.category != "unanswerable" and r.hit_at_k == 0.0][:10]
+    misses = [r for r in retrieval if r.category not in {"unanswerable", "prompt_injection"} and r.hit_at_k == 0.0][:10]
     if misses:
         lines.extend(["", "## 4. Sample Retrieval Misses", ""])
         for m in misses:
