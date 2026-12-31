@@ -6,6 +6,7 @@ import json
 import time
 
 from app.core.logger import get_logger
+from app.prompts import SOURCE_ROUTER_SYSTEM_PROMPT, build_source_router_user_prompt
 from app.services.memory.nvidia_llm import complete_json
 from app.services.memory.schemas import ActiveSource, RouterDecision, SourceSelection
 
@@ -33,13 +34,6 @@ _ROUTER_SCHEMA: dict[str, object] = {
     "required": ["needs_sources", "selected"],
     "additionalProperties": False,
 }
-
-_ROUTER_SYSTEM_PROMPT = (
-    "You route a user's question to ONLY the minimum relevant connected sources listed in the "
-    "JSON catalog. Choose provider values verbatim from the catalog. Use mode='live' when the "
-    "question asks for current/real-time status and supports_live_fetch is true; 'indexed' for "
-    "historical memory when has_indexed_chunks is true; 'both' when uncertain."
-)
 
 
 def _fallback_all_indexed(sources: list[ActiveSource], question: str) -> RouterDecision:
@@ -100,8 +94,8 @@ async def route_sources(question: str, sources: list[ActiveSource]) -> RouterDec
         raw = await complete_json(
             schema_name="RouterDecision",
             json_schema=_ROUTER_SCHEMA,
-            system_prompt=_ROUTER_SYSTEM_PROMPT,
-            user_prompt=f"Catalog:\n{json.dumps(catalog)}\n\nQuestion: {question}",
+            system_prompt=SOURCE_ROUTER_SYSTEM_PROMPT,
+            user_prompt=build_source_router_user_prompt(json.dumps(catalog), question),
         )
         decision = RouterDecision.model_validate(raw)
     except Exception as exc:  # noqa: BLE001

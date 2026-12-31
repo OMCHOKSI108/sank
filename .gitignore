@@ -54,6 +54,10 @@ ENV/
 # Environment files
 .env.local
 .env.*.local
+.env.be
+.env.fe
+infrastructure/.env.*
+!infrastructure/.env.*.example
 
 # Testing
 .coverage

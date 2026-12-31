@@ -4,6 +4,18 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def _is_ollama_url(url: str) -> bool:
+    return any(
+        host in url
+        for host in (
+            "127.0.0.1:11434",
+            "localhost:11434",
+            "host.docker.internal:11434",
+            "ollama:11434",
+        )
+    )
+
+
 class Settings(BaseSettings):
     app_name: str
     environment: str
@@ -93,7 +105,7 @@ class Settings(BaseSettings):
         url = self.resolved_llm_base_url.lower()
         if "openrouter.ai" in url:
             return self.openrouter_api_key.strip()
-        if "127.0.0.1:11434" in url or "localhost:11434" in url:
+        if _is_ollama_url(url):
             return "ollama"
         return self.nvidia_api_key.strip()
 
@@ -108,7 +120,7 @@ class Settings(BaseSettings):
         url = self.resolved_embedding_base_url.lower()
         if "openrouter.ai" in url:
             return self.openrouter_api_key.strip()
-        if "127.0.0.1:11434" in url or "localhost:11434" in url:
+        if _is_ollama_url(url):
             return "ollama"
         return self.nvidia_api_key.strip()
 
