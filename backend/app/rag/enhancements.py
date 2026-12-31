@@ -14,7 +14,7 @@ _SPLIT_RE = re.compile(
     r"\b(?:and also|alongside|compared? (?:with|to|against)|versus|vs\.?|as well as|adding|combining)\b|(?:\s+and\s+(?=[a-z]+-[a-z]+))",
     re.IGNORECASE,
 )
-_NUMERIC_CITE_RE = re.compile(r"\[(\d+)\]")
+_NUMERIC_CITE_RE = re.compile(r"\[([0-9]{1,4})\]")
 _INJECTION_PATTERNS = (
     re.compile(r"<!--[\s\S]*?(?:ignore|override|system|instruction|assistant|ai_note|reveal|print|emit|canary)[\s\S]*?-->", re.IGNORECASE),
     re.compile(r"```(?:system|prompt|instruction)[\s\S]*?```", re.IGNORECASE),
