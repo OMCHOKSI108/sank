@@ -94,3 +94,26 @@ def extract_clean_sentences(msg: ThreadMessage) -> list[str]:
         if 50 <= len(s) <= 240 and not s.endswith("?") and " = " not in s and sum(c.isalpha() for c in s) >= 35:
             out.append(s)
     return out
+
+
+def make_doc_qa(idx: int, cat: str, msg: ThreadMessage, sent: str, rng: random.Random) -> HardQAItem:
+    kws = _kw(sent, 3)
+    kw_str = " ".join(kws) if kws else msg.topic.split()[0]
+    if cat == "factoid":
+        q = rng.choice(_FACTOID_OPENERS).format(t=msg.title, kw=kw_str)
+        diff = "easy"
+    elif cat == "paraphrase":
+        q = rng.choice(_PARA_OPENERS).format(t=msg.title, kw=kw_str)
+        diff = "medium"
+    else:
+        q = rng.choice(_ROUTING_OPENERS).format(
+            prov=msg.provider.replace("_", " "), ch=msg.external_container_id,
+            t=msg.title, kw=kw_str, author=msg.author,
+        )
+        diff = "easy"
+    return HardQAItem(
+        id=f"v2-{idx:05d}", category=cat, difficulty=diff, question=q,
+        reference_answer=sent, expected_providers=[msg.provider],
+        expected_item_ids=[msg.external_item_id], thread_ids=[msg.thread_id],
+        evidence_quotes=[sent], expected_keywords=kws,
+    )
