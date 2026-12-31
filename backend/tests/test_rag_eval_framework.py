@@ -62,3 +62,10 @@ class _FakeEmbedder:
 
     async def embed_query(self, text: str) -> list[float]:
         return self._vec(text)
+
+
+class _FakeGenerator:
+    async def generate(self, system_prompt: str, user_prompt: str) -> str:
+        if "zephyr" in user_prompt.lower():
+            return "The provided sources do not contain that information."
+        return "pgvector adds HNSW indexing [source=discord, id=dc-pgvector-readme-001]."
