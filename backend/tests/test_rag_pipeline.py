@@ -155,3 +155,18 @@ def test_validate_authorized_citations_only():
     assert result.chunks == chunks[1:]
     assert not validate_answer("notes [source=clickup, id=two]", chunks).chunks
     assert not validate_answer("unsupported", chunks).chunks
+
+
+def test_numeric_evidence_indices():
+    from unittest.mock import AsyncMock
+    from app.rag import RAGChunk
+    from app.rag.prompts_v2 import generate_grounded
+
+    chunks = [RAGChunk("discord", "thread", str(i), chunk_index=i) for i in range(2)]
+    gen = AsyncMock()
+    gen.generate.return_value = "Value 1 [2]"
+    result = asyncio.run(generate_grounded(gen, "Which?", chunks))
+    assert result.chunks == [chunks[1]]
+    assert "[source=discord, id=thread]" in result.answer
+    gen.generate.return_value = "Invalid [1] [3]"
+    assert not asyncio.run(generate_grounded(gen, "Which?", chunks)).chunks
