@@ -179,7 +179,7 @@ async def main() -> None:
                 ledger_path.write_text(json.dumps({"kept_flags": asdict(kept_flags), "kept_tag": kept_tag, "steps": ledger}, indent=2), encoding="utf-8")
 
         if args.mode in ("test-final", "all"):
-            if args.mode == "test-final" and ledger_path.exists():
+            if args.mode == "test-final":
                 saved = json.loads(ledger_path.read_text(encoding="utf-8"))
                 kept_flags = RAGFeatureFlags(**saved["kept_flags"])
                 kept_tag = saved["kept_tag"]
