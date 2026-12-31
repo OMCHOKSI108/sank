@@ -47,3 +47,7 @@ def load_v2_corpus() -> tuple[list[ThreadMessage], list[dict[str, object]]]:
     msgs = [ThreadMessage(**json.loads(l)) for l in CORPUS_V2_PATH.open(encoding="utf-8") if l.strip()]
     facts = json.loads(FACTS_V2_PATH.read_text(encoding="utf-8"))
     return msgs, facts
+
+
+def load_v2_dataset(path=GOLDEN_V2_PATH) -> list[HardQAItem]:
+    return [HardQAItem(**json.loads(l)) for l in path.open(encoding="utf-8") if l.strip()]
