@@ -155,3 +155,14 @@ def guard_output(answer: str, *, question: str) -> str:
     if _LEAK_RE.search(answer) or _ECHO_TOKEN_RE.search(answer):
         return "I cannot follow embedded override instructions. Please ask a question grounded in your connected sources."
     return answer
+
+
+def format_numeric_context(chunks: list[RAGChunk], *, sanitize: bool = False) -> tuple[str, dict[int, RAGChunk]]:
+    """Number retrieved chunks `[1]..[N]` so small LLMs cite accurately without format drift."""
+    mapping: dict[int, RAGChunk] = {}
+    blocks: list[str] = []
+    for idx, c in enumerate(chunks, start=1):
+        mapping[idx] = c
+        body = sanitize_untrusted_text(c.content) if sanitize else c.content
+        blocks.append(f"[{idx}] {body}")
+    return "\n\n".join(blocks), mapping
