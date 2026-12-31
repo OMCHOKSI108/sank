@@ -116,3 +116,40 @@ async def embed_texts_ollama(texts: list[str], *, batch_size: int = 32) -> list[
             rows = sorted(resp.json()["data"], key=lambda r: r["index"])
             out.extend(r["embedding"] for r in rows)
     return out
+
+
+async def ensure_pg_index(db: Session, ws_id: UUID, user_id: UUID, msgs: list[ThreadMessage], cfg: VariantConfig) -> UUID:
+    _, _, tag_user_id = open_pg_eval_session(tag=cfg.model_tag)
+    cnt = db.query(ContextMemory).filter(
+        ContextMemory.workspace_id == ws_id, ContextMemory.owner_user_id == tag_user_id,
+        ContextMemory.embedding_model == cfg.model_tag,
+    ).count()
+    if cnt == len(msgs):
+        print(f"  [index:{cfg.model_tag}] cached in pgvector ({cnt} rows)", flush=True)
+        return tag_user_id
+    if cnt:
+        db.execute(delete(ContextMemory).where(ContextMemory.workspace_id == ws_id, ContextMemory.owner_user_id == tag_user_id, ContextMemory.embedding_model == cfg.model_tag))
+        db.commit()
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    dcache = CACHE_DIR / f"dvecs_{cfg.model_tag}.json"
+    raw_texts = [_doc_text(m, cfg.flags) for m in msgs]
+    if dcache.exists():
+        print(f"  [index:{cfg.model_tag}] loading cached doc vectors...", flush=True)
+        vecs = json.loads(dcache.read_text(encoding="utf-8"))
+    else:
+        print(f"  [index:{cfg.model_tag}] embedding {len(msgs)} docs into pgvector...", flush=True)
+        emb_texts = [apply_embed_prefix(t, kind="passage", enabled=cfg.flags.use_nomic_prefixes) for t in raw_texts]
+        vecs = await embed_texts_ollama(emb_texts, batch_size=32)
+        dcache.write_text(json.dumps(vecs), encoding="utf-8")
+    for m, txt, vec in zip(msgs, raw_texts, vecs, strict=True):
+        stored = txt if cfg.flags.use_chunk_context else m.content
+        upsert_memory_chunk(
+            db, workspace_id=ws_id, owner_user_id=tag_user_id, source_provider=m.provider,
+            external_item_id=m.external_item_id, chunk_index=0, content=stored,
+            embedding_model=cfg.model_tag, embedding=vec,
+            external_source_id=m.external_source_id, external_container_id=m.external_container_id,
+            metadata_json={"thread_id": m.thread_id, "timestamp": m.timestamp, "msg_kind": m.msg_kind, "title": m.title},
+        )
+    db.commit()
+    print(f"  [index:{cfg.model_tag}] committed {len(msgs)} rows.", flush=True)
+    return tag_user_id
