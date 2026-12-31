@@ -138,7 +138,6 @@ async def main() -> None:
     kept_flags = RAGFeatureFlags()
     kept_tag = "raw-v2"
     ledger: list[dict[str, object]] = []
-    last_e2e: dict[str, object] = {}
 
     try:
         if args.mode in ("dev-ablations", "all"):
@@ -150,7 +149,6 @@ async def main() -> None:
             print("\n=== Running v0_baseline (PostgreSQL+pgvector, dev=3500, e2e=%d) ===" % len(dev_e2e), flush=True)
             prev = await _eval_variant(db, ws_id, base_uid, dev_items, base_cfg, q_raw, e2e_items=dev_e2e, run_e2e=True, run_judge=False)
             prev["kept"], prev["decision"] = True, "baseline"
-            last_e2e = dict(prev["e2e"])
             ledger.append({k: v for k, v in prev.items() if k != "e2e_rows"})
             print("  ->", json.dumps({"ret": prev["retrieval"], "e2e": prev["e2e"]}), flush=True)
 
@@ -165,8 +163,7 @@ async def main() -> None:
                 run_e2e = True
                 print(f"\n=== Running {step_name} (+{flag_name}) ===", flush=True)
                 curr = await _eval_variant(db, ws_id, tag_uid, dev_items, cand_cfg, q_use, e2e_items=dev_e2e, run_e2e=run_e2e, run_judge=False)
-                prev_for_cmp = {**prev, "e2e": prev["e2e"] or last_e2e}
-                keep, reason = _should_keep(prev_for_cmp, curr, flag_name)
+                keep, reason = _should_keep(prev, curr, flag_name)
                 curr["kept"], curr["decision"] = keep, reason
                 ledger.append({k: v for k, v in curr.items() if k != "e2e_rows"})
                 print(f"  -> {'KEEP' if keep else 'DROP'} ({reason})", flush=True)
@@ -174,8 +171,6 @@ async def main() -> None:
                 if keep:
                     kept_flags, kept_tag = cand_flags, tag
                     prev = curr
-                    if curr["e2e"]:
-                        last_e2e = dict(curr["e2e"])
                 ledger_path.write_text(json.dumps({"kept_flags": asdict(kept_flags), "kept_tag": kept_tag, "steps": ledger}, indent=2), encoding="utf-8")
 
         if args.mode in ("test-final", "all"):
