@@ -103,3 +103,12 @@ def exact_contains_ratio(prediction: str, reference: str) -> float:
 
 def extract_citations(answer: str) -> list[tuple[str, str]]:
     return [(m.group(1), m.group(2)) for m in _CITATION_RE.finditer(answer)]
+
+
+def citation_validity(answer: str, retrieved_pairs: set[tuple[str, str]]) -> float:
+    """1.0 if all citations exist in retrieved chunks; 0.0 if any fabricated ID appears."""
+    cites = extract_citations(answer)
+    if not cites:
+        return 0.0
+    valid = sum(1 for pair in cites if pair in retrieved_pairs)
+    return valid / len(cites)
