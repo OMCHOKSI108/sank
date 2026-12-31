@@ -61,3 +61,25 @@ def validate_answer(answer, chunks):
     if not cited and "provided sources do not contain" not in answer.lower():
         return failure
     return RAGQueryResult(answer=answer, chunks=cited)
+
+
+async def generate_grounded(generator, question, selected):
+    import re
+    from app.rag.enhancements import detect_direct_injection, format_numeric_context, guard_output, resolve_numeric_citations
+    from app.rag.protocols import RAGQueryResult
+
+    refusal = RAGQueryResult(answer="I could not verify the answer against the selected sources.")
+    if detect_direct_injection(question):
+        return refusal
+    blocks, mapping = format_numeric_context(selected, sanitize=True)
+    raw = await generator.generate(RAG_HARDENED_NUMERIC_SYSTEM_PROMPT, build_hardened_user_prompt(blocks, question))
+    if guard_output(raw, question=question) != raw or "[source=" in raw:
+        return refusal
+    nums = re.findall(r"\[([0-9]+)\]", raw)
+    if any(n not in {str(i) for i in mapping} for n in nums):
+        return refusal
+    answer, _ = resolve_numeric_citations(raw, mapping)
+    result = validate_answer(answer, selected)
+    if result.chunks:
+        return RAGQueryResult(answer=answer, chunks=[mapping[int(n)] for n in dict.fromkeys(nums)])
+    return result
