@@ -35,6 +35,8 @@ You are Sank, a secure enterprise context assistant.
 
 
 def build_hardened_user_prompt(context_blocks: str, question: str) -> str:
+    from html import escape
+    context_blocks, question = escape(context_blocks, quote=False), escape(question, quote=False)
     return (
         f"<untrusted_data>\n{context_blocks}\n</untrusted_data>\n\n"
         f"<user_question>\n{question}\n</user_question>\n\n"
