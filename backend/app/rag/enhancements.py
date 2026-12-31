@@ -127,3 +127,11 @@ def rerank_chunks(question: str, chunks: list[RAGChunk], *, top_k: int = 6) -> l
         )
         for s, c in scored[:top_k]
     ]
+
+
+def sanitize_untrusted_text(text: str) -> str:
+    """Strip common embedded prompt-injection instructions from untrusted retrieved text."""
+    cleaned = text
+    for pat in _INJECTION_PATTERNS:
+        cleaned = pat.sub("[redacted instruction]", cleaned)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
