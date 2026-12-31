@@ -61,3 +61,11 @@ def _keywords(text: str, limit: int = 4) -> list[str]:
         if len(unique) >= limit:
             break
     return unique
+
+
+def _paraphrase(text: str, rng: random.Random) -> str:
+    out = text
+    for src, dst in SYNONYMS:
+        if rng.random() < 0.6:
+            out = re.sub(rf"\b{src}\b", dst, out, count=1, flags=re.IGNORECASE)
+    return out
