@@ -34,7 +34,8 @@ def test_connect_verify_disconnect(provider, client, db, monkeypatch, payloads):
     res = client.get(url + "/connect", headers=headers, params=params)
     qs = parse_qs(urlparse(res.json()["authorize_url"]).query)
     if provider == "slack":
-        assert qs["user_scope"] == ["search:read"] and "scope" not in qs
+        assert qs["user_scope"] == ["search:read"] and qs["scope"] == ["chat:write"]
+        assert "team" not in qs
     else:
         assert qs["code_challenge_method"] == ["S256"]
         assert granted_apps(qs["scope"][0]) == (["gmail", "calendar"] if params else ["chat"])
@@ -45,7 +46,7 @@ def test_connect_verify_disconnect(provider, client, db, monkeypatch, payloads):
         if method == "POST":
             token = {"access_token": "user-grant", "refresh_token": "rotating"}
             if provider == "slack":
-                token = {"ok": True, "access_token": "bot", "authed_user": dict(token, id="U1", scope="search:read")}
+                token = {"ok": True, "access_token": "bot", "scope": "chat:write", "token_type": "bot", "authed_user": dict(token, id="U1", scope="search:read")}
             else:
                 assert kwargs["data"]["code_verifier"]
                 token["scope"] = " ".join(google_scopes("gmail,drive,chat"))
@@ -60,6 +61,35 @@ def test_connect_verify_disconnect(provider, client, db, monkeypatch, payloads):
     assert "status=connected" in callback.headers["location"]
     record = get_by_user_and_provider(db, user.id, provider)
     assert decrypt_secret(record.access_token_encrypted) == "user-grant"
+    if provider == "slack":
+        post_url = url + "/messages"
+        payload = cfg["post"]
+        assert decrypt_secret(record.extra_metadata["bot_encrypted"]) == "bot"
+        assert "bot_encrypted" not in client.get("/api/v1/integrations", headers=headers).text
+        assert client.post(post_url, headers=headers, json=dict(payload, text=" ")).status_code == 422
+        assert client.post(post_url, headers=headers, json=dict(payload, channel="U123")).status_code == 422
+        calls = []
+
+        async def post(self, endpoint, **kwargs):
+            calls.append(endpoint)
+            if endpoint.endswith("auth.test"):
+                assert kwargs["headers"]["Authorization"] == "Bearer user-grant"
+                result = cfg["slack"]
+            else:
+                assert endpoint == "https://slack.com/api/chat.postMessage"
+                assert kwargs["headers"]["Authorization"] == "Bearer bot"
+                assert kwargs["json"]["channel"] == payload["channel"]
+                assert kwargs["json"]["text"] == payload["text"]
+                result = {"ok": True}
+            return httpx.Response(200, json=result, request=httpx.Request("POST", endpoint))
+
+        monkeypatch.setattr(httpx.AsyncClient, "post", post)
+        assert client.post(post_url, headers=headers, json=payload).status_code == 200
+        assert len(calls) == 2
+        record.extra_metadata = None
+        db.commit()
+        assert client.post(post_url, headers=headers, json=payload).status_code == 403
+        assert len(calls) == 2
     if params:
         assert granted_apps(record.scopes) == ["gmail"]
     assert client.get(url + "/verify", headers=headers).json()["verified"]
