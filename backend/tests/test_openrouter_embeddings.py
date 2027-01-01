@@ -141,7 +141,7 @@ def test_router_malformed_json_falls_back_cleanly(monkeypatch: pytest.MonkeyPatc
     assert all(s.mode == "indexed" for s in decision.selected)
 
 
-def test_docker_ollama_url_resolves_ollama_key() -> None:
+def test_docker_litellm_url_resolves_local_proxy_key() -> None:
     cfg = Settings(
         app_name="T",
         environment="test",
@@ -159,10 +159,10 @@ def test_docker_ollama_url_resolves_ollama_key() -> None:
         smtp_password="",
         smtp_from_name="Sank",
         smtp_from_email="a@example.com",
-        embedding_base_url="http://ollama:11434/v1",
+        embedding_base_url="http://litellm:4000/v1",
         embedding_api_key="",
-        llm_base_url="http://ollama:11434/v1",
+        llm_base_url="http://litellm:4000/v1",
         llm_api_key="",
     )
-    assert cfg.resolved_embedding_api_key == "ollama"
-    assert cfg.resolved_llm_api_key == "ollama"
+    assert cfg.resolved_embedding_api_key == "sk-sank-local"
+    assert cfg.resolved_llm_api_key == "sk-sank-local"

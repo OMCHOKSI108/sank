@@ -30,7 +30,7 @@ class _StubEmbedder:
 class _StubGenerator:
     async def generate(self, system_prompt: str, user_prompt: str) -> str:
         assert "Q3 roadmap" in user_prompt
-        return "Q3 roadmap ships in August [source=notion_stub, id=page-1]."
+        return "Q3 roadmap ships in August [1]."
 
 
 class _StubNotionProvider:
