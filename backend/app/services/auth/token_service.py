@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.exceptions import AuthServiceError
 from app.db.models.refresh_token import RefreshToken
 from app.db.models.user import User
+from app.db.models.workspace_member import WorkspaceMember
 from app.schemas.user import LoginResponse, UserResponse
 from app.services.auth.token_utils import (
     decode,
@@ -73,6 +74,16 @@ def issue_auth_tokens(
     issued_at = issued_at or now()
     access_token, expires_in = create_access_token(user, issued_at)
     refresh_token, refresh_expires_in = create_refresh_token(db, user, issued_at)
+    ws_role = (
+        db.scalar(
+            select(WorkspaceMember.role).where(
+                WorkspaceMember.workspace_id == user.workspace_id,
+                WorkspaceMember.user_id == user.id,
+            )
+        )
+        if user.workspace_id
+        else None
+    )
     return LoginResponse(
         access_token=access_token,
         refresh_token=refresh_token,
@@ -87,6 +98,7 @@ def issue_auth_tokens(
             is_active=user.is_active,
             onboarding_complete=user.onboarding_completed_at is not None,
             workspace_id=user.workspace_id,
+            workspace_role=ws_role,
         ),
     )
 
