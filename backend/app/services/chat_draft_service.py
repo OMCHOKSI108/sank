@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AuthServiceError
@@ -97,10 +97,24 @@ async def post_draft(db: Session, user: User, draft_id: UUID) -> ChatActionDraft
         raise AuthServiceError("This message is already being posted.", 409)
     if row.status == "discarded":
         raise AuthServiceError("Discarded drafts cannot be posted.", 409)
-    row.status = "sending"
-    row.error_message = None
-    row.error_fix_hint = None
+    # Atomic compare-and-swap prevents duplicate posts even under concurrent requests.
+    claim = db.execute(
+        update(ChatActionDraft)
+        .where(
+            ChatActionDraft.id == row.id,
+            ChatActionDraft.status.in_(("draft", "failed")),
+        )
+        .values(status="sending", error_message=None, error_fix_hint=None)
+    )
     db.commit()
+    if claim.rowcount == 0:
+        db.refresh(row)
+        if row.status == "posted":
+            return draft_dto(row)
+        if row.status == "sending":
+            raise AuthServiceError("This message is already being posted.", 409)
+        raise AuthServiceError("Discarded drafts cannot be posted.", 409)
+    db.refresh(row)
     try:
         if row.provider != "slack":
             raise AuthServiceError(f"Direct posting for {row.provider.replace('_', ' ').title()} is not enabled yet.", 501)

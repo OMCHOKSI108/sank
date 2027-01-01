@@ -22,6 +22,7 @@ export default function ActionApprovalCard({ draft, onUpdate }: ActionApprovalCa
   const [text, setText] = useState(draft.payload_text);
   const [busy, setBusy] = useState<'save' | 'post' | 'discard' | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [privacyConfirmed, setPrivacyConfirmed] = useState(!draft.privacy_warning);
 
   if (draft.status === 'posted') {
     const timeLabel = draft.posted_at
@@ -128,7 +129,17 @@ export default function ActionApprovalCard({ draft, onUpdate }: ActionApprovalCa
       {draft.privacy_warning && (
         <div className={styles.privacyBanner} role="alert">
           <ShieldAlert size={14} aria-hidden="true" />
-          <span>{draft.privacy_warning}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span>{draft.privacy_warning}</span>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={privacyConfirmed}
+                onChange={(e) => setPrivacyConfirmed(e.target.checked)}
+              />
+              <span>I confirm channel members are allowed to see this message.</span>
+            </label>
+          </div>
         </div>
       )}
 
@@ -171,7 +182,13 @@ export default function ActionApprovalCard({ draft, onUpdate }: ActionApprovalCa
       )}
 
       <div className={styles.actionFoot}>
-        <button type="button" className={styles.approveBtn} onClick={handlePost} disabled={busy !== null}>
+        <button
+          type="button"
+          className={styles.approveBtn}
+          onClick={handlePost}
+          disabled={busy !== null || !privacyConfirmed}
+          title={!privacyConfirmed ? 'Confirm channel privacy before posting' : undefined}
+        >
           {busy === 'post' && <Loader2 size={13} className={styles.spin} />}
           <span>{busy === 'post' ? 'Posting…' : 'Post'}</span>
         </button>

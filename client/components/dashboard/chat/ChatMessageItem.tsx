@@ -102,15 +102,29 @@ export default function ChatMessageItem({
       {!msg.streaming && msg.citations && msg.citations.length > 0 && (
         <div className={styles.sourceStripRow}>
           {msg.citations.slice(0, 6).map((c, cIdx) => (
-            <button
-              key={`${c.source_provider}-${c.external_item_id}-${cIdx}`}
-              type="button"
-              className={styles.sourceChipBtn}
-              onClick={() => onOpenCitation(c, cIdx + 1)}
-            >
-              <BrandIcon provider={c.source_provider} size={12} />
-              <span>[{cIdx + 1}] {c.title || brandLabel(c.source_provider)}</span>
-            </button>
+            <span key={`${c.source_provider}-${c.external_item_id}-${cIdx}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+              <button
+                type="button"
+                className={styles.sourceChipBtn}
+                onClick={() => onOpenCitation(c, cIdx + 1)}
+              >
+                <BrandIcon provider={c.source_provider} size={12} />
+                <span>[{cIdx + 1}] {c.title || brandLabel(c.source_provider)}</span>
+              </button>
+              {c.url && (
+                <a
+                  href={c.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.sourceChipBtn}
+                  style={{ padding: '4px 6px', textDecoration: 'none' }}
+                  aria-label={`Open ${brandLabel(c.source_provider)} source ${cIdx + 1}`}
+                  title="Open original"
+                >
+                  ↗
+                </a>
+              )}
+            </span>
           ))}
         </div>
       )}
