@@ -17,8 +17,20 @@ router = APIRouter(prefix="/auth", tags=["onboarding"])
 
 
 @router.get("/me", response_model=dict)
-def get_me(current_user: User = Depends(get_current_user),  # noqa: B008
+def get_me(
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
 ) -> dict:  # noqa: B008
+    ws_role = (
+        db.query(WorkspaceMember.role)
+        .filter(
+            WorkspaceMember.workspace_id == current_user.workspace_id,
+            WorkspaceMember.user_id == current_user.id,
+        )
+        .scalar()
+        if current_user.workspace_id
+        else None
+    )
     return {
         "id": str(current_user.id),
         "email": current_user.email,
@@ -28,6 +40,7 @@ def get_me(current_user: User = Depends(get_current_user),  # noqa: B008
         "secondary_email": current_user.secondary_email,
         "profile_photo": current_user.profile_photo,
         "workspace_id": str(current_user.workspace_id) if current_user.workspace_id else None,
+        "workspace_role": ws_role,
         "role": current_user.role.name if current_user.role else None,
         "is_active": current_user.is_active,
         "is_verified": current_user.is_verified,
