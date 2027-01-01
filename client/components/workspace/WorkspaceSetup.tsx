@@ -4,14 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronRight, Loader2, Plus, Send, Trash2, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
-  getWorkspace,
-  inviteTeamMembersBatch,
-  listWorkspaceMembers,
-  revokeWorkspaceMemberInvitation,
-  type WorkspaceMemberSummary,
-  type WorkspaceMemberSummaryCounts,
-  type WorkspaceSummary,
+  getWorkspace, inviteTeamMembersBatch, listWorkspaceMembers, revokeWorkspaceMemberInvitation,
+  SESSION_CHANGE_EVENT, type WorkspaceMemberSummary, type WorkspaceMemberSummaryCounts, type WorkspaceSummary,
 } from '@/lib/authApi';
+import AdminOnlyNotice from './AdminOnlyNotice';
 import MemberTrackingPanel from './MemberTrackingPanel';
 import SyncRingLoader from './SyncRingLoader';
 import styles from './workspace.module.css';
@@ -30,11 +26,7 @@ export default function WorkspaceSetup() {
   const [drafts, setDrafts] = useState<PendingDraft[]>([]);
   const [trackedMembers, setTrackedMembers] = useState<WorkspaceMemberSummary[]>([]);
   const [summary, setSummary] = useState<WorkspaceMemberSummaryCounts>({
-    totalInvited: 0,
-    pendingInvitations: 0,
-    acceptedInvitations: 0,
-    profileSetupPending: 0,
-    activeMembers: 0,
+    totalInvited: 0, pendingInvitations: 0, acceptedInvitations: 0, profileSetupPending: 0, activeMembers: 0,
   });
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -49,29 +41,44 @@ export default function WorkspaceSetup() {
   }, []);
 
   useEffect(() => {
-    Promise.all([getWorkspace(), listWorkspaceMembers()])
-      .then(([ws, overview]) => {
-        setWorkspace(ws);
-        setTrackedMembers(overview.members);
-        setSummary(overview.summary);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load workspace setup.'))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    const load = () => {
+      Promise.all([getWorkspace(), listWorkspaceMembers()])
+        .then(([ws, overview]) => {
+          if (cancelled) return;
+          setWorkspace(ws);
+          setTrackedMembers(overview.members);
+          setSummary(overview.summary);
+          setError(null);
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          setWorkspace(null);
+          setTrackedMembers([]);
+          setError(err instanceof Error ? err.message : 'Could not load workspace setup.');
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    };
+    load();
+    window.addEventListener(SESSION_CHANGE_EVENT, load);
+    window.addEventListener('storage', load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(SESSION_CHANGE_EVENT, load);
+      window.removeEventListener('storage', load);
+    };
   }, []);
 
   const addDraft = () => {
     const normalized = email.trim().toLowerCase();
     if (!normalized) return setError('Enter a teammate email address.');
-    if (!EMAIL_PATTERN.test(normalized)) {
-      return setError('Enter a valid email address (for example, alex@company.com).');
-    }
+    if (!EMAIL_PATTERN.test(normalized)) return setError('Enter a valid email address (for example, alex@company.com).');
     if (workspace?.admin_email && normalized === workspace.admin_email.trim().toLowerCase()) {
       return setError('You cannot invite your own admin email address.');
     }
-    if (
-      drafts.some((item) => item.email === normalized) ||
-      trackedMembers.some((item) => item.email.toLowerCase() === normalized)
-    ) {
+    if (drafts.some((i) => i.email === normalized) || trackedMembers.some((i) => i.email.toLowerCase() === normalized)) {
       return setError('This email address is already in the workspace list.');
     }
     setError(null);
@@ -87,13 +94,8 @@ export default function WorkspaceSetup() {
   };
 
   const allDraftsSelected = drafts.length > 0 && drafts.every((item) => item.selected);
-  const toggleAllDrafts = () =>
-    setDrafts((current) => current.map((item) => ({ ...item, selected: !allDraftsSelected })));
-
-  const removeDraft = (targetEmail: string) => {
-    setError(null);
-    setDrafts((current) => current.filter((item) => item.email !== targetEmail));
-  };
+  const toggleAllDrafts = () => setDrafts((c) => c.map((i) => ({ ...i, selected: !allDraftsSelected })));
+  const removeDraft = (targetEmail: string) => { setError(null); setDrafts((c) => c.filter((i) => i.email !== targetEmail)); };
 
   const selectedToSend = drafts.filter((item) => item.selected).map((item) => item.email);
 
@@ -147,6 +149,7 @@ export default function WorkspaceSetup() {
   };
 
   if (loading) return <SyncRingLoader />;
+  if (!workspace || workspace.workspace_role !== 'admin') return <AdminOnlyNotice message={error} />;
 
   return (
     <main className={styles.page}>
