@@ -43,6 +43,12 @@ Badges marked **planned** above describe the target architecture, not already-sh
   <sub>Live local build — homepage hero. Drop a newer screenshot at <code>docs/assets/preview.jpg</code> to update this.</sub>
 </p>
 
+<p align="center">
+  <img src="./docs/assets/chat-preview.png" width="820" alt="Sank unified chat preview" />
+  <br />
+  <sub>Live local build — unified <code>/dashboard/chat</code> workspace with SSE streaming, grounded citations, official app icons, and chat history.</sub>
+</p>
+
 ## Key Engineering Highlights
 
 | Area | What's implemented |
