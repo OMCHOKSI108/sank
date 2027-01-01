@@ -25,15 +25,19 @@ from app.services.memory.retrieval import search_indexed_memories
 class OpenAICompatEmbedder:
     """Uses configured EMBEDDING_* endpoint (Ollama, NVIDIA, or OpenRouter)."""
 
+    def _use_nomic_prefix(self) -> bool:
+        return settings.rag_nomic_prefixes and "nomic" in settings.embedding_model.lower()
+
     @property
     def model_name(self) -> str:
-        return settings.embedding_model.strip() + (":prefixed" if settings.rag_nomic_prefixes else "")
+        return settings.embedding_model.strip() + (":prefixed" if self._use_nomic_prefix() else "")
 
     async def embed_passages(self, texts: list[str]) -> list[list[float]]:
-        return await embed_passages([apply_embed_prefix(t, kind="passage", enabled=settings.rag_nomic_prefixes) for t in texts])
+        enabled = self._use_nomic_prefix()
+        return await embed_passages([apply_embed_prefix(t, kind="passage", enabled=enabled) for t in texts])
 
     async def embed_query(self, text: str) -> list[float]:
-        return await embed_query(apply_embed_prefix(text, kind="query", enabled=settings.rag_nomic_prefixes))
+        return await embed_query(apply_embed_prefix(text, kind="query", enabled=self._use_nomic_prefix()))
 
 
 class OpenAICompatGenerator:
