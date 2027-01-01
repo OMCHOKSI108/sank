@@ -85,7 +85,7 @@ async def _gen_one(client: httpx.AsyncClient, sem: asyncio.Semaphore, item: Hard
             usr_p = build_hardened_user_prompt(ctx, item.question) if flags.use_injection_defense else build_rag_synthesis_user_prompt(ctx, item.question)
         async with sem:
             try:
-                ans = await _nvidia_chat(client, model=GEN_MODEL, sys_prompt=sys_p, user_prompt=usr_p, max_tokens=320, temperature=0.0)
+                ans = await _nvidia_chat(client, model=GEN_MODEL, sys_prompt=sys_p, user_prompt=usr_p, max_tokens=400, temperature=0.0, disable_thinking=True)
             except Exception as exc:  # noqa: BLE001
                 ans = f"[gen_error:{type(exc).__name__}]"
         if flags.use_numeric_citations:
@@ -154,14 +154,17 @@ async def main() -> None:
         base_cfg = VariantConfig("v0_baseline_nvidia", "raw-v2", RAGFeatureFlags())
         win_no_num = VariantConfig("winner_no_numeric", "nomic-v2-ctx", RAGFeatureFlags(use_nomic_prefixes=True, use_reranker=True, use_chunk_context=True, use_injection_defense=True))
         win_num = VariantConfig("winner_with_numeric", "nomic-v2-ctx", RAGFeatureFlags(use_nomic_prefixes=True, use_numeric_citations=True, use_reranker=True, use_chunk_context=True, use_injection_defense=True))
+        from app.db.models.context_memory import ContextMemory
+        from sqlalchemy import select
         uids = {
-            base_cfg.model_tag: await ensure_pg_index(db, ws_id, ws_id, msgs, base_cfg),
-            win_no_num.model_tag: await ensure_pg_index(db, ws_id, ws_id, msgs, win_no_num),
+            tag: db.execute(select(ContextMemory.owner_user_id).where(ContextMemory.workspace_id == ws_id, ContextMemory.embedding_model == tag).limit(1)).scalar_one()
+            for tag in (base_cfg.model_tag, win_no_num.model_tag)
         }
+        print(f"[PG INDEXES READY] { {k: str(v)[:8] for k, v in uids.items()} }", flush=True)
         dev_results = {}
         for cfg, qv in ((base_cfg, q_dev_raw), (win_no_num, q_dev_nom), (win_num, q_dev_nom)):
             print(f"\n[DEV E2E] {cfg.name} (n={len(dev_e2e)}, gen={GEN_MODEL})...", flush=True)
-            rows = await _run_e2e(client, db, ws_id, uids[cfg.model_tag], dev_e2e, qv, cfg)
+            rows = await _run_e2e(client, db, ws_id, uids[cfg.model_tag], dev_e2e, qv, cfg, conc=10)
             dev_results[cfg.name] = aggregate_e2e(rows)
             print("  ->", json.dumps(dev_results[cfg.name]), flush=True)
         (REPORTS_V2_DIR / "nvidia_ablation_e2e.json").write_text(json.dumps(dev_results, indent=2), encoding="utf-8")
@@ -180,8 +183,8 @@ async def main() -> None:
             test_ret.append(score_retrieval_item(it, [c.external_item_id for c in ch], 6, round((time.monotonic() - t0) * 1000, 2)))
         ret_summary = aggregate_retrieval(test_ret)
         print(f"\n[TEST E2E] n={len(test_e2e)}, gen={GEN_MODEL}, judge={JUDGE_MODEL}...", flush=True)
-        e2e_rows = await _run_e2e(client, db, ws_id, uid, test_e2e, q_test_nom, best_cfg, conc=5)
-        await _judge_all(client, e2e_rows, conc=5)
+        e2e_rows = await _run_e2e(client, db, ws_id, uid, test_e2e, q_test_nom, best_cfg, conc=10)
+        await _judge_all(client, e2e_rows, conc=10)
         e2e_summary = aggregate_e2e(e2e_rows)
         out = {"generator_model": GEN_MODEL, "judge_model": JUDGE_MODEL, "chosen_config": best_cfg.name, "dev_e2e": dev_results, "test_retrieval": ret_summary, "test_e2e": e2e_summary}
         (REPORTS_V2_DIR / "final_test_nvidia_summary.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
