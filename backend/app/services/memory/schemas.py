@@ -64,6 +64,11 @@ class CitationDTO(BaseModel):
     origin: Literal["indexed", "live"]
     snippet: str
     score: float | None = None
+    title: str | None = None
+    url: str | None = None
+    author: str | None = None
+    timestamp: str | None = None
+    container: str | None = None
 
 
 class MemoryQueryRequest(BaseModel):
@@ -72,6 +77,10 @@ class MemoryQueryRequest(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
     owner_user_id: UUID | None = None
     top_k: int = Field(default=6, ge=1, le=20)
+    providers: list[str] | None = Field(default=None, max_length=20)
+    thread_id: UUID | None = None
+    client_request_id: str | None = Field(default=None, max_length=120)
+    is_retry: bool = False
 
 
 class MemoryQueryResponse(BaseModel):
