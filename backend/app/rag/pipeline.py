@@ -84,7 +84,24 @@ class RAGPipeline:
         stored = 0
         model_name = self._embedder.model_name
         if chunks:
-            vectors = await self._embedder.embed_passages([c.content for c in chunks])
+            from app.core.config import settings
+            from app.rag.enhancements import build_context_header
+
+            if settings.rag_chunk_context:
+                embed_inputs = [
+                    build_context_header(
+                        title=str((c.metadata or {}).get("title") or ""),
+                        provider=c.provider,
+                        container=c.external_container_id or "",
+                        timestamp=str((c.metadata or {}).get("timestamp") or ""),
+                        status=str((c.metadata or {}).get("msg_kind") or ""),
+                    )
+                    + c.content
+                    for c in chunks
+                ]
+            else:
+                embed_inputs = [c.content for c in chunks]
+            vectors = await self._embedder.embed_passages(embed_inputs)
             stored = self._store.upsert_chunks(
                 db,
                 workspace_id=workspace_id,
