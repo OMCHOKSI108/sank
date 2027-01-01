@@ -1,7 +1,6 @@
 export type ProviderId =
   | 'notion'
   | 'slack'
-  | 'outlook'
   | 'clickup'
   | 'google_chat'
   | 'google_workspace'
@@ -28,8 +27,8 @@ export const PLATFORM_GROUPS: PlatformGroup[] = [
       {
         id: 'slack',
         name: 'Slack',
-        permission: 'Read only',
-        description: 'Search messages and threads you can access in Slack.',
+        permission: 'Read & Post',
+        description: 'Search your messages and post as Sank in channels the bot has joined.',
       },
       {
         id: 'google_chat',
@@ -53,12 +52,6 @@ export const PLATFORM_GROUPS: PlatformGroup[] = [
         name: 'Google Workspace',
         permission: 'Read only',
         description: 'Select the apps Sank can read. Drive includes Docs, Sheets, Slides and Forms.',
-      },
-      {
-        id: 'outlook',
-        name: 'Outlook',
-        permission: 'Read & Post',
-        description: 'Reads mail & calendar events · Sends replies and schedules invites',
       },
     ],
   },

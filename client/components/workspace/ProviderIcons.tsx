@@ -21,15 +21,6 @@ export function ProviderIcon({ provider }: { provider: string }): ReactNode {
           <path d="M14.5 17.5a2 2 0 1 1-2 2v-2h2zm0-1a2 2 0 0 1 0-4h5a2 2 0 1 1 0 4h-5z" fill="#ECB22E" />
         </svg>
       );
-    case 'outlook':
-      return (
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <rect x="9" y="5" width="12" height="14" rx="2" fill="#0364B8" />
-          <path d="M9 9l6 4 6-4" stroke="#50D9FF" strokeWidth="1.5" fill="none" />
-          <rect x="3" y="7" width="10" height="10" rx="2" fill="#0078D4" />
-          <circle cx="8" cy="12" r="2.6" stroke="#ffffff" strokeWidth="1.6" fill="none" />
-        </svg>
-      );
     case 'clickup':
       return (
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
