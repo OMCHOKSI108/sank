@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { forgotPassword, getAccessToken, getMe, magicLogin, resendVerification, storeSession } from '@/lib/authApi';
 import { AuthFeatureCard } from './AuthFeatureCard';
@@ -33,15 +33,18 @@ export function AuthPageContent() {
   );
   const inviteToken = searchParams.get('token');
   const [signingInWithLink, setSigningInWithLink] = useState(Boolean(inviteToken));
+  const magicHandledRef = useRef(false);
 
   const isAuthBypass = searchParams.get('verified') === '1' || searchParams.get('invite') === '1' || Boolean(inviteToken);
 
   useEffect(() => {
-    if (!inviteToken) return;
-    let cancelled = false;
+    if (!inviteToken || magicHandledRef.current) return;
+    // Never discard the resolved session on StrictMode/hydration remount:
+    // the backend single-use token is consumed as soon as the POST succeeds.
     magicLogin(inviteToken)
       .then((result) => {
-        if (cancelled) return;
+        if (magicHandledRef.current) return;
+        magicHandledRef.current = true;
         storeSession(result);
         const nextRoute = result.user.onboarding_complete
           ? '/dashboard'
@@ -51,14 +54,11 @@ export function AuthPageContent() {
         router.replace(nextRoute);
       })
       .catch(() => {
-        if (!cancelled) {
-          setSigningInWithLink(false);
-          setSignInNotice('Your sign-in link has expired. Please sign in with your password.');
-        }
+        if (magicHandledRef.current) return;
+        magicHandledRef.current = true;
+        setSigningInWithLink(false);
+        setSignInNotice('This one-time sign-in link has already been used or expired. Please sign in with your password.');
       });
-    return () => {
-      cancelled = true;
-    };
   }, [inviteToken, router]);
 
   useEffect(() => {
