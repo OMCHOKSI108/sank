@@ -2,32 +2,17 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import {
-  AlertCircle,
-  ArrowLeft,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Copy,
-  Loader2,
-  ShieldCheck,
+  AlertCircle, ArrowLeft, Check, CheckCircle2, ChevronRight, Copy, Loader2, ShieldCheck,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  connectIntegration,
-  disconnectIntegration,
-  finishMemberIntegrations,
-  getMe,
-  listIntegrations,
+  connectIntegration, disconnectIntegration, finishMemberIntegrations, getMe, listIntegrations,
   type IntegrationSummary,
 } from '@/lib/authApi';
 import {
-  ALL_PLATFORMS,
-  PLATFORM_GROUPS,
-  TOTAL_PLATFORMS,
-  type PlatformItem,
-  type ProviderId,
-  type UiState,
+  ALL_PLATFORMS, PLATFORM_GROUPS, TOTAL_PLATFORMS, type PlatformItem, type ProviderId, type UiState,
 } from './integrationCatalog';
+import { useIntegrationSync, type IntegrationSyncEvent } from '@/hooks/useIntegrationSync';
 import IntegrationRow from './IntegrationRow';
 import SyncRingLoader from './SyncRingLoader';
 import styles from './integrations-setup.module.css';
@@ -60,10 +45,7 @@ function IntegrationsSetupInner() {
       : null
   );
 
-  const loadIntegrations = useCallback(async () => {
-    const items = await listIntegrations();
-    setRecords(items);
-  }, []);
+  const loadIntegrations = useCallback(async () => setRecords(await listIntegrations()), []);
 
   useEffect(() => {
     Promise.all([getMe(), listIntegrations()])
@@ -71,6 +53,22 @@ function IntegrationsSetupInner() {
       .catch(() => router.replace('/auth?mode=signin'))
       .finally(() => setLoading(false));
   }, [router, providerParam, statusParam]);
+
+  const handleSyncEvent = useCallback((evt?: IntegrationSyncEvent) => {
+    listIntegrations().then((items) => { setRecords(items); setConnectingId(null); }).catch(() => {});
+    if (!evt) return;
+    if (evt.status === 'connected') {
+      setFailedProviders((prev) => { const c = { ...prev }; delete c[evt.provider]; return c; });
+      setBannerError(null);
+      setBannerSuccess(`${evt.provider.replace('_', ' ')} connected successfully.`);
+    } else if (evt.status === 'error') {
+      const msg = evt.reason || 'Authorization failed. Please try again.';
+      setFailedProviders((prev) => ({ ...prev, [evt.provider]: msg }));
+      setBannerError(msg);
+    }
+  }, []);
+
+  useIntegrationSync({ providerParam, statusParam, reasonParam, onSync: handleSyncEvent });
 
   useEffect(() => {
     if (!openMenuId) return;
@@ -86,7 +84,10 @@ function IntegrationsSetupInner() {
     if (found?.status === 'expired') return { state: 'expired', accountLabel: null };
     if (found?.status === 'error') return { state: 'failed', accountLabel: null };
     if (found?.status === 'connected') {
-      return { state: 'connected', accountLabel: found.provider_username || null };
+      const accountLabel = item.id === 'slack'
+        ? [found.external_workspace_name || found.external_workspace_id, found.provider_username].filter(Boolean).join(' · ')
+        : found.provider_username;
+      return { state: 'connected', accountLabel: accountLabel || null };
     }
     return { state: 'not_connected', accountLabel: null };
   };
@@ -101,10 +102,20 @@ function IntegrationsSetupInner() {
       delete copy[id];
       return copy;
     });
+    // Open synchronously in the click gesture; never pass `noopener` before checking return value.
+    const popup = window.open('', '_blank');
+    if (popup) popup.opener = null;
     try {
       const { authorize_url } = await connectIntegration(id, apps);
-      window.location.assign(authorize_url);
+      if (popup && !popup.closed) {
+        popup.location.replace(authorize_url);
+        setBannerSuccess(`Opened ${id.replace('_', ' ')} authorization in a new tab.`);
+      } else {
+        setBannerError('Popup blocked. Allow popups for this site and click Connect again.');
+      }
+      setConnectingId(null);
     } catch (err) {
+      if (popup && !popup.closed) popup.close();
       const message = err instanceof Error ? err.message : 'Unable to start OAuth connection.';
       setConnectingId(null);
       if (!records.some((r) => r.provider === id && r.status === "connected")) setFailedProviders((prev) => ({ ...prev, [id]: message }));
@@ -113,42 +124,22 @@ function IntegrationsSetupInner() {
   };
 
   const handleDisconnect = async (id: ProviderId) => {
-    setOpenMenuId(null);
-    setConnectingId(id);
-    setBannerError(null);
-    setBannerSuccess(null);
-    try {
-      await disconnectIntegration(id);
-      await loadIntegrations();
-      setBannerSuccess(`${id.replace('_', ' ')} disconnected.`);
-    } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not disconnect integration.');
-    } finally {
-      setConnectingId(null);
-    }
+    setOpenMenuId(null); setConnectingId(id); setBannerError(null); setBannerSuccess(null);
+    try { await disconnectIntegration(id); await loadIntegrations(); setBannerSuccess(`${id.replace('_', ' ')} disconnected.`); }
+    catch (err) { setBannerError(err instanceof Error ? err.message : 'Could not disconnect integration.'); }
+    finally { setConnectingId(null); }
   };
 
   const handleCopySetupLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      setBannerError('Could not copy setup link.');
-    }
+    try { await navigator.clipboard.writeText(window.location.href); setCopiedLink(true); window.setTimeout(() => setCopiedLink(false), 2000); }
+    catch { setBannerError('Could not copy setup link.'); }
   };
 
   const handleFinish = async (skipped: boolean) => {
-    setSubmitting(true);
-    setBannerError(null);
-    try {
-      await finishMemberIntegrations(skipped);
-      router.replace('/dashboard');
-    } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not continue to workspace.');
-    } finally {
-      setSubmitting(false);
-    }
+    setSubmitting(true); setBannerError(null);
+    try { await finishMemberIntegrations(skipped); router.replace('/dashboard'); }
+    catch (err) { setBannerError(err instanceof Error ? err.message : 'Could not continue to workspace.'); }
+    finally { setSubmitting(false); }
   };
 
   if (loading) return <SyncRingLoader />;
@@ -225,7 +216,7 @@ function IntegrationsSetupInner() {
                     const { state, accountLabel } = resolveState(item);
                     return (
                       <IntegrationRow
-                        key={item.id + (records.find((r) => r.provider === item.id)?.scopes ?? '')}
+                        key={item.id + (records.find((r) => r.provider === item.id)?.external_workspace_id ?? '') + (records.find((r) => r.provider === item.id)?.scopes ?? '')}
                         scopes={records.find((r) => r.provider === item.id)?.scopes}
                         item={item}
                         state={state}
@@ -270,7 +261,7 @@ function IntegrationsSetupInner() {
 
         <div className={styles.microTrust}>
           <p>
-            Slack and Google access is read-only. Sank encrypts your connection tokens.
+            Google access is read-only. Slack can post as the Sank bot. Sank encrypts your connection tokens.
           </p>
           <p className={styles.microLinks}>
             <span>Need IT or workspace admin approval?</span>{' '}
@@ -292,7 +283,7 @@ function IntegrationsSetupInner() {
 
 export default function IntegrationsSetup() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SyncRingLoader />}>
       <IntegrationsSetupInner />
     </Suspense>
   );

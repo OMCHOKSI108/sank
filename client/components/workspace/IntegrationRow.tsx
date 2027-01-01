@@ -2,7 +2,7 @@
 
 import { ExternalLink, Loader2, MoreHorizontal, RotateCw, Unplug } from 'lucide-react';
 import { useState } from 'react';
-import { syncIntegration, verifyIntegration } from '@/lib/workspaceApi';
+import { sendSlackMessage, syncIntegration, verifyIntegration } from '@/lib/workspaceApi';
 import { GOOGLE_APPS } from './integrationCatalog';
 import type { PlatformItem, ProviderId, UiState } from './integrationCatalog';
 import { ProviderIcon } from './ProviderIcons';
@@ -43,6 +43,23 @@ export default function IntegrationRow({
   const [apps, setApps] = useState<string[]>(() => scopes ? granted.map(([key]) => key) : ['gmail', 'drive', 'calendar']);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [channel, setChannel] = useState('');
+  const [message, setMessage] = useState('');
+  async function send() {
+    if (busy || !message.trim() || !/^[CG][A-Z0-9]{8,15}$/.test(channel)) return;
+    setBusy(true);
+    setNotice('Sending as Sank…');
+    try {
+      const result = await sendSlackMessage(channel, message.trim());
+      setMessage('');
+      setNotice(result.message);
+    } catch (err) {
+      setNotice(err instanceof Error && !(err instanceof TypeError)
+        ? err.message : 'Delivery unconfirmed. Check Slack before retrying.');
+    } finally {
+      setBusy(false);
+    }
+  }
   const connect = () => onConnect(item.id, workspace ? apps : undefined);
   const disabled = busy || isConnecting || submitting || (workspace && !apps.length);
 
@@ -86,6 +103,27 @@ export default function IntegrationRow({
           {state === 'failed' && <span className={styles.errorTag}>Connection failed</span>}
         </div>
         <p className={styles.scopeText}>{item.description}</p>
+        {item.id === 'slack' && isConnected && (
+          scopes?.split(' ').includes('chat:write') ? (
+            <details className={styles.composer}>
+              <summary>Send a Slack message</summary>
+              <p>Invite Sank to the channel first. Copy its ID from the channel details in Slack.</p>
+              <label>Channel ID
+                <input value={channel} disabled={busy} placeholder="C0123456789" maxLength={16}
+                  onChange={(e) => setChannel(e.target.value.trim().toUpperCase())} />
+              </label>
+              <label>Message
+                <textarea rows={3} maxLength={4000} value={message} disabled={busy}
+                  onChange={(e) => setMessage(e.target.value)} />
+              </label>
+              <button type="button" className={styles.connectBtn}
+                disabled={busy || !message.trim() || !/^[CG][A-Z0-9]{8,15}$/.test(channel)}
+                onClick={send}>Send as Sank</button>
+            </details>
+          ) : <button type="button" className={styles.connectBtn} disabled={disabled} onClick={connect}>
+            Reconnect for bot posting
+          </button>
+        )}
         {workspace && (
           <fieldset className={styles.appChoices}>
             <legend>{isConnected ? 'Select apps, then choose Manage permissions' : 'Choose at least one app'}</legend>
@@ -133,7 +171,7 @@ export default function IntegrationRow({
                     onClick={connect}
                   >
                     <ExternalLink size={13} aria-hidden="true" />
-                    <span>Manage permissions</span>
+                    <span>{item.id === 'slack' ? 'Switch workspace or permissions' : 'Manage permissions'}</span>
                   </button>
                   {canSync && <button type="button" role="menuitem" className={styles.menuItem}
                     disabled={busy} onClick={() => run('sync')}>Sync recent items</button>}
@@ -174,7 +212,7 @@ export default function IntegrationRow({
             disabled={disabled}
             onClick={connect}
           >
-            <span>{isConnecting ? 'Connecting…' : 'Connect'}</span>
+            <span>{isConnecting ? 'Connecting…' : item.id === 'slack' ? 'Add to Slack' : 'Connect'}</span>
             {isConnecting ? (
               <Loader2 size={14} className={styles.spin} aria-hidden="true" />
             ) : (

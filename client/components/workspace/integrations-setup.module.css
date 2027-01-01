@@ -522,3 +522,19 @@
 .appChoices label:has(:checked) { border-color: #8480c7; color: white; background: #35334c; }
 .appChoices input { margin: 0; accent-color: #a29af7; }
 .appChoices span { width: 100%; margin-top: 4px; }
+
+.composer { margin-top: 6px; color: #dedde6; font-size: 13px; }
+.composer summary { cursor: pointer; color: #c0b7ff; font-weight: 600; }
+.composer p { margin: 10px 0; color: #c6c5cd; }
+.composer label { display: grid; gap: 5px; margin-bottom: 12px; }
+.composer input, .composer textarea {
+  min-width: 0;
+  border: 1px solid #52525b;
+  background: #19191d;
+  color: white;
+  border-radius: 7px;
+  padding: 9px;
+  font: inherit;
+  resize: vertical;
+}
+.composer button:disabled { opacity: .5; cursor: not-allowed; }
