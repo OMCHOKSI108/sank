@@ -111,6 +111,7 @@ class UserResponse(BaseModel):
     is_active: bool
     onboarding_complete: bool = False
     workspace_id: UUID | None = None
+    workspace_role: str | None = None
 
 
 class LoginResponse(BaseModel):
