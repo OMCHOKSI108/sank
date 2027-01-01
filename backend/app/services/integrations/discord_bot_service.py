@@ -11,11 +11,13 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.exceptions import AuthServiceError
 from app.core.logger import get_logger
+from app.db.models.chat import ChatMessage, ChatThread
 from app.db.models.discord_guild import DiscordGuildConfig
 from app.db.models.workspace import Workspace
 from app.db.session import SessionLocal
 from app.integrations.discord.bot_client import DiscordBotClient
 from app.repositories import discord_guild_repository
+from app.services.chat_events import publish_chat_event
 from app.services.memory.query_service import answer_query
 from app.services.memory.source_repository import find_user_by_discord_id
 from service_constants import DISCORD_REPLY_MAX_CHARS
@@ -81,6 +83,38 @@ def dispatch_sank_query(background_tasks: BackgroundTasks, payload: dict[str, An
     background_tasks.add_task(fulfill_sank_command, payload)
 
 
+def _record_discord_turn(
+    db: Session,
+    workspace_id: Any,
+    owner_id: Any,
+    guild_id: str,
+    prompt: str,
+    reply: str,
+    citations: list[Any],
+) -> None:
+    """Persist inbound Discord /sank queries so history updates live in /dashboard/chat."""
+    thread = ChatThread(
+        workspace_id=workspace_id,
+        owner_user_id=owner_id,
+        title=prompt[:46] or "Discord query",
+        origin="discord",
+        external_thread_id=guild_id,
+    )
+    db.add(thread)
+    db.flush()
+    db.add(ChatMessage(
+        thread_id=thread.id, workspace_id=workspace_id, owner_user_id=owner_id,
+        role="user", content=prompt, status="done",
+    ))
+    db.add(ChatMessage(
+        thread_id=thread.id, workspace_id=workspace_id, owner_user_id=owner_id,
+        role="assistant", content=reply, status="done",
+        meta_json={"citations": [c.model_dump() for c in citations]},
+    ))
+    db.commit()
+    publish_chat_event(workspace_id, owner_id, "thread_updated", {"thread_id": str(thread.id), "origin": "discord"})
+
+
 async def fulfill_sank_command(payload: dict[str, Any]) -> None:
     """Resolve Discord caller -> (workspace_id, owner_user_id), run RAG, PATCH @original."""
     app_id = str(payload.get("application_id") or settings.discord_app_id).strip()
@@ -125,6 +159,7 @@ async def fulfill_sank_command(payload: dict[str, Any]) -> None:
                         question=prompt,
                     )
                     reply = result.answer[:DISCORD_REPLY_MAX_CHARS]
+                    _record_discord_turn(db, guild.workspace_id, owner_id, guild_id, prompt, reply, result.citations)
     except AuthServiceError as exc:
         reply = exc.message
     except Exception:
