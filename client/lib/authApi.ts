@@ -43,6 +43,7 @@ export interface AuthUser {
   is_active: boolean;
   onboarding_complete?: boolean;
   workspace_id?: string | null;
+  workspace_role?: string | null;
   first_name?: string;
   last_name?: string;
   secondary_email?: string | null;
