@@ -667,3 +667,18 @@
   background: #d1d5db;
   cursor: not-allowed;
 }
+
+.dash-chat-shell {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.dash-chat-shell .dash-topbar {
+  height: 56px;
+}
+
+.dash-chat-main {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

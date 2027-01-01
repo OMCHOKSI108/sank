@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { LogOut, Plug, UserPlus } from 'lucide-react';
+import { LogOut, MessageSquare, Plug, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { logout, type AuthUser } from '@/lib/authApi';
 
@@ -36,10 +36,16 @@ export default function TopBar({ user }: TopBarProps) {
       </div>
 
       <nav className="dash-topbar-nav" aria-label="Workspace navigation">
-        <Link href="/workspace-setup" className="dash-nav-action">
-          <UserPlus size={15} aria-hidden="true" />
-          <span>Invite members</span>
+        <Link href="/dashboard/chat" className="dash-nav-action">
+          <MessageSquare size={15} aria-hidden="true" />
+          <span>Chat</span>
         </Link>
+        {user?.workspace_role === 'admin' && (
+          <Link href="/workspace-setup" className="dash-nav-link">
+            <UserPlus size={15} aria-hidden="true" />
+            <span>Invite members</span>
+          </Link>
+        )}
         <Link href="/member-setup/integrations" className="dash-nav-link">
           <Plug size={15} aria-hidden="true" />
           <span>Integrations</span>

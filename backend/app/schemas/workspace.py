@@ -18,6 +18,7 @@ class WorkspaceResponse(BaseModel):
     admin_email: str = ""
     admin_username: str | None = None
     member_count: int
+    workspace_role: str | None = None
 
 
 class InvitationRequest(BaseModel):

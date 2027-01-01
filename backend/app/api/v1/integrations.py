@@ -20,6 +20,7 @@ from app.schemas.integration import (
 )
 from app.schemas.user import MessageResponse
 from app.services.integrations import oauth_providers
+from app.services.integrations.slack_bot import SlackMessage, send_message
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
 
@@ -112,3 +113,16 @@ async def disconnect_provider(
     except AuthServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return MessageResponse(message=f"{provider.value.replace('_', ' ').title()} disconnected successfully")
+
+
+@router.post("/slack/messages", response_model=MessageResponse)
+async def post_slack_message(
+    body: SlackMessage,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+) -> MessageResponse:
+    try:
+        await send_message(db, current_user, body)
+    except AuthServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return MessageResponse(message=f"Sent as the Sank bot to {body.channel}.")

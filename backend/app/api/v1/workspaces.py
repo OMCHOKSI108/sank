@@ -41,6 +41,7 @@ def get_my_workspace(
     if workspace is None:
         raise HTTPException(status_code=404, detail="Workspace setup is incomplete.")
     admin = next((member.user for member in workspace.members if member.role == "admin"), current_user)
+    my_member = next((member for member in workspace.members if member.user_id == current_user.id), None)
     return WorkspaceResponse(
         id=workspace.id,
         name=workspace.name,
@@ -53,6 +54,7 @@ def get_my_workspace(
         admin_email=admin.email,
         admin_username=admin.username,
         member_count=len(workspace.members),
+        workspace_role=my_member.role if my_member else None,
     )
 
 

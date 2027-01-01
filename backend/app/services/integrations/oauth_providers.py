@@ -33,6 +33,7 @@ from app.services.integrations.oauth_tokens import (
 )
 from app.services.integrations.provider_registry import PROVIDER_SPECS, get_credentials
 from app.services.integrations.workspace_oauth import google_scopes, reset_changed_grant, user_grant
+from service_constants import NOTION_API_VERSION, NOTION_PROVIDER
 
 logger = get_logger(__name__)
 
@@ -69,6 +70,7 @@ def get_connect_url(user: User, provider: str, *, apps: str | None = None) -> st
         "state": state,
     }
     if provider == "slack":
+        params["scope"] = "chat:write"
         params["user_scope"] = ",".join(scopes)
     elif scopes:
         params["scope"] = " ".join(scopes)
@@ -99,37 +101,37 @@ async def handle_callback(
     client_id, client_secret, redirect_uri = get_credentials(provider)
     current_time = datetime.now(UTC)
     try:
-        if spec.json_token_request:
-            token_resp = await request_with_retry(
-                "POST",
-                spec.token_url,
-                json_body={"client_id": client_id, "client_secret": client_secret, "code": code},
-            )
+        headers: dict[str, str] = {"Accept": "application/json"}
+        body: dict[str, str] = {"code": code}
+        if spec.json_token_request and not spec.basic_auth_token:
+            body.update({"client_id": client_id, "client_secret": client_secret})
         else:
-            headers: dict[str, str] = {"Accept": "application/json"}
-            data: dict[str, str] = {
-                "grant_type": "authorization_code",
-                "code": code,
-                "redirect_uri": redirect_uri,
-            }
+            body.update({"grant_type": "authorization_code", "redirect_uri": redirect_uri})
             if spec.basic_auth_token:
                 raw = f"{client_id}:{client_secret}".encode()
                 headers["Authorization"] = f"Basic {base64.b64encode(raw).decode('ascii')}"
             else:
-                data["client_id"] = client_id
-                data["client_secret"] = client_secret
+                body.update({"client_id": client_id, "client_secret": client_secret})
             if code_verifier:
-                data["code_verifier"] = code_verifier
-            token_resp = await request_with_retry("POST", spec.token_url, data=data, headers=headers)
+                body["code_verifier"] = code_verifier
+        if provider == NOTION_PROVIDER:
+            headers["Notion-Version"] = NOTION_API_VERSION
+        req_kw = {"json_body": body} if spec.json_token_request else {"data": body}
+        token_resp = await request_with_retry("POST", spec.token_url, headers=headers, **req_kw)
         if token_resp.status_code >= 400:
             raise AuthServiceError(f"{spec.label} authorization exchange failed.", 502)
-        token_data = user_grant(provider, token_resp.json(), requested or spec.scopes)
+        exchange = token_resp.json()
+        token_data = user_grant(provider, exchange, requested or spec.scopes)
         access_token = token_data.get("access_token") or (token_data.get("authed_user") or {}).get("access_token")
         if not isinstance(access_token, str) or not access_token:
             raise AuthServiceError(f"{spec.label} did not return an access token.", 502)
         account_id, username, ext_ws_id, ext_ws_name, metadata = await fetch_profile(
             spec, access_token, token_data, guild_id=guild_id
         )
+        if (provider == "slack" and "chat:write" in (exchange.get("scope") or "").split(",")
+                and exchange.get("token_type") == "bot" and exchange.get("access_token")):
+            metadata = {"bot_encrypted": encrypt_secret(exchange["access_token"])}
+            token_data["scope"] = (token_data.get("scope") or "") + " chat:write"
     except httpx.HTTPError as exc:
         raise AuthServiceError(f"Failed to complete {spec.label} authorization.", 502) from exc
 

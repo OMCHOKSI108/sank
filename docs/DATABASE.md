@@ -235,10 +235,36 @@ uv run alembic downgrade -1
 
 - Migration `0013_switch_embedding_dim_768`: verifies `context_memories` is empty, drops `idx_context_memories_embedding_hnsw`, alters `embedding` from `vector(1024)` to `vector(768)` for local Ollama `nomic-embed-text:latest`, and recreates the HNSW cosine index. `downgrade()` reverts to `vector(1024)`.
 
-**Last updated:** 2026-12-30
+## API schema updates
+
+- No table changes: `UserResponse` (`backend/app/schemas/user.py`), `WorkspaceResponse` (`backend/app/schemas/workspace.py`), and `GET /auth/me` expose `workspace_role` (`admin` or `team_member`) sourced from `workspace_members.role` for role-aware frontend gating.
+
+**Last updated:** 2027-01-01
 
 ### 0014_workspace_live
 
 Enables live reads for Slack, standalone Google Chat and Google Workspace in
 `source_definitions`. Updates Workspace routing keywords. No new tables.
 Apply with `alembic upgrade head` from the backend directory.
+
+### 0015_enable_notion_live_fetch
+
+Enables `supports_live_fetch = true` for `notion` in `source_definitions` so
+connected Notion accounts can answer live search queries in addition to indexed
+memory sync. No new tables. Apply with `alembic upgrade head`.
+
+### 0016_remove_outlook_source
+
+Removes `outlook` from `source_definitions` (and deletes any `outlook` rows from
+`context_memories` and `user_integrations`). No new tables. Apply with
+`alembic upgrade head`.
+
+### 0017_add_chat_tables
+
+Adds server-backed persistence for `/dashboard/chat` with strict
+`(workspace_id, owner_user_id)` scoping:
+
+- `chat_threads` (`backend/app/db/models/chat.py`): stores `id`, `workspace_id`, `owner_user_id`, `title`, `origin` (`web`, `slack`, `discord`, `google_chat`), `external_thread_id`, `has_pending_action`, timestamps. Index: `idx_chat_threads_ws_owner_updated`.
+- `chat_messages`: stores `id`, `thread_id`, `workspace_id`, `owner_user_id`, `client_request_id` (unique per `(thread_id, client_request_id, role)` for stream dedupe), `role` (`user`, `assistant`), `content`, `status` (`streaming`, `done`, `stopped`, `error`), `ttft_ms`, `elapsed_ms`, `is_retry`, `insufficient_evidence`, `meta_json` (routes, retrieve trace, calcs, citations, errors), timestamps.
+- `chat_action_drafts`: human-in-the-loop drafts for write actions with unique `idempotency_key` (`uq_chat_action_drafts_idempotency_key`) to guarantee never posting twice, `source_providers_json`, `privacy_warning` (shared-channel leak check), `status` (`draft`, `sending`, `posted`, `discarded`, `failed`), `external_url` (permalink), `error_message`, `error_fix_hint`, `posted_at`, timestamps.
+- `chat_feedback`: per-message satisfaction feedback (`rating` in `up`/`down`, `reasons_json` with optional `wrong`, `outdated`, `missing_source`, `too_slow`, `note`), unique per `(message_id, owner_user_id)`. Used to compute `thumbs_up_rate`, `retry_rate`, `avg_ttft_ms`, and `failed_posts`.

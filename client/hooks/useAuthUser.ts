@@ -13,27 +13,27 @@ function subscribeToSession(onStoreChange: () => void): () => void {
   };
 }
 
-function getSessionSnapshot(): boolean {
-  return !!getAccessToken();
+function getTokenSnapshot(): string | null {
+  return getAccessToken();
 }
 
-function getServerSessionSnapshot(): boolean {
-  return false;
+function getServerTokenSnapshot(): string | null {
+  return null;
 }
 
 export function useHasAccessToken(): boolean {
-  return useSyncExternalStore(subscribeToSession, getSessionSnapshot, getServerSessionSnapshot);
+  return !!useSyncExternalStore(subscribeToSession, getTokenSnapshot, getServerTokenSnapshot);
 }
 
 export function useAuthUser() {
   const pathname = usePathname();
-  const hasToken = useHasAccessToken();
+  const token = useSyncExternalStore(subscribeToSession, getTokenSnapshot, getServerTokenSnapshot);
   const [user, setUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    if (!hasToken) {
+    if (!token) {
       queueMicrotask(() => {
         if (!cancelled) setUser(null);
       });
@@ -51,7 +51,7 @@ export function useAuthUser() {
     return () => {
       cancelled = true;
     };
-  }, [pathname, hasToken]);
+  }, [pathname, token]);
 
-  return { user, isLoggedIn: !!user, hasToken };
+  return { user, isLoggedIn: !!user, hasToken: !!token };
 }

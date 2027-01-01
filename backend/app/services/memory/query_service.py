@@ -20,31 +20,16 @@ from app.services.memory.source_router import route_sources
 
 
 async def _run_indexed(
-    db: Session,
-    *,
-    workspace_id: UUID,
-    owner_user_id: UUID,
-    provider: str,
-    query: str,
-    top_k: int,
+    db: Session, *, workspace_id: UUID, owner_user_id: UUID, provider: str, query: str, top_k: int
 ) -> list[RAGChunk]:
     return await rag_pipeline.retrieve_indexed(
-        db,
-        workspace_id=workspace_id,
-        owner_user_id=owner_user_id,
-        providers=[provider],
-        query=query,
-        top_k=top_k,
+        db, workspace_id=workspace_id, owner_user_id=owner_user_id,
+        providers=[provider], query=query, top_k=top_k,
     )
 
 
 async def _run_live(
-    db: Session,
-    *,
-    workspace_id: UUID,
-    owner_user_id: UUID,
-    provider: str,
-    query: str,
+    db: Session, *, workspace_id: UUID, owner_user_id: UUID, provider: str, query: str
 ) -> list[RAGChunk]:
     adapter = rag_pipeline.get_provider(provider)
     if adapter is None:
@@ -53,22 +38,14 @@ async def _run_live(
         db, workspace_id=workspace_id, owner_user_id=owner_user_id, provider=provider
     )
     docs = await adapter.search_live(
-        db,
-        workspace_id=workspace_id,
-        owner_user_id=owner_user_id,
-        query=query,
-        context={"integration": integration},
-        limit=LIVE_FETCH_DEFAULT_LIMIT,
+        db, workspace_id=workspace_id, owner_user_id=owner_user_id,
+        query=query, context={"integration": integration}, limit=LIVE_FETCH_DEFAULT_LIMIT,
     )
     return [
         RAGChunk(
-            provider=d.provider,
-            external_item_id=d.external_item_id,
-            content=d.content,
-            origin="live",
-            external_source_id=d.external_source_id,
-            external_container_id=d.external_container_id,
-            metadata=dict(d.metadata),
+            provider=d.provider, external_item_id=d.external_item_id, content=d.content,
+            origin="live", external_source_id=d.external_source_id,
+            external_container_id=d.external_container_id, metadata=dict(d.metadata),
         )
         for d in docs
     ]
@@ -123,6 +100,27 @@ async def _fetch_selected(
     return trace, collected
 
 
+def build_citation_dto(chunk: RAGChunk) -> CitationDTO:
+    """Project a RAGChunk into CitationDTO including link/author metadata."""
+    meta = chunk.metadata or {}
+    title = meta.get("title") or meta.get("subject") or meta.get("channel")
+    url = meta.get("url") or meta.get("permalink")
+    author = meta.get("author") or meta.get("username") or meta.get("sender")
+    timestamp = meta.get("timestamp") or meta.get("last_edited_time") or meta.get("due_date")
+    return CitationDTO(
+        source_provider=chunk.provider,
+        external_item_id=chunk.external_item_id,
+        origin="live" if chunk.origin == "live" else "indexed",
+        snippet=chunk.content[:600],
+        score=chunk.score,
+        title=str(title) if title else None,
+        url=str(url) if url else None,
+        author=str(author) if author else None,
+        timestamp=str(timestamp) if timestamp else None,
+        container=chunk.external_container_id,
+    )
+
+
 async def answer_query(
     db: Session,
     *,
@@ -130,8 +128,12 @@ async def answer_query(
     owner_user_id: UUID,
     question: str,
     top_k: int = DEFAULT_TOP_K,
+    providers: list[str] | None = None,
 ) -> MemoryQueryResponse:
     sources = get_active_sources(db, workspace_id=workspace_id, owner_user_id=owner_user_id)
+    if providers is not None:
+        allow = set(providers)
+        sources = [s for s in sources if s.provider in allow]
     if not sources:
         return MemoryQueryResponse(
             answer="Connect a source in Sank before querying your context memory."
@@ -171,16 +173,7 @@ async def answer_query(
 
     from app.rag.hybrid_search import balanced_evidence
     synthesized = await rag_pipeline.synthesize(question, balanced_evidence(evidence))
-    citations = [
-        CitationDTO(
-            source_provider=c.provider,
-            external_item_id=c.external_item_id,
-            origin="live" if c.origin == "live" else "indexed",
-            snippet=c.content[:280],
-            score=c.score,
-        )
-        for c in synthesized.chunks
-    ]
+    citations = [build_citation_dto(c) for c in synthesized.chunks]
     return MemoryQueryResponse(
         answer=synthesized.answer,
         sources_consulted=traces,

@@ -71,7 +71,6 @@ SUPPORTED_PROVIDERS: tuple[str, ...] = (
     "slack",
     "google_chat",
     "google_workspace",
-    "outlook",
     "discord",
     "clickup",
 )
@@ -121,6 +120,15 @@ CLICKUP_TOKEN_URL = "https://api.clickup.com/api/v2/oauth/token"
 CLICKUP_USER_URL = "https://api.clickup.com/api/v2/user"
 CLICKUP_TEAMS_URL = "https://api.clickup.com/api/v2/team"
 CLICKUP_HTTP_TIMEOUT_SECONDS = 15.0
+
+NOTION_PROVIDER = "notion"
+NOTION_API_BASE = "https://api.notion.com/v1"
+NOTION_API_VERSION = "2022-06-28"
+NOTION_AUTHORIZE_URL = f"{NOTION_API_BASE}/oauth/authorize"
+NOTION_TOKEN_URL = f"{NOTION_API_BASE}/oauth/token"
+NOTION_USER_URL = f"{NOTION_API_BASE}/users/me"
+NOTION_SEARCH_URL = f"{NOTION_API_BASE}/search"
+NOTION_HTTP_TIMEOUT_SECONDS = 15.0
 
 SUPERADMIN_ROLE_NAMES = frozenset({"super admin", "superadmin", "super-admin"})
 SUPERADMIN_ROLE_SLUGS = frozenset({"super-admin", "superadmin"})

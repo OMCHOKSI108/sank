@@ -1,5 +1,6 @@
 {
   "workspace_oauth": {
+    "post": {"channel":"C0123456789","text":"Sank integration test"},
     "code": "workspace-test-code",
     "apps": "gmail,calendar",
     "slack": {"ok": true, "user_id": "U1", "team_id": "T1", "user": "om"},

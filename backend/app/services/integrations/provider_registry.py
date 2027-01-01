@@ -20,6 +20,10 @@ from service_constants import (
     DISCORD_REVOKE_URL,
     DISCORD_TOKEN_URL,
     DISCORD_USER_URL,
+    NOTION_AUTHORIZE_URL,
+    NOTION_PROVIDER,
+    NOTION_TOKEN_URL,
+    NOTION_USER_URL,
     OAUTH_REFRESH_BUFFER,
 )
 
@@ -41,15 +45,16 @@ class ProviderSpec:
 
 
 PROVIDER_SPECS: dict[str, ProviderSpec] = {
-    "notion": ProviderSpec(
-        key="notion",
+    NOTION_PROVIDER: ProviderSpec(
+        key=NOTION_PROVIDER,
         label="Notion",
-        authorize_url="https://api.notion.com/v1/oauth/authorize",
-        token_url="https://api.notion.com/v1/oauth/token",
-        userinfo_url="https://api.notion.com/v1/users/me",
+        authorize_url=NOTION_AUTHORIZE_URL,
+        token_url=NOTION_TOKEN_URL,
+        userinfo_url=NOTION_USER_URL,
         scopes=(),
         use_pkce=False,
         basic_auth_token=True,
+        json_token_request=True,
         extra_authorize_params=(("owner", "user"),),
     ),
     "slack": ProviderSpec(
@@ -79,14 +84,6 @@ PROVIDER_SPECS: dict[str, ProviderSpec] = {
         userinfo_url="https://www.googleapis.com/oauth2/v2/userinfo",
         scopes=google_scopes("gmail,drive,calendar"),
         extra_authorize_params=(("access_type", "offline"), ("prompt", "consent")),
-    ),
-    "outlook": ProviderSpec(
-        key="outlook",
-        label="Outlook",
-        authorize_url="https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-        token_url="https://login.microsoftonline.com/common/oauth2/v2.0/token",
-        userinfo_url="https://graph.microsoft.com/v1.0/me",
-        scopes=("offline_access", "User.Read", "Mail.Read"),
     ),
     DISCORD_PROVIDER: ProviderSpec(
         key=DISCORD_PROVIDER,
@@ -121,7 +118,7 @@ def get_credentials(provider: str) -> tuple[str, str, str]:
     if spec is None:
         raise AuthServiceError(f"Unsupported integration provider: {provider}.", 404)
     mapping: dict[str, tuple[str, str, str]] = {
-        "notion": (settings.notion_client_id, settings.notion_client_secret, settings.notion_redirect_uri),
+        "notion": (settings.notion_client_id, settings.notion_client_secret, settings.NOTION_AUTH_URL),
         "slack": (settings.slack_client_id, settings.slack_client_secret, settings.slack_redirect_uri),
         "google_chat": (
             settings.google_client_id,
@@ -133,7 +130,6 @@ def get_credentials(provider: str) -> tuple[str, str, str]:
             settings.google_client_secret,
             settings.google_workspace_redirect_uri,
         ),
-        "outlook": (settings.microsoft_client_id, settings.microsoft_client_secret, settings.outlook_redirect_uri),
         DISCORD_PROVIDER: (
             settings.discord_client_id.strip(),
             settings.discord_client_secret.strip(),

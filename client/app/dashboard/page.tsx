@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Plug, UserPlus } from 'lucide-react';
+import { ChevronRight, MessageSquare, Plug, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getMe, getWorkspace, type AuthUser, type WorkspaceSummary } from '@/lib/authApi';
 import TopBar from '@/components/dashboard/TopBar';
@@ -47,6 +47,9 @@ export default function DashboardPage() {
     user?.email?.split('@')[0] ||
     'there';
 
+  const isAdmin =
+    user?.workspace_role === 'admin' || workspace?.workspace_role === 'admin';
+
   return (
     <div className="dash-shell" data-ui-font="sans">
       <TopBar user={user} />
@@ -57,21 +60,36 @@ export default function DashboardPage() {
             <p className="dash-home-eyebrow">{workspace?.company_name || 'Workspace'}</p>
             <h1 data-ui-font="serif">{workspace?.name || `Welcome, ${displayName}`}</h1>
             <p className="dash-home-subtitle">
-              Manage your team members and connected workspace tools from one place.
+              {isAdmin
+                ? 'Manage your team members and connected workspace tools from one place.'
+                : 'Manage your connected workspace tools from one place.'}
             </p>
           </header>
 
           <div className="dash-home-grid">
-            <Link href="/workspace-setup" className="dash-home-card">
+            <Link href="/dashboard/chat" className="dash-home-card">
               <div className="dash-home-card-icon">
-                <UserPlus size={18} aria-hidden="true" />
+                <MessageSquare size={18} aria-hidden="true" />
               </div>
               <div className="dash-home-card-body">
-                <h2>Invite members</h2>
-                <p>Add teammates, send one-click sign-in links, and track onboarding status.</p>
+                <h2>Chat with Sank</h2>
+                <p>Ask questions across all your connected platforms in one unified window.</p>
               </div>
               <ChevronRight size={17} className="dash-home-card-arrow" aria-hidden="true" />
             </Link>
+
+            {isAdmin && (
+              <Link href="/workspace-setup" className="dash-home-card">
+                <div className="dash-home-card-icon">
+                  <UserPlus size={18} aria-hidden="true" />
+                </div>
+                <div className="dash-home-card-body">
+                  <h2>Invite members</h2>
+                  <p>Add teammates, send one-click sign-in links, and track onboarding status.</p>
+                </div>
+                <ChevronRight size={17} className="dash-home-card-arrow" aria-hidden="true" />
+              </Link>
+            )}
 
             <Link href="/member-setup/integrations" className="dash-home-card">
               <div className="dash-home-card-icon">
@@ -79,7 +97,7 @@ export default function DashboardPage() {
               </div>
               <div className="dash-home-card-body">
                 <h2>Workspace integrations</h2>
-                <p>Connect Slack, Google Workspace, Outlook, Notion, ClickUp, or Discord.</p>
+                <p>Connect Slack, Google Workspace, Notion, ClickUp, or Discord.</p>
               </div>
               <ChevronRight size={17} className="dash-home-card-arrow" aria-hidden="true" />
             </Link>

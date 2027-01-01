@@ -1,0 +1,51 @@
+# Unified LiteLLM gateway for Sank (NVIDIA NIM chat/router + local 768-dim embeddings).
+#
+# All backend LLM and embedding traffic hits http://litellm:4000/v1 using one key.
+# Swap any provider below without editing Python code.
+
+model_list:
+  # Primary chat / RAG synthesis (NVIDIA NIM, fast non-thinking mode).
+  - model_name: sank-chat
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_key: os.environ/NVIDIA_API_KEY
+      api_base: https://integrate.api.nvidia.com/v1
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: false
+
+  # Fast dynamic source router (NVIDIA NIM, non-thinking mode).
+  - model_name: sank-router
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      api_key: os.environ/NVIDIA_API_KEY
+      api_base: https://integrate.api.nvidia.com/v1
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: false
+
+  # Optional local chat alias (uses host runtime on port 11434).
+  - model_name: sank-chat-local
+    litellm_params:
+      model: openai/qwen2.5:3b
+      api_key: local
+      api_base: http://host.docker.internal:11434/v1
+
+  # 768-dim embeddings matching context_memories.embedding vector(768) (migration 0013).
+  # Alias contains "nomic" so Sank auto-enables search_document:/search_query: prefixes.
+  - model_name: nomic-embed-text
+    litellm_params:
+      model: openai/nomic-embed-text:latest
+      api_key: local
+      api_base: http://host.docker.internal:11434/v1
+      # Alternative once NVIDIA embedding endpoint recovers (or HF TEI / billing):
+      # model: openai/nvidia/nemotron-3.5-embed-1b
+      # api_key: os.environ/NVIDIA_API_KEY
+      # api_base: https://integrate.api.nvidia.com/v1
+
+litellm_settings:
+  drop_params: true
+  set_verbose: false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

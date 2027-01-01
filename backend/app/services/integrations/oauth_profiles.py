@@ -68,6 +68,8 @@ async def fetch_profile(
         )
     if spec.key == "slack":
         team = token_data.get("team") or {}
+        if not profile.get("team_id") or (team.get("id") and team["id"] != profile["team_id"]):
+            raise AuthServiceError("Slack workspace did not match the authorization.", 403)
         if not profile.get("ok") or not profile.get("user_id") or profile["user_id"] != token_data["authed_user"]["id"]:
             raise AuthServiceError("Could not verify Slack user.", 403)
         return (

@@ -12,6 +12,7 @@ export interface WorkspaceSummary {
   admin_email?: string;
   admin_username?: string | null;
   member_count: number;
+  workspace_role?: string | null;
 }
 
 export interface IntegrationSummary {
@@ -19,6 +20,8 @@ export interface IntegrationSummary {
   status: string;
   scopes?: string | null;
   provider_username?: string | null;
+  external_workspace_name?: string | null;
+  external_workspace_id?: string | null;
 }
 
 export type MemberLifecycleStatus =
@@ -156,4 +159,12 @@ export function syncIntegration(provider: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ limit: 30 }),
   }).then((r) => parseJson<{ items_fetched: number; failed_apps: string[] }>(r, 'Could not sync this source.'));
+}
+
+export function sendSlackMessage(channel: string, text: string) {
+  return authFetch('/api/v1/integrations/slack/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channel, text }),
+  }).then((r) => parseJson<{ message: string }>(r, 'Delivery unconfirmed. Check Slack before retrying.'));
 }

@@ -4,14 +4,17 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def _is_ollama_url(url: str) -> bool:
+def _is_local_proxy_url(url: str) -> bool:
     return any(
         host in url
         for host in (
-            "127.0.0.1:11434",
-            "localhost:11434",
-            "host.docker.internal:11434",
-            "ollama:11434",
+            "litellm:4000",
+            "127.0.0.1:4000",
+            "localhost:4000",
+            "127.0.0.1:4001",
+            "localhost:4001",
+            "host.docker.internal:4000",
+            "host.docker.internal:4001",
         )
     )
 
@@ -51,7 +54,7 @@ class Settings(BaseSettings):
     clickup_redirect_uri: str = ""
     notion_client_id: str = ""
     notion_client_secret: str = ""
-    notion_redirect_uri: str = ""
+    NOTION_AUTH_URL: str = ""
     slack_client_id: str = ""
     slack_client_secret: str = ""
     slack_redirect_uri: str = ""
@@ -59,9 +62,6 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     google_chat_redirect_uri: str = ""
     google_workspace_redirect_uri: str = ""
-    microsoft_client_id: str = ""
-    microsoft_client_secret: str = ""
-    outlook_redirect_uri: str = ""
     llm_provider: str = "nvidia"
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
@@ -72,11 +72,13 @@ class Settings(BaseSettings):
     llm_router_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     llm_chat_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     llm_router_disable_thinking: bool = True
-    rag_numeric_citations: bool = False
+    rag_numeric_citations: bool = True
     rag_hybrid_search: bool = False
-    rag_rerank: bool = False
+    rag_rerank: bool = True
+    rag_chunk_context: bool = True
     rag_decompose: bool = False
-    rag_nomic_prefixes: bool = False
+    rag_nomic_prefixes: bool = True
+    rag_math_tool: bool = True
     embedding_base_url: str = ""
     embedding_api_key: str = ""
     embedding_model: str = "nvidia/nemotron-3.5-embed-1b"
@@ -110,8 +112,8 @@ class Settings(BaseSettings):
         url = self.resolved_llm_base_url.lower()
         if "openrouter.ai" in url:
             return self.openrouter_api_key.strip()
-        if _is_ollama_url(url):
-            return "ollama"
+        if _is_local_proxy_url(url):
+            return "sk-sank-local"
         return self.nvidia_api_key.strip()
 
     @property
@@ -125,8 +127,8 @@ class Settings(BaseSettings):
         url = self.resolved_embedding_base_url.lower()
         if "openrouter.ai" in url:
             return self.openrouter_api_key.strip()
-        if _is_ollama_url(url):
-            return "ollama"
+        if _is_local_proxy_url(url):
+            return "sk-sank-local"
         return self.nvidia_api_key.strip()
 
 

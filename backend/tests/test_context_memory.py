@@ -73,9 +73,9 @@ def test_router_selects_only_clickup_and_drops_hallucinated_providers(
 ) -> None:
     user = create_user(db, email="route@example.com", username="route")
     ws = create_workspace_for_user(db, user, role="admin", slug="route-ws")
-    five = ["discord", "clickup", "notion", "slack", "outlook"]
-    _seed_sources(db, five)
-    for p in five:
+    four = ["discord", "clickup", "notion", "slack"]
+    _seed_sources(db, four)
+    for p in four:
         _connect(db, ws.id, user.id, p)
     db.commit()
 

@@ -20,72 +20,34 @@ services:
     networks:
       - sank_net
 
-  ollama:
-    image: ollama/ollama:latest
+  litellm:
+    image: litellm/litellm:main-stable
     restart: unless-stopped
+    environment:
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-sank-local}
     volumes:
-      - sank_ollama_data:/root/.ollama
+      - ./infrastructure/litellm/config.yaml:/app/config.yaml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--host", "0.0.0.0"]
+    ports:
+      # Defaults to 4001 on host to avoid colliding with an existing proxy on 4000.
+      - "${LITELLM_PORT:-4001}:4000"
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3).read()",
+        ]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 10s
-    networks:
-      - sank_net
-
-  ollama-init:
-    image: ollama/ollama:latest
-    restart: "no"
-    depends_on:
-      ollama:
-        condition: service_healthy
-    environment:
-      OLLAMA_HOST: http://ollama:11434
-      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://ollama:11434/v1}
-      EMBEDDING_BASE_URL: ${DOCKER_EMBEDDING_BASE_URL:-http://ollama:11434/v1}
-      LLM_ROUTER_MODEL: ${LLM_ROUTER_MODEL:-qwen2.5:3b}
-      LLM_CHAT_MODEL: ${LLM_CHAT_MODEL:-qwen2.5:3b}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text:latest}
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        set -eu
-        models=""
-        case "$$LLM_BASE_URL" in
-          *ollama:11434*)
-            models="$$models $$LLM_ROUTER_MODEL $$LLM_CHAT_MODEL"
-            ;;
-        esac
-        case "$$EMBEDDING_BASE_URL" in
-          *ollama:11434*)
-            models="$$models $$EMBEDDING_MODEL"
-            ;;
-        esac
-        unique_models=""
-        for m in $$models; do
-          case "$$m" in
-            *:*) norm="$$m" ;;
-            *) norm="$$m:latest" ;;
-          esac
-          case " $$unique_models " in
-            *" $$norm "*) ;;
-            *) unique_models="$$unique_models $$norm" ;;
-          esac
-        done
-        if [ -z "$$unique_models" ]; then
-          echo "No Docker Ollama models required (using external LLM/embedding endpoints)."
-          exit 0
-        fi
-        installed="$$(ollama list | awk 'NR>1 {print $$1}')"
-        for m in $$unique_models; do
-          if printf '%s\n' "$$installed" | grep -qx "$$m"; then
-            echo "Model $$m already installed."
-          else
-            echo "Pulling $$m..."
-            ollama pull "$$m"
-          fi
-        done
+      start_period: 15s
     networks:
       - sank_net
 
@@ -104,10 +66,14 @@ services:
       PORT_BE: ${PORT_BE:-8000}
       BACKEND_URL: ${BACKEND_URL:-http://localhost:${PORT_BE:-8000}}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${PORT_FE:-3000}}
-      # Uses containerized Ollama by default; set DOCKER_LLM_BASE_URL /
-      # DOCKER_EMBEDDING_BASE_URL for hosted providers (NVIDIA, OpenRouter, etc.).
-      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://ollama:11434/v1}
-      EMBEDDING_BASE_URL: ${DOCKER_EMBEDDING_BASE_URL:-http://ollama:11434/v1}
+      # Routes LLM & embedding calls through the unified LiteLLM proxy (HF / NVIDIA / OpenRouter).
+      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://litellm:4000/v1}
+      EMBEDDING_BASE_URL: ${DOCKER_EMBEDDING_BASE_URL:-http://litellm:4000/v1}
+      LLM_API_KEY: ${DOCKER_LLM_API_KEY:-${LITELLM_MASTER_KEY:-sk-sank-local}}
+      EMBEDDING_API_KEY: ${DOCKER_EMBEDDING_API_KEY:-${LITELLM_MASTER_KEY:-sk-sank-local}}
+      LLM_ROUTER_MODEL: ${DOCKER_LLM_ROUTER_MODEL:-sank-router}
+      LLM_CHAT_MODEL: ${DOCKER_LLM_CHAT_MODEL:-sank-chat}
+      EMBEDDING_MODEL: ${DOCKER_EMBEDDING_MODEL:-nomic-embed-text}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -115,8 +81,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      ollama-init:
-        condition: service_completed_successfully
+      litellm:
+        condition: service_healthy
     healthcheck:
       test:
         [
@@ -169,7 +135,6 @@ services:
 
 volumes:
   sank_pgdata:
-  sank_ollama_data:
 
 networks:
   sank_net:
