@@ -9,7 +9,6 @@ class ProviderEnum(StrEnum):
     slack = "slack"
     google_chat = "google_chat"
     google_workspace = "google_workspace"
-    outlook = "outlook"
     discord = "discord"
     clickup = "clickup"
 
